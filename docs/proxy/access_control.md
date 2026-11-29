@@ -218,7 +218,7 @@ curl -X POST 'http://0.0.0.0:4000/team/member_add' \
 
 #### 選擇團隊管理員可以編輯的項目 {#choosing-what-team-admins-can-edit}
 
-預設情況下，團隊管理員完全不能變更團隊設定：團隊管理員呼叫 `/team/update` 會傳回 403，並指出 proxy 管理員需要啟用哪個設定。proxy 管理員可以在 Admin UI 的 Settings > UI > "Team admin editable fields" 中選取欄位，或透過 API 設定 `team_admin_editable_team_fields`。同一個鍵也可以放在 proxy 設定 yaml 的 `general_settings` 底下；透過 UI 或 API 儲存的值優先於 yaml。此清單適用於 proxy 上的每一位團隊管理員，但僅限他們管理的團隊。proxy 管理員與組織管理員不受影響。
+預設情況下，團隊管理員完全不能變更團隊設定：團隊管理員呼叫 `/team/update` 會傳回 403，並指出 proxy 管理員需要啟用哪個設定。proxy 管理員可以在 Admin UI 的 Settings > UI > "Team admin editable fields" 中選取欄位，或透過 API 設定 `team_admin_editable_team_fields`。同一個鍵也可以放在 proxy 設定 YAML 的 `general_settings` 底下。設定檔宣告此鍵時，由它的值決定團隊管理員可以編輯哪些內容。成功的 `PATCH /update/ui_settings` 仍可將不同的值存入資料庫，但該值要等您從設定檔移除此鍵並重新載入設定後才會生效。此清單適用於 proxy 上的每一位團隊管理員，但僅限他們管理的團隊。proxy 管理員與組織管理員不受影響。
 
 ```shell
 curl -X PATCH 'http://localhost:4000/update/ui_settings' \
@@ -238,7 +238,13 @@ curl -X PATCH 'http://localhost:4000/update/ui_settings' \
 | `soft_budget` | 在 `/team/update` 上變更或清除團隊的 `soft_budget`。它必須低於團隊的 `max_budget`，與 proxy 管理員遵循的規則相同 |
 | `projects` | 為這些團隊建立與更新專案（`/project/new`、`/project/update`） |
 | `member_key_budgets` | 更新這些團隊其他成員所擁有金鑰的預算欄位（`/key/update`） |
+| `create_member_keys` | 透過 `/key/generate` 建立這些團隊其他成員擁有的金鑰。金鑰以擁有者的身分驗證，因此擁有者必須具備 `internal_user` 或 `internal_user_viewer` 角色，且金鑰一律是僅限 LLM API 路由的 `llm_api` 金鑰 |
 | `metadata` | 在 `/team/update` 上新增、變更與移除團隊自己的中繼資料鍵。proxy 讀作設定的鍵（防護欄、標籤、回呼、速率限制層級等類似項目）仍屬於 proxy 管理員，並會傳回 403 且指出該鍵。在 `team_metadata_schema` 中宣告的鍵可以變更，但不能移除或留空 |
+| `team_member_budget` | 在 `/team/update` 上變更團隊預設的個別成員 `max_budget` |
+| `team_member_budget_duration` | 在 `/team/update` 上變更團隊預設的個別成員預算期間 |
+| `team_member_rollover_max_budget` | 在 `/team/update` 上變更或清除團隊預設的每位成員基礎預算加結轉額度的上限。此上限需要一個重設期間，且必須高於基礎成員預算 |
+| `team_member_tpm_limit` | 在 `/team/update` 上變更團隊預設的個別成員 TPM 限制 |
+| `team_member_rpm_limit` | 在 `/team/update` 上變更團隊預設的個別成員 RPM 限制 |
 
 當團隊屬於有預算的組織時，提高預算受組織 `max_budget` 的上限約束：超過它會傳回 400，訊息為 `Team max_budget (...) exceeds organization's max_budget (...)`。不在組織內的團隊，或所屬組織沒有預算的團隊，則沒有上限。組織範圍內的團隊無論由誰編輯，也都必須維持在組織的預算與 TPM/RPM 限制之內。
 

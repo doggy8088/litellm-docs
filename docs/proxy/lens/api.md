@@ -14,6 +14,7 @@ slug: "/proxy/lens/api"
 | 讀取一個執行及其步驟 | [`GET /v1/traces/{trace_id}`](#read-a-run) |
 | 讀取調查的發現 | [`GET /lens/{id}`](#read-findings) |
 | 以 SQL 提出您自己的問題 | [`POST /v1/traces/query`](#query-traces) |
+| 讀取 OTLP 記錄 | [`GET /v1/logs`](#logs)（於 Lens 伺服器上） |
 
 每個呼叫都使用您的 LiteLLM 基礎 URL，以及在 `Authorization: Bearer <key>` 中的 proxy 金鑰。這些端點沒有 Lens 命令列工具。請使用 curl、任何 HTTP 用戶端，或直接呼叫它們的程式碼代理程式。
 
@@ -220,7 +221,7 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 | 端點 | 用途 |
 | --- | --- |
 | `POST /v1/traces` | 以 protobuf（`application/x-protobuf`）或 JSON（`application/json`）擷取 OTLP/HTTP traces。支援以 `Content-Encoding: gzip` 使用 gzip。 |
-| `POST /v1/logs` | 擷取 OTLP/HTTP 記錄，包括程式碼代理程式工作階段事件 |
+| `POST /v1/logs` | 從任何匯出器擷取 OTLP/HTTP 記錄，包括程式碼代理程式工作階段事件。請參閱 [OTLP 記錄](#logs) |
 | `POST /v1/traces/receipt` | 檢查以相同追蹤金鑰上傳的某個 `trace_id` 與最多 1,000 個 `span_ids` 的傳送狀況。回傳 `received`；絕不回傳 trace 內容 |
 
 追蹤金鑰僅允許擷取及其自身的傳送回執。它無法讀取 traces 或呼叫模型。Lens 本身會以 401 拒絕 LiteLLM 金鑰，因此 LiteLLM 金鑰只能透過閘道上傳。
@@ -229,6 +230,91 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 
 這些規則來自閘道。Lens 不會自行新增使用者、角色或授權，詳見[使用您已有的權限](./rbac.md#gateway-permissions)。
 
+## OTLP 記錄 {#logs}
+
+`POST /v1/logs` 接受任何 OTLP/HTTP 記錄匯出，不限 protobuf 或 JSON。記錄不需要特定的檢測範圍、屬性或追蹤上下文即可保留：Lens 會儲存請求中的每一個 `LogRecord`，無論它來自程式碼代理程式、應用程式記錄器或自訂匯出器，也無論是否帶有 `trace_id`。來自 Claude Code 與 Codex CLI 的記錄也會組裝為[程式碼代理程式工作階段](./coding-agents.md)，但這不會改變記錄本身的儲存方式。
+
+每筆儲存的記錄都會保留其 `time_unix_nano`、`observed_time_unix_nano`、嚴重性數字與文字、事件名稱、主體、屬性、`dropped_attributes_count`、追蹤 ID、span ID 與追蹤旗標，以及隨其抵達的資源屬性與結構描述 URL，還有範圍名稱、版本、屬性與結構描述 URL。主體與每個屬性都會保留其 OTLP 類型。值讀回時為 `{"type": ..., "value": ...}`，其中 `type` 為 `null`、`string`、`boolean`、`integer`、`double`、`bytes`、`array` 或 `map` 之一，因此整數讀回仍是整數，巢狀 map 讀回仍是 map。
+
+請從 Lens 伺服器讀取已儲存的記錄。LiteLLM 會將記錄上傳轉送至 Lens，本身不提供這兩條讀取路由，因此請使用 Lens 基礎 URL 與 Lens 接受的憑證，例如 Lens 管理員 token。
+
+```bash
+curl -H "Authorization: Bearer <lens-admin-token>" \
+  "https://<your-lens-server>/v1/logs?service=checkout&severity=WARN"
+```
+
+```json
+{
+  "data": [
+    {
+      "record_id": "a540aca4909350299a4660bb3927e7292ead275332561db8f3a9d27e5400e2f9",
+      "timestamp_ns": "1795844656000000000",
+      "observed_timestamp_ns": "1795844656000000000",
+      "severity_number": 13,
+      "severity_text": "WARN",
+      "event_name": "app.thing",
+      "semantic_event_name": null,
+      "scope_name": "my.generic.logger",
+      "service_name": "checkout",
+      "trace_id": "",
+      "span_id": "",
+      "conversation_id": null
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+記錄會由最新到最舊回傳。`start_ms` 與 `end_ms` 為 Unix 毫秒，預設為最近 24 小時，且必須落在追蹤保留期間內。每個篩選條件皆為完全比對：
+
+| Parameter | Matches |
+| --- | --- |
+| `service` | `service.name` 資源屬性 |
+| `severity` | 記錄的嚴重性文字，例如 `WARN` |
+| `event` | 記錄的 `event.name` 屬性，回傳為 `semantic_event_name` |
+| `trace_id` | 記錄的追蹤 ID |
+| `conversation_id` | 記錄所屬的程式碼代理程式工作階段 |
+
+`page_size` 為 1 到 100。請將 `next_cursor` 以 `cursor` 傳回，以讀取下一頁。`timestamp_ns` 是記錄的 `time_unix_nano`。若匯出器未設定該值，Lens 會改用 `event.timestamp` 屬性，再改用觀測時間。沒有追蹤的記錄，其 `trace_id` 與 `span_id` 為空。
+
+使用 `record_id` 讀取單筆記錄的完整內容：
+
+```bash
+curl -H "Authorization: Bearer <lens-admin-token>" \
+  "https://<your-lens-server>/v1/logs/<record_id>"
+```
+
+```json
+{
+  "record_id": "a540aca4909350299a4660bb3927e7292ead275332561db8f3a9d27e5400e2f9",
+  "timestamp_ns": "1795844656000000000",
+  "raw_timestamp_ns": "1795844656000000000",
+  "observed_timestamp_ns": "1795844656000000000",
+  "severity_number": 13,
+  "severity_text": "WARN",
+  "event_name": "app.thing",
+  "semantic_event_name": null,
+  "body": {"type": "map", "value": {"k": {"type": "integer", "value": 7}}},
+  "attributes": {"a": {"type": "boolean", "value": true}},
+  "resource_attributes": {"service.name": {"type": "string", "value": "checkout"}},
+  "resource_schema_url": "",
+  "scope_name": "my.generic.logger",
+  "scope_version": "1.2",
+  "scope_attributes": {},
+  "scope_schema_url": "",
+  "trace_id": "",
+  "span_id": "",
+  "trace_flags": 0,
+  "dropped_attributes_count": 2,
+  "service_name": "checkout",
+  "conversation_id": null,
+  "codex": null
+}
+```
+
+`raw_timestamp_ns` 是匯出器傳送的 `time_unix_nano`，未經任何遞補。`codex` 僅對 Codex CLI 的記錄設定。記錄讀取遵循與追蹤讀取相同的規則：管理員可以看到所有記錄，其他呼叫者只能看到其使用者或團隊擁有的記錄。
+
+一次上傳最多可包含 16,384 筆記錄與 64 MiB 解碼後的內容，超過任一上限時，Lens 會整筆拒絕該請求。請在 Lens 伺服器上以 `OTLP_MAX_LOG_RECORDS` 與 `OTLP_MAX_DECODED_LOG_BYTES` 調高上限。
 ## 誰可以讀取 traces {#access}
 
 Proxy 管理員與 proxy 管理員檢視者可以讀取每個 trace。其他所有使用者（包括 SCIM 佈建的使用者）讀取其使用者擁有的 traces，加上每個與他們共用 traces 的團隊的 traces，如[共用團隊的 traces](#trace-access) 所述。SQL 查詢遵循相同規則。不屬於任何使用者的金鑰（例如團隊服務帳戶金鑰）無法讀取 traces，會得到 403。

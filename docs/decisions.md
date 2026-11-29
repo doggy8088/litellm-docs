@@ -47,7 +47,7 @@ litellm --config config.yaml
 
 | 提供者或功能 | 版本 |
 |---------------------|---------|
-| [Gemini Decision 1](./providers/gemini.md#decisions) | `v1.111.0-rc.1` |
+| [Gemini Decision 1](./providers/gemini.md#decisions) | `v1.111.0-rc.1`，以及 1.108.x LTS 系列的 `v1.108.16` |
 | vLLM、Microsoft Foundry、來自 `usage.cost` 的 OpenRouter 支出 | `v1.104.3` |
 | Databricks 服務端點、Cloudflare Clef 上的圖片輸入、Cloudflare Clef-omni 上的[音訊與視訊輸入](#audio-and-video-input)、TypeSafe 圖片與 box 問題 | `v1.106.0` |
 | Databricks `ai_decide`、Fireworks AI、Laya 與 Bespoke Nimble（包含 Add Model 表單），以及部署自己的 [`supports_box_questions`](#box-questions-on-other-deployments) 值（在設定與 SDK 中） | `v1.107.0-rc.1` |

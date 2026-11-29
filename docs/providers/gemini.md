@@ -57,7 +57,7 @@ response = completion(
 
 ## 決策 {#decisions}
 
-Gemini Decision 1 透過 LiteLLM 的 [`/v1/decisions` 與 `/v1/systemone`](../decisions.md) 路由回答是非題、選擇題與評分量表分數問題。<SinceVersion v="1.111.0" />，最早出現在 `v1.111.0-rc.1`。
+Gemini Decision 1 透過 LiteLLM 的 [`/v1/decisions` 與 `/v1/systemone`](../decisions.md) 路由回答是非題、選擇題與評分量表分數問題。<SinceVersion v="1.111.0" />，最早出現在 `v1.111.0-rc.1`，以及 1.108.x LTS 系列的 `v1.108.16`。
 
 在 proxy 環境中設定 `GEMINI_API_KEY`，並將此部署加入 `config.yaml`
 

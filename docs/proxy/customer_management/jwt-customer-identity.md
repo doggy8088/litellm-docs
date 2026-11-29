@@ -67,6 +67,53 @@ curl https://your-proxy.example.com/v1/chat/completions \
 
 LiteLLM 會將應用程式的團隊，以及客戶組織與成員，記錄在同一筆支出記錄中。
 
+### 要求指定的客戶標頭 {#require-selected-customer-headers}
+
+除非您要求，否則客戶標頭為選填。請將 `required_customer_headers` 設為呼叫者必須傳送的實際標頭名稱。組織標頭使用 `["X-Tenant-ID"]`，成員標頭使用 `["X-User-ID"]`，兩個標頭都要時使用兩個名稱。
+
+對於同時服務內部與客戶流量的閘道，請透過一般 LiteLLM 團隊或虛擬金鑰的 `metadata` 設定此要求。這些是應用程式的 LiteLLM 團隊與金鑰，與客戶預算所用的客戶組織、團隊與成員不同。
+
+使用 `/team/update` 要求 LiteLLM 團隊傳送租戶標頭：
+
+```bash
+curl https://your-proxy.example.com/team/update \
+  -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{"team_id":"customer-app","metadata":{"required_customer_headers":["X-Tenant-ID"]}}'
+```
+
+此要求適用於該團隊的虛擬金鑰、透過 `team_id_jwt_field` 對應到該團隊的 JWT 請求，以及解析為該團隊的 OAuth2 或受信任 OAuth2-proxy 請求。使用 `/team/new` 建立團隊時，也可以使用相同的 metadata。
+
+使用 `/key/update` 要求單一虛擬金鑰傳送使用者標頭：
+
+```bash
+curl https://your-proxy.example.com/key/update \
+  -H "Authorization: Bearer ${LITELLM_MASTER_KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{"key":"sk-your-virtual-key","metadata":{"required_customer_headers":["X-User-ID"]}}'
+```
+
+只有 proxy 管理員可以在團隊與金鑰上設定、變更或清除此政策。金鑰擁有者仍可編輯不相關的欄位，但取代用的 metadata 必須保留已儲存的政策。相同的保護也適用於大量金鑰更新與金鑰輪替。只有 proxy 管理員可以將金鑰移出具有必要標頭的團隊，或將其從該團隊分離。
+
+相同的 metadata 也適用於 `/key/generate`。團隊與金鑰的要求會疊加。上述團隊中的金鑰若其自身的 metadata 要求 `X-User-ID`，則兩個標頭都要傳送。空的金鑰清單不會移除團隊的要求。沒有要求的團隊與金鑰會保持標頭為選填，除非閘道另有要求。請將此欄位合併到您想保留的既有 metadata 中。
+
+若要對每個經驗證的推論請求都要求標頭，請在 YAML 中設定閘道層級的選項並重新啟動 proxy：
+
+```yaml
+general_settings:
+  required_customer_headers: [X-Tenant-ID, X-User-ID]
+```
+
+閘道層級的清單也會疊加到團隊與金鑰的要求上。省略某個範圍的設定，或使用 `[]`，即不在該範圍增加要求。團隊與金鑰的 metadata 也可以接受此欄位為 `null`。閘道層級的設定僅限 YAML，無法透過 Admin API 或儀表板變更，儲存在資料庫中的值會被忽略。範圍設定使用團隊與金鑰管理 API；沒有專用的儀表板控制項。
+
+在適用的推論路由上，LiteLLM 會使用現有的驗證快取解析已驗證的團隊，並在客戶註冊與預算預留之前檢查合併後的要求。現有的驗證與預算檢查保持原有順序。較早發生的預算失敗可能在缺少標頭的檢查執行前就回傳 HTTP 422。自訂驗證部署仍維持現有的 common-checks 契約。請啟用 `custom_auth_run_common_checks` 以載入已儲存的團隊政策，或由自訂驗證器回傳受信任的團隊 metadata。
+
+必要標頭缺少或為空白時，LiteLLM 會回傳 HTTP 403。標頭名稱不區分大小寫。健康狀態、資訊與管理路由不需要這些標頭。這些路由上附帶的客戶身分標頭不會觸發客戶查詢或自動註冊。JWT 不能取代必要標頭，此要求也不會改變 LiteLLM 是從聲明還是標頭讀取客戶身分。若要讓這些標頭識別客戶，標頭名稱也必須與 `customer_org_alias_header` 及 `customer_member_id_header` 相符。
+
+啟用實驗性的 Rust-first 轉發（`LITELLM_RUST_FIRST=true`）時，若啟動時閘道層級清單非空，主金鑰的 `POST /v1/messages` 請求會送往 Python 進行標頭驗證。虛擬金鑰與 JWT 請求本來就使用 Python，並在該處檢查團隊與金鑰的要求。
+
+Rust-first 模式不會與 Python 協調設定重新載入。若閘道啟動時未要求標頭，之後 YAML 變更且 Python 重新載入檔案，Rust 可能仍依啟動時的政策繼續放行主金鑰的 Messages 請求。管理員讀取設定就可能觸發該次 Python 重新載入。這是新的閘道層級政策所暴露的既有 Rust-first 限制。在支援協調式重新載入之前，請為此功能保持 `LITELLM_RUST_FIRST=false`。重新啟動整個閘道可以恢復一致的啟動政策，但無法防止之後再次漂移。
+
 :::warning
 客戶標頭未經 JWT 簽署。僅在呼叫者可信，或入口會剝離傳入的身分標頭並依據已驗證的身分重新設定時，才使用它們。如果不受信任的用戶端可以直接連到 proxy，請使用已簽署的客戶聲明。
 :::
