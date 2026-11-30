@@ -17,7 +17,7 @@ image: /img/lens/lens_hero_labeled.gif
 
 LiteLLM Lens 使用 AI 代理程式分析您的代理程式追蹤並找出重複出現的問題。您指定預期行為。Lens 會調查失敗、將相似問題分組，並將每個發現連結到原始追蹤。
 
-使用 **Lens > Traces** 手動檢查個別執行。使用 **Lens > Investigations** 依需求或按排程調查一組執行。
+使用 **Lens > Traces** 手動檢查個別執行。使用 **Lens > Findings** 檢閱重複發生的問題，並開啟調查記錄。
 
 在設定之前，請開啟 Lens 右上角的 **Demo data**，以瀏覽範例追蹤、調查和連結的證據。將其關閉即可返回您的工作區。若要在設定任何內容之前先查看發現的欄位，請閱讀 API 參考文件中的[範例發現](./api.md#read-findings)。
 
@@ -49,16 +49,32 @@ curl -fsSLO https://raw.githubusercontent.com/BerriAI/lens/main/deploy/lens/comp
 
 將追蹤從您的代理程式傳送到 Lens。開啟一次執行，即可檢查其輸入、回應和工具呼叫，以及延遲與成本。
 
-![Lens Traces 頁面，顯示支援代理程式的執行，包含輸入、持續時間、成本、發現與使用者意見回饋。](/img/lens/overview-traces.webp)
+![Lens Traces 頁面，顯示支援代理程式的執行，包含輸入、持續時間、成本、發現與使用者意見回饋。](/img/lens/traces-list-demo.png)
 
 **2. 找出您的代理程式不足之處**
 
 執行調查以找出您所有追蹤中的問題。檢視發現，其中包含範例、建議的修正方式，以及每個問題在所分析追蹤中出現的頻率。
 
-![Lens 發現，顯示重複的訂單查詢、建議轉交支援團隊，以及受影響追蹤的比例。](/img/lens/overview-finding.webp)
+![Lens 發現，顯示重複的訂單查詢、建議轉交支援團隊，以及受影響追蹤的比例。](/img/lens/findings-demo.png)
 
 **3. 將這些執行轉成測試案例**
 
 將執行儲存到資料集中，並加入您預期的回應。匯出資料集，以測試對代理程式提示詞、工具或模型的變更。
 
-![Lens 資料集，包含支援請求、記錄的回覆、預期回應，以及 Export JSONL 按鈕。](/img/lens/overview-dataset.webp)
+![Lens 資料集，包含支援請求、記錄的回覆、預期回應，以及 Export JSONL 按鈕。](/img/lens/datasets-demo.png)
+
+## 功能指南 {#feature-guides}
+
+這些指南涵蓋設定、第一個有用的結果，以及沒有結果時要檢查的事項。螢幕截圖顯示 Lens UI 預覽中的示範資料。
+
+| 任務 | 指南 |
+| --- | --- |
+| 檢查代理程式執行 | [追蹤與代理程式](./traces.md) |
+| 檢閱重複發生的問題 | [發現](./findings.md)與[調查](./investigations.md) |
+| 標記個別執行 | [警示](./alerts.md) |
+| 了解任務用量與花費 | [任務設定檔](./profiles.md) |
+| 儲存範例以供測試 | [資料集](./datasets.md) |
+| 在代理程式變更中捕捉迴歸 | [評估](./evals.md) |
+| 比較模型品質、成本與延遲 | [模型最佳化](./model-optimizations.md) |
+| 將發現或警示傳送至頻道 | [Slack 通知](./slack.md) |
+| 讓程式碼代理程式讀取 Lens | [MCP 連接器](./mcp.md) |

@@ -10,6 +10,10 @@ slug: /proxy/lens/model-optimizations
 
 在變更代理程式的預設模型之前，先在您代理程式的工作上比較模型。在 **Lens > Model optimizations** 中，您可以比較答案品質、成本與延遲，然後開啟個別答案及其來源 trace
 
+![模型比較結果，顯示每個候選模型的品質、成本、延遲與節省金額](/img/lens/optimizations-demo.png)
+
+*Lens UI 預覽中的示範資料*
+
 選擇收集比較結果的方式：
 
 | 類型 | 執行內容 | 用途 |

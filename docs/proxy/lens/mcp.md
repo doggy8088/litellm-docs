@@ -10,29 +10,39 @@ slug: "/proxy/lens/mcp"
 
 Lens 在 `/lens/mcp` 提供一個唯讀的 [MCP](https://modelcontextprotocol.io) 端點，讓程式碼代理程式可以查詢自己的執行：列出 trace、開啟附有步驟與費用的執行，並讀取其回合。它是 Lens 伺服器的一部分，因此不需要安裝任何東西，而且永遠與您的 Lens 版本一致。
 
-## 將它加入 Claude Code {#add-it-to-claude-code}
+## 連接您的程式碼代理程式 {#connect-your-coding-agent}
 
-若使用獨立 Lens，請使用 Lens 位址與 `LENS_ADMIN_TOKEN`：
+開啟 **Connectors > Set up Lens MCP**。選擇用戶端應用程式、為連線命名，並選擇到期日。檢視者角色需要管理員建立連線
 
-```bash
-claude mcp add --transport http lens http://localhost:4318/lens/mcp \
-  --header "Authorization: Bearer <LENS_ADMIN_TOKEN>"
+獨立 Lens 只會顯示一次專用的唯讀權杖。請將它儲存在您的 secret 存放處。透過已連接的閘道時，請使用屬於您已登入使用者的 LiteLLM 金鑰。追蹤金鑰無法讀取追蹤
+
+請設定 **Setup** 中顯示的環境變數，然後複製產生的用戶端設定。例如，獨立 Codex 連線使用：
+
+```sh
+export LENS_MCP_TOKEN='<your saved MCP token>'
+codex mcp add lens --url 'https://lens.example.com/lens/mcp/<connection-id>' \
+  --bearer-token-env-var LENS_MCP_TOKEN
 ```
 
-若 Lens 已連接至 LiteLLM，請改用您的閘道位址與一把 LiteLLM 金鑰。閘道會以該金鑰的使用者身分登入，將請求轉送至 Lens：
+請將位址與連線 ID 換成 Setup 中顯示的值。您的程式碼代理程式啟動時，必須能讀取該權杖環境變數
 
-```bash
-claude mcp add --transport http lens https://<your-litellm-proxy>/lens/mcp \
-  --header "Authorization: Bearer <your LiteLLM key>"
-```
+請將入門提示詞複製到您的程式碼代理程式中。Lens 在所選時間範圍內記錄到一次成功的工具呼叫後，就會顯示 **Connected**。空白結果仍可能是成功的連線：請傳送一筆追蹤，或放寬代理程式與時間篩選條件
 
-請執行 `claude mcp list`，確認 `lens` 顯示為已連接。接著提出一個需要 trace 資料的問題，例如「Use Lens to find my most recent trace and tell me what it cost」。
+![Lens MCP 簡介，顯示三個設定步驟與設定指南連結](/img/lens/connectors-demo.png)
 
-任何支援 Streamable HTTP 的 MCP 用戶端都可以用相同方式運作：使用 `POST` 將 JSON-RPC 傳送至 `/lens/mcp`，並附上相同的 `Authorization` 標頭。
+*示範模式會說明設定方式。請關閉 Demo data 以建立真正的連線*
 
-## 憑證 {#credentials}
+## 檢查存取權與用量 {#check-access-and-usage}
 
-此端點接受與 trace 讀取 API 相同的憑證。`LENS_ADMIN_TOKEN` 可以讀取每一個 trace，由執行 Lens 部署的人持有。透過閘道時，LiteLLM 金鑰只會傳回[其使用者與其團隊有權查看](./api.md#access) 的 trace。追蹤金鑰只能傳送 trace，因此會在此處被以 `401` 拒絕。
+**Access** 會列出連線擁有者、範圍、到期日與撤銷狀態。**Usage** 會顯示所選時間範圍內的工具呼叫、錯誤與上次使用時間。它只會記錄中繼資料，不會記錄工具引數、結果、提示詞或憑證
+
+獨立權杖可以讀取所有追蹤，且僅限用於 MCP。閘道連線會強制執行目前呼叫者的使用者與團隊權限。其他使用者的金鑰無法使用您具名的連線
+
+撤銷具名的閘道連線，並不會撤銷底層的 LiteLLM 金鑰或其其他存取權。若要完全移除，請在 LiteLLM 中管理該金鑰
+
+## 現有用戶端 {#existing-clients}
+
+原始的 `/lens/mcp` 端點仍接受獨立管理員權杖與閘道金鑰。為了到期日、撤銷與獨立的用量記錄，請優先使用 Setup 中的具名連線。驗證詳細資訊請參閱[存取參考文件](./api.md#access)
 
 ## 工具 {#tools}
 

@@ -6,13 +6,21 @@ slug: "/proxy/lens/investigations"
 
 # 調查 {#investigations}
 
-## 執行您的第一次調查 {#run-your-first-investigation}
+調查會檢閱所選的追蹤、將相關觀察結果分組，並儲存附有佐證的[發現](./findings.md)。請透過 **Findings > View all investigations** 開啟調查，或在所選代理程式的排程列中選擇 **History**。
+
+Lens 會為每個尚未涵蓋的代理程式建立每日調查。第一次執行會等待 10 筆符合條件的正式環境追蹤。請使用 Findings 中的 **Settings** 調整該檢閱，或在調查清單中使用 **New investigation** 提出自訂問題。
+
+![調查記錄，顯示執行狀態、已檢閱的活動與時間](/img/lens/investigations-demo.png)
+
+*Lens UI 預覽中的示範資料*
+
+## 執行自訂調查 {#run-a-custom-investigation}
 
 您需要一個[正在執行的 Lens 安裝](./deployment.md)、對獨立 Lens 或其連接閘道的管理員存取權，以及至少一筆[已記錄的代理程式追蹤](./first-trace.md)。
 
 ### 1. 啟用調查 {#connect-the-analyzer}
 
-使用 [Configure analysis models](https://github.com/BerriAI/lens/blob/main/docs/analysis.md) 在 Lens 伺服器上設定分析模型及其提供者憑證。然後開啟 **Settings > Analysis** 並選取 **Check configuration**。當調查 worker 就緒時，設定的模型應會與 **Analysis is configured** 一起出現。
+使用 [Configure analysis models](https://github.com/BerriAI/lens/blob/main/docs/analysis.md) 在 Lens 伺服器上設定分析模型及其提供者憑證。然後開啟 **Settings > Models & analysis** 並選取 **Check configuration**。當調查 worker 就緒時，設定的模型應會與 **Analysis is configured** 一起出現。
 
 提供者憑證會保留在 Lens 伺服器上。您為每項調查選擇分析模型與每月支出限額。Lens 可以直接呼叫提供者，或使用明確設定的 LiteLLM 模型端點。就緒狀態確認的是設定；第一項調查會驗證實際的提供者存取。
 
@@ -54,21 +62,9 @@ Lens 會平行檢閱所選執行，將相似觀察結果分組，並在儲存發
 
 ## 閱讀發現 {#read-the-findings}
 
-調查完成後，開啟 **Findings**。**Needs attention** 會顯示問題，並依優先順序排列。**Patterns** 會顯示其他觀察結果，包括成功復原與有用的行為。
+調查完成後，開啟 **Findings**。選取某個發現，即可閱讀其摘要、建議的修正、頻率與引用的範例。**View span** 會開啟其原始追蹤中所引用的步驟。[發現指南](./findings.md#review-a-finding)說明如何檢閱證據與提供意見回饋。
 
-開啟某個發現可閱讀其 **Summary** 與 **Suggested fix**。**Frequency** 會顯示受影響的取樣 trace 占比。**Examples** 會列出附有引文的支援執行。按一下引文上的 **View span** 可查看其 trace 中所引用的步驟。
-
-![一個範例發現，包含其摘要、建議的修正、頻率與支援範例。](/img/lens/investigation-findings.png)
-
-使用 **History** 可返回先前的執行及其發現、設定、進度、總持續時間與成本。持續時間包含等待 worker 的時間。**Agent traces** 會顯示該次執行所選取的活動；當選取這些活動類型時，此分頁稱為 **LLM requests** 或 **Traces and requests**。
-
-發現會描述所檢閱的樣本。**Examples** 會列出引用的支援執行；這不是所有失敗的清單。證據也可以包含標記的反例。
-
-### 提供回饋 {#give-feedback}
-
-如果 Lens 標示了預期行為，請在 **What should Lens remember?** 下方說明原因，然後按一下 **This is expected**。Lens 會在後續對相同 lens 的調查中使用該回饋。
-
-修正問題後，按一下 **Mark resolved**。如果相同問題出現在新的執行中，Lens 可能會重新開啟它。
+使用 **History** 可返回先前的執行，檢查其發現、設定、進度、持續時間與成本。持續時間包含等待 worker 的時間。**Agent traces** 會顯示所選取的活動；當選取這些活動類型時，此分頁稱為 **LLM requests** 或 **Traces and requests**。
 
 ## 調查如何執行 {#how-investigations-run}
 
