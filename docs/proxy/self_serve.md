@@ -236,11 +236,11 @@ litellm_settings:
 
 <Image img={require('../../img/default_user_settings_admin_ui.png')}  style={{ width: '700px', height: 'auto' }} />
 
-此預算僅適用於該使用者建立的個人金鑰 - 在 UI 上可於 `Default Team` 下看到。
+此預算適用於個人請求，包括在 UI 上顯示於 `Default Team` 下的個人金鑰。
 
 <Image img={require('../../img/max_budget_for_internal_users.png')}  style={{ width: '500px', height: 'auto' }} />
 
-此預算不適用於在非預設團隊下建立的金鑰。
+請參閱[身分與預算](./identities_and_budgets.md)，了解個人上限如何適用於團隊金鑰與原生 Claude Code 工作階段。
 
 使用者的個人 `max_budget` 也是他們從 UI 建立的個人金鑰上限。擁有 $500 預算的使用者可以建立一個 `max_budget` 為 $100 的個人金鑰，而 $600 的請求會以 `max_budget (600.0) cannot exceed the caller's own max_budget (500.0)` 被拒絕。沒有個人預算的使用者會退回到 UI 工作階段預算（[`max_ui_session_budget`](./config_settings.md)，預設為 $1；`null` 會移除此上限）作為明確金鑰 `max_budget` 的上限。將 `max_budget` 留空不會為該金鑰設定金鑰層級上限；該金鑰上的支出仍受使用者自身預算限制。透過 `max_budget`、`/user/update`，或 Internal Users 頁面變更使用者的 `/user/bulk_update` 會立即在處理該更新的執行個體上生效。若已設定 Redis，變更也會廣播到其他 proxy 執行個體；若未設定 Redis，其他執行個體仍可能持續套用先前的上限，直到其快取的使用者記錄過期（約 60 秒）
 

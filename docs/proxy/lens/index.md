@@ -7,6 +7,10 @@ image: /img/lens/lens_hero_labeled.gif
 
 # LiteLLM Lens {#litellm-lens}
 
+:::info Beta
+LiteLLM Lens 目前為 Beta 版。請與您的團隊一起試用，並告訴我們怎麼做能讓調查代理程式行為變得更容易。在正式環境中依賴 Lens 之前，請先閱讀我們的 [Beta 政策](../../development_stages.md#beta)。
+:::
+
 <p>
   <a className="button button--primary button--sm" href="https://forms.gle/3GC1Ner4vjthGWi18">搶先體驗</a>
 </p>

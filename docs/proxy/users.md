@@ -6,16 +6,27 @@ import TabItem from '@theme/TabItem';
 
 自 v1.111 起，客戶與終端使用者的花費追蹤請先參閱[客戶管理](./customers.md)。下方的終端使用者預算範例涵蓋受支援的[舊版 API](./legacy_end_users.md)。
 
+:::note[內部使用者與客戶的預算各自獨立]
+內部使用者是指向 LiteLLM 進行身分驗證的人，例如以 SSO 登入的員工。在下方舊版範例中，請求主體中的 `user` 指的是您應用程式的客戶。應用程式的憑證仍負責驗證該請求。
+
+| `litellm_settings` 下的設定 | 用途 |
+| --- | --- |
+| `max_internal_user_budget` | 新建立的 `internal_user` 角色帳戶的預設個人預算。使用 `internal_user_budget_duration` 設定重設週期。 |
+| `max_end_user_budget_id` | 舊版客戶 ID 的備援預算。它不會限制向 proxy 進行身分驗證的員工。 |
+
+如需了解每項請求適用哪些上限，請參閱[身分與預算](./identities_and_budgets.md)。
+:::
+
 :::info[**預算設定選項**]
 **個人預算**：建立不含 team_id 的虛擬金鑰，以設定個人支出上限
 
-**團隊預算**：將 team_id 加到虛擬金鑰上，以使用團隊共享的預算
+**團隊預算**：將 team_id 加到虛擬金鑰上，以使用[團隊的共享預算](#team)
 
-**團隊成員預算**：在團隊共享預算內，為個別成員設定支出上限
+**[團隊成員預算](#team-members)**：在團隊共享預算內，為個別成員設定支出上限
 
 **代理程式預算**：為代理程式設定速率限制（tpm/rpm）與工作階段層級上限（迭代次數、美元預算） [**跳轉**](#agents)
 
-***如果金鑰屬於某個團隊，則只會強制執行團隊（以及 team-member）預算；金鑰擁有者的個人預算不適用。`v1.94.0` 曾短暫地也在 `skip_user_budget_on_team_key` opt-out 之下強制執行個人預算；在 `v1.95.0` 中，強制執行與該旗標都已移除。***
+對於團隊範圍的金鑰，團隊與團隊成員上限可以與金鑰本身的上限及其他適用的上限一併套用。擁有者的個人上限預設會略過。設定 `general_settings.apply_user_budget_to_team_keys: true` 也可以強制執行個人上限。
 :::
 
 需求：
@@ -71,8 +82,7 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 ### 團隊 {#team}
 
-您可以：
-- 為 Teams 加入預算
+為團隊範圍內的所有請求設定共享預算。若要在該共享預算內限制某個人的支出，請設定[團隊成員預算](#team-members)。
 
 :::info
 
@@ -135,7 +145,7 @@ curl 'http://0.0.0.0:4000/team/new' \
 
 ### 團隊成員 {#team-members}
 
-當您想要限制 Team 內使用者的支出預算時，請使用此功能
+在團隊上使用 `team_member_budget`，為每位成員設定預設額度。在個別成員資格上設定 `max_budget_in_team`，可取代該成員的預設額度。這兩項設定都不會改變團隊的共享上限。
 
 #### 步驟 1. 建立使用者 {#step-1-create-user}
 
@@ -279,13 +289,13 @@ curl -X POST 'http://0.0.0.0:4000/team/e8d1460f-846c-45d7-9b43-55f3cc52ac32/memb
 
 ### 內部使用者 {#internal-user}
 
-在 proxy 上，對內部使用者（金鑰擁有者）可發出的所有請求套用預算。
+為使用者在團隊範圍之外提出的請求設定個人預算。
 
 :::info
 
-對於已設定 `team_id` 的金鑰，這項個人預算不會被強制執行；會改為套用團隊（以及 team-member）預算。`v1.94.0` 曾在團隊預算之外、透過 `skip_user_budget_on_team_key` opt-out 一併強制執行，而 `v1.95.0` 已將兩者都移除。
+對於團隊範圍的請求，除非 `general_settings.apply_user_budget_to_team_keys` 為 `true`，否則 LiteLLM 會略過個人上限。
 
-若要對團隊內的使用者套用預算，請使用團隊成員預算。
+若要在某個團隊內限制使用者的支出，請使用[團隊成員預算](#team-members)。
 
 :::
 
@@ -762,7 +772,7 @@ curl -X PATCH 'http://localhost:4000/v1/agents/<agent_id>' \
 
 ### 客戶 {#customers}
 
-這可用來為傳遞給 `user` 的 `/chat/completions` 編列預算，**而不需要為每位使用者建立一把金鑰**
+在 `/chat/completions` 的 `user` 欄位中傳入客戶的 ID，即可設定舊版客戶預算。使用您現有的應用程式金鑰進行驗證。您不需要為每位客戶另外建立金鑰。
 
 **步驟 1. 建立預算**
 
@@ -783,7 +793,7 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 
 litellm_settings:
-  max_end_user_budget_id: "default-customer-budget" # applied to any 'user' without their own budget
+  max_end_user_budget_id: "default-customer-budget" # 舊版客戶 ID 的備援預算
 ```
 
 此預算會套用到所有沒有自己的預算的客戶，包括資料庫中尚不存在的客戶。LiteLLM 會快取該預算物件 60 秒，因此對其所做的編輯最多需要一分鐘才會生效。float 設定 `max_end_user_budget` 已不再強制執行；如果您的設定中有它，請將其替換為 `max_end_user_budget_id`，如上所示。
@@ -1330,11 +1340,9 @@ curl --location 'http://localhost:4000/chat/completions' \
 
 ## 為所有內部使用者設定預設預算 {#set-default-budget-for-all-internal-users}
 
-可用來為您提供 key 的使用者設定預設 budget。
+使用此方式，在建立 [`user_role="internal_user"`](./self_serve.md#available-roles) 的新帳戶時設定個人預算。若要變更現有使用者的預算，請使用 `/user/update` 或 Internal Users 頁面。
 
-當使用者有 [`user_role="internal_user"`](./self_serve.md#available-roles) 時，這會生效（可透過 `/user/new` 或 `/user/update` 設定）。 
-
-如果 key 有 team_id，這將不會生效（屆時會套用 team budgets）。[告訴我們如何改進！](https://github.com/BerriAI/litellm/issues)
+個人上限預設在團隊範圍之外適用。如需了解 SSO 工作階段與團隊範圍請求的相關資訊，請參閱[身分與預算](./identities_and_budgets.md#set-monthly-allowances-for-sso-users-without-scim)。
 
 1. 在您的 config.yaml 中定義 max budget
 

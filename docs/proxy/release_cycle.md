@@ -6,7 +6,7 @@ Litellm Proxy 具有以下發行週期：
 - `1.x.x-rc.N`（release candidate）：通過 ci/cd + [人工審查](https://github.com/BerriAI/litellm/discussions/8495#discussioncomment-12180711) + 效能測試（待定，將很快實作）+ 供早期測試者提交 issues 的 7 天期間的發行版。在 PyPI 上發布為 `1.x.xrcN`。
 - `1.x.x`（stable）：已通過上述所有項目的 `rc`，之後在第二輪人工測試後升級為 stable。
 
-在正式環境中，我們建議鎖定到最新的穩定 `1.x.x` 發行。
+在正式環境中，我們建議鎖定到最新的穩定 `1.x.x` 發行。若要停留在同一版本並持續取得修正，請使用 [LTS 版本線](../enterprise/lts_pilot.md)。
 
 :::info[版本編號自 1.84.0 版起變更]
 

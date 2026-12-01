@@ -2,7 +2,7 @@ const imported = require('./imported/sidebar.json');
 
 module.exports = {
   type: 'category',
-  label: 'LiteLLM Lens',
+  label: 'LiteLLM Lens (Beta)',
   link: {type: 'doc', id: 'proxy/lens/index'},
   items: [
     {
@@ -36,6 +36,7 @@ module.exports = {
       items: imported['coding-agents'],
     },
     'proxy/lens/traces',
+    {type: 'doc', id: 'proxy/lens/reports', label: 'Reports'},
     {
       type: 'category',
       label: 'Monitor agents',

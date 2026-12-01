@@ -28,3 +28,5 @@ LTS 版本線適合希望停留在同一個版本、持續取得修復，而不�
 試行期間，為[最近四條穩定版本線](/docs/enterprise/version_support)提供修補的政策暫停。[LTS pilot](/docs/enterprise/lts_pilot) 頁面有詳細說明。
 
 **更新（11 月 6 日）：** `lts` 映像標籤現在永遠指向最新的 LTS 版本。拉取 `docker.litellm.ai/berriai/litellm:lts` 即可停留在最新的 LTS 修補版本，或鎖定特定版本，例如 `docker.litellm.ai/berriai/litellm:1.108.2`。
+
+**更新（11 月 30 日）：** LTS 試行計畫延長至年底，至 2026 年 12 月 31 日止。

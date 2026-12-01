@@ -12,6 +12,10 @@ import Image from '@theme/IdealImage';
 import styles from '@site/src/components/Moyai/styles.module.css';
 import Heading from '@theme/Heading';
 
+:::info Beta
+Moyai 目前處於 Beta 階段。請先在小型任務上試用，並告訴我們怎麼做才能對您的團隊更有幫助。在生產環境依賴 Moyai 之前，請先閱讀我們的 [Beta 政策](../development_stages.md#beta)。
+:::
+
 <MoyaiHero />
 
 Moyai 是您在自己的雲端中執行的開源程式設計代理程式。從 Slack 或瀏覽器委派錯誤修正或 repository 變更，然後審查 pull request。連接您的 LiteLLM 閘道以選擇模型，並追蹤每個任務的成本。
