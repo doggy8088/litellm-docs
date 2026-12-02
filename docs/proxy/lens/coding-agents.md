@@ -1,24 +1,24 @@
 ---
 title: 追蹤程式碼代理程式工作階段
-description: 安裝 LiteLLM Lens 外掛程式，將 Claude Code 或 Codex 的工作階段傳送至 Lens，再於 Traces 開啟記錄的活動。
+description: 記錄 Claude Code、Codex 與 OpenCode 工作階段，並在 Lens 中開啟其對話與工具呼叫。
 ---
 
 import AgentPrompt from '@site/src/components/Conversion/AgentPrompt';
 
 # 追蹤程式碼代理程式工作階段 {#trace-coding-agent-sessions}
 
-使用 [LiteLLM Lens 外掛程式](https://github.com/BerriAI/litellm-lens-plugins)，將您的 [Claude Code](#claude-code) 與 [Codex](#codex) 工作階段記錄在 Lens 中。每個外掛程式會讀取代理程式已寫在您機器上的轉錄內容，並在每個回合後傳送至 Lens，因此一個工作階段就是一個 trace，包含其提示、回覆、工具呼叫與模型呼叫。您的模型登入與模型端點維持不變。
+在 Lens 中記錄 [Claude Code](#claude-code)、[Codex](#codex) 或 [OpenCode](#opencode) 工作階段。在 **Traces** 中開啟工作階段，即可查看其提示、回覆、模型呼叫與工具呼叫。
 
 您需要一個執行中的 Lens 安裝。如果您是從零開始，請遵循 [Lens 部署指南](./deployment/local.md)。
 
-外掛程式需要一個位址與一把金鑰。具體是哪一組，取決於代理程式如何連到 Lens，而 Lens 中的 **Home** 會在 **Connect a new agent** 下方同時提供兩種：
+請開啟 **Agents > Connect agent**。請為您的設定選擇位址與金鑰。
 
 | 代理程式的連接方式 | 外掛程式使用的位址 | 外掛程式使用的金鑰 |
 | --- | --- | --- |
 | **透過 LiteLLM 閘道**：代理程式的模型呼叫已透過[已連接至 Lens](./deployment/litellm.md) 的閘道 | 您的閘道位址，例如 `http://localhost:4000` | 代理程式已用於模型呼叫的 LiteLLM 金鑰 |
 | **獨立 Lens**：代理程式未使用 LiteLLM | 您的 Lens 位址，例如 `http://localhost:4318` | 一把專用的 Lens 追蹤金鑰 |
 
-最快的設定方式是使用 Lens Home 上的提示：選擇路徑、選擇您的 coding agent，然後選取複製按鈕。將複製的說明貼到該 coding agent 中，它就會安裝外掛程式並執行一項真實任務。在獨立路徑上，**Copy instructions with new key** 會為您建立追蹤金鑰。若要手動安裝外掛程式，請依照您代理程式的章節操作。
+請選擇您的 coding agent 並複製其設定指示。將指示貼到該代理程式中，以設定追蹤並執行一項任務。在獨立路徑上，**Copy instructions with new key** 會為您建立追蹤金鑰。若要手動安裝外掛程式，請依照您代理程式的章節操作。
 
 透過閘道時，閘道會以金鑰的使用者與團隊為每個 trace 加上標記，再轉送至 Lens。追蹤金鑰上傳的是遙測資料。它不會呼叫模型，也不會讀取 trace。請妥善保管，不要公開。請將範例位址換成您自己的位址，並保留任何 `/lens-ingest` 前綴。
 
@@ -68,7 +68,7 @@ claude -p "Reply with exactly: Lens plugin check."
 
 僅在外掛程式無法執行的情況下（例如在 Windows 上，或沒有 Python 時），才使用 Claude Code 自己的 [OpenTelemetry 匯出](https://code.claude.com/docs/en/monitoring-usage)。當 `CLAUDE_CODE_ENABLE_TELEMETRY` 與 `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA` 同時設定時，外掛程式不會傳送任何內容，因此工作階段絕不會被記錄兩次；若要使用外掛程式，請移除這兩個設定。
 
-透過閘道時，此匯出需要 LiteLLM v1.112.0 或更新版本。較舊的閘道會以 `410` 回應 `POST /v1/logs`。 {/* keep-version-note: The first gateway release that forwards agent telemetry is the subject of this note. */}
+若要透過閘道匯出，請使用具有 OTLP 記錄轉送功能的版本，例如 [LiteLLM v1.112.0-rc.2](https://github.com/BerriAI/litellm/releases/tag/v1.112.0-rc.2)。您也可以使用 Lens 追蹤金鑰，將記錄直接傳送至 Lens。 {/* keep-version-note: This is a published gateway build with OTLP log forwarding. */}
 
 ```bash
 export LENS_OTLP_ADDRESS="http://localhost:4000"   # your gateway address, or your Lens address
@@ -134,6 +134,10 @@ CLI 擷取已使用 Codex **0.171.0** 與外掛程式 **0.5.2** 檢查。如果�
 外掛程式會讀取新記錄回合中可見的轉錄項目，包括註解、重複訊息、工具結果、模型變更與子代理程式。當缺少完成回呼時，可還原已完成的轉錄回合。請參閱 [涵蓋範圍與隱私詳細資訊](https://github.com/BerriAI/litellm-lens-plugins/tree/main/codex#what-youll-see) 了解其限制。若要暫停記錄，請詢問 Codex：`Use lens-setup to pause recording.`
 
 當 Codex 的模型呼叫已透過已連接至 Lens 的 LiteLLM 閘道時，請輸入閘道位址與 Codex 使用的 LiteLLM 金鑰，以取代 Lens 端點與追蹤金鑰。閘道會以金鑰的使用者與團隊為 trace 加上標記，再轉送至 Lens。Codex 自己的 OpenTelemetry 匯出仍可作為外掛程式無法執行時的備援；請參閱 [Lens Codex 指南](https://github.com/BerriAI/lens/blob/main/docs/codex-cli.md)。
+
+## OpenCode {#opencode}
+
+在 **Agents > Connect agent** 中，請選擇 **OpenCode** 並複製其設定指示。OpenCode 2.3.2 及更新版本使用 Lens 外掛程式。OpenCode 1.x 使用內建遙測。各版本的命令請參閱 [OpenCode 設定指南](https://github.com/BerriAI/lens/blob/v0.8.0/docs/opencode.md)。執行一項任務，然後在 **Traces** 中開啟其工作階段。
 
 ## 涵蓋範圍與疑難排解 {#coverage-and-troubleshooting}
 

@@ -6,12 +6,12 @@ slug: "/proxy/lens/deployment/server"
 
 # 伺服器上的 Docker Compose {#docker-compose-on-a-server}
 
-安裝具備 Compose v2 的 Docker，然後在您的伺服器上執行 [v0.4.0 發行套件](https://github.com/BerriAI/lens/releases/tag/v0.4.0)。它不需要 Git，會依摘要拉取已發佈的映像，且可以在執行之前先 [驗證](./releases.md#verify-a-release)：
+安裝具備 Compose v2 的 Docker，然後在您的伺服器上執行 [v0.8.0 發行套件](https://github.com/BerriAI/lens/releases/tag/v0.8.0)。它不需要 Git，會依摘要拉取已發佈的映像，且可以在執行之前先 [驗證](./releases.md#verify-a-release)：
 
 ```sh
-curl -fLO https://github.com/BerriAI/lens/releases/download/v0.4.0/lens-install-0.4.0.tar.gz
-tar xzf lens-install-0.4.0.tar.gz
-cd lens-0.4.0
+curl -fLO https://github.com/BerriAI/lens/releases/download/v0.8.0/lens-install-0.8.0.tar.gz
+tar xzf lens-install-0.8.0.tar.gz
+cd lens-0.8.0
 ./start
 ```
 
@@ -31,7 +31,7 @@ LENS_PUBLIC_URL=https://lens.example.com
 
 ## 套用設定 {#2-start-the-services}
 
-從解壓縮的 `lens-0.4.0` 目錄：
+從解壓縮的 `lens-0.8.0` 目錄：
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait

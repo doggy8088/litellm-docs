@@ -425,7 +425,7 @@ router_settings:
 | use_azure_key_vault | boolean | `false` | 若為 true，則從 azure key vault 載入 keys |
 | use_google_kms | boolean | `false` | 若為 true，則從 google kms 載入 keys |
 | spend_report_frequency | str | `7d` | 指定您希望多久寄送一次支出報告（例如「1d」、「2d」、「30d」）[更多內容](./alerting.md) |
-| spend_capture_rate_check | object | `null`（關閉） | 每日將 LiteLLM 擷取的支出與提供者帳單進行比對，當比率低於 `threshold`（預設 0.9）時發出警示。鍵：`providers`、`threshold`、`lookback_days`、`openai_project_ids`。需要 `OPENAI_ADMIN_KEY`。[支出擷取比率文件](./spend_capture_rate.md) |
+| spend_capture_rate_check | object | `null`（關閉） | 每日將 LiteLLM 擷取的支出與提供者帳單進行比對，當比率低於 `threshold`（預設 0.9）或高於 `upper_threshold`（預設 1.1）時發出警示。鍵包括 `providers`、`threshold`、`upper_threshold`、`lookback_days`、`settle_days`，以及依提供者區分的帳單篩選條件。需要 `OPENAI_ADMIN_KEY`。[提供者成本核對文件](./spend_capture_rate.md) |
 | key_expiry_alert_days | integer | `null`（關閉） | <SinceVersion v="1.111.0" /> 當金鑰距離到期剩下此天數或更少時（1 到 365），會寄送一次電子郵件給金鑰的擁有者。適用於每個有到期日和擁有者電子郵件的金鑰。金鑰的 `metadata.key_expiry_alert_days` 會覆寫它。需要開啟 `Virtual Key Expiring` 電子郵件事件。[金鑰到期警示文件](./email.md#4-configure-key-expiry-alerts-optional) |
 | ui_access_mode | Literal["admin_only"] | `all` | 若設定，會將 UI 的存取限制為僅限管理員使用者。[文件](./ui.md#disable-admin-ui) |
 | max_failed_login_attempts_per_source | integer | `10` | 允許來自單一來源位址的 Admin UI 登入失敗次數，跨所有使用者計算，於 `failed_login_window_seconds` 內累積；超過後會將該位址封鎖 `failed_login_block_seconds`。此值的一半（無條件捨去，至少 1）是來自該位址的單一使用者允許次數，僅會封鎖該位址與使用者配對。每位址限制僅在設定 `trusted_proxy_ranges` 時適用（`[]` 當用戶端直接連線時）；若留空，則只套用每使用者的一半限制。IPv6 位址會依 /64 分組。[文件](./ui#limit-failed-sign-in-attempts) |

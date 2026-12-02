@@ -1,6 +1,6 @@
 ---
 title: 追蹤與代理程式
-description: 尋找代理程式執行、閱讀其對話，並檢查模型呼叫、工具、時間、成本與標記的證據。
+description: 透過模型與工具呼叫，追蹤緩慢的開發人員請求。請使用瀑布圖與閘道時間，找出請求花費時間的位置。
 slug: /proxy/lens/traces
 ---
 
@@ -8,11 +8,17 @@ slug: /proxy/lens/traces
 
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
-追蹤會記錄一次代理程式執行，包括其輸入、回應、模型呼叫與工具。**Traces** 是 Lens 的起始頁面。**Agents** 會依檢測所記錄的代理程式名稱，將這些執行分組
+追蹤會記錄一次代理程式執行，包括其輸入、回應、模型呼叫與工具呼叫。請開啟 **Traces** 尋找一次執行，或開啟 **Agents** 依代理程式名稱瀏覽執行。
 
-![Thread 檢視中擷取的支援對話，可使用 Steps 進行詳細檢查](/img/lens/traces-demo.png)
+## 檢查請求時間 {#check-request-timings}
 
-*Lens UI 預覽中的示範資料*
+1. 請開啟 [緩慢請求報告](./reports.mdx#trace-a-slow-developer-request)中引用的追蹤。您也可以在 **Traces** 中搜尋開發人員的 trace ID，或依代理程式與時間找到該次執行。
+2. 請選取 **Steps → Waterfall**。請跟隨回應等待的步驟。請選取一個長條以查看其 **Duration**。重疊的長條是平行執行的。如果存放庫搜尋花了 8 秒，模型才得以開始，請調查搜尋工具。
+3. 對於透過 LiteLLM 的緩慢模型呼叫，請選取該模型步驟。在 **Request → Spend log** 下，如果出現相符的 `request_id`，請複製它。在閘道的 **Logs** 中，請依 **Request ID** 篩選並開啟該項目。請比較 **Duration** 與 **LiteLLM Overhead**，並檢查 **Retries**。如果大部分等待時間來自額外負擔，請調查閘道。對於緩慢開始的串流，請在可用時檢查 **Time to First Token**。
+
+如果您有閘道回應，請比較其[延遲標頭](../response_headers.md#latency-headers)中的 `x-litellm-response-duration-ms` 與 `x-litellm-overhead-duration-ms`。例如，假設一次未快取、非串流的呼叫花了 8,000 毫秒，閘道額外負擔為 100 毫秒。在只有一次提供者嘗試的情況下，提供者來回大約花了 7.9 秒，包括網路時間。
+
+如果您只有模型步驟的持續時間，就無法得知閘道、提供者與網路之間的分配。如果開發人員感受到的等待時間比追蹤顯示的更長，請比較同一請求的用戶端時間。
 
 ## 連接代理程式 {#connect-an-agent}
 
@@ -23,6 +29,10 @@ slug: /proxy/lens/traces
 ## 檢查執行 {#inspect-a-run}
 
 在 **Traces** 中選擇代理程式與時間範圍，然後開啟一次執行。**Thread** 是預設檢視，會把對話放在最前面。請使用 **Steps** 查看個別模型與工具呼叫、其輸入與輸出、時間與屬性
+
+![Thread 檢視中擷取的支援對話，可使用 Steps 進行詳細檢查](/img/lens/traces-demo.png)
+
+*Lens UI 預覽中的示範資料*
 
 開啟旗標或引用的 span 會直接帶您前往相關步驟。較早的對話回合只有在檢測記錄了共用工作階段時才會出現。缺少的提示詞文字或成本不會重建：內容必須被擷取，成本則需要相符的計費資料
 

@@ -8,7 +8,7 @@ mdx:
   format: md
 ---
 
-<!-- Generated from BerriAI/litellm-lens-example/crewai/README.md at a2294277609202247b71c08d7b491f5212809988. Edit the source README. -->
+<!-- Generated from BerriAI/litellm-lens-example/crewai/README.md at 44677814726e50c0a9231f7c57d55225b1c9ebdf. Edit the source README. -->
 
 # CrewAI {#crewai}
 
@@ -18,7 +18,7 @@ mdx:
 
 ## 必要條件 {#prerequisites}
 
-您需要 [與 LiteLLM 一併安裝的 Lens](/docs/proxy/lens/deployment#configure-an-existing-proxy)、具有模型存取權的金鑰，以及已設定的模型別名。在 **Lens > Traces > Set up tracing** 中，按一下 **Generate tracing key**，並複製 **Connection details** 下的 **Traces endpoint**。如果您無法建立追蹤金鑰，請向您的管理員索取。
+您需要 [與 LiteLLM 一併安裝的 Lens](/docs/proxy/lens/deployment#configure-an-existing-proxy)、具有模型存取權的金鑰，以及已設定的模型別名。在 **Agents > Connect agent** 中，[取得一組追蹤金鑰並複製追蹤端點](/docs/proxy/lens/first-trace#connect-your-agent)。如果您無法建立追蹤金鑰，請向您的管理員索取。
 
 安裝 [uv](https://docs.astral.sh/uv/getting-started/installation/)。它會使用已檢入的 Python 版本，並從其 uv 工作區解析每個範例的相依性。
 
@@ -32,19 +32,19 @@ cd litellm-lens-example/crewai
 cp .env.example .env
 ```
 
-如果您已經複製過該儲存庫，請從 `crewai/` 執行剩餘的命令。若 [.env.example](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/crewai/.env.example) 不存在，請將其複製到 `.env`，然後設定：
+如果您已經複製過該儲存庫，請從 `crewai/` 執行剩餘的命令。若 [.env.example](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/crewai/.env.example) 不存在，請將其複製到 `.env`，然後設定：
 
 | 變數              | 值                                                                                          |
 | ----------------- | ---------------------------------------------------------------------------------------------- |
 | `LITELLM_GATEWAY_URL` | 您的閘道基礎 URL，不含結尾斜線或 `/v1`，例如 `http://localhost:4002` |
 | `LITELLM_API_KEY`     | 您的 LiteLLM 模型金鑰                                                                               |
-| `LENS_URL`            | 從 Lens 追蹤設定複製 **Traces endpoint**，並移除結尾的 `/v1/traces`。若有 `/lens-ingest`，請保留。例如 `http://localhost:4318` 或 `https://gateway.example/lens-ingest` |
+| `LENS_URL`            | 從設定說明複製 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`，並移除結尾的 `/v1/traces`。若有 `/lens-ingest`，請保留。例如 `http://localhost:4318` 或 `https://gateway.example/lens-ingest` |
 | `LENS_TRACING_KEY`    | Lens 追蹤設定中的專用追蹤金鑰 |
 | `LITELLM_MODEL`       | 在您的閘道上設定的模型別名                                                       |
 
 已檢入的值會指向本機開發用閘道。請在您的部署中將它們替換掉。保留 `.env.example` 中的匯出器設定；這些範例會在程式碼中設定其追蹤匯出器。它們會使用追蹤金鑰作為 bearer token，將追蹤送至 `LENS_URL/v1/traces`。
 
-除非您打算額外將一份追蹤副本傳送到本機 [recorder](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/recorder/AGENTS.md)，否則請將 `MOCK_LITELLM_GATEWAY_URL` 保持為未設定。
+除非您打算額外將一份追蹤副本傳送到本機 [recorder](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/recorder/AGENTS.md)，否則請將 `MOCK_LITELLM_GATEWAY_URL` 保持為未設定。
 
 ## 執行範例 {#run-an-example}
 
@@ -56,7 +56,7 @@ cp .env.example .env
 uv run --env-file .env --package lens-crewai-simple simple/main.py
 ```
 
-實作請參見 [simple/main.py](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/crewai/simple/main.py)。
+實作請參見 [simple/main.py](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/crewai/simple/main.py)。
 
 ### 代理程式蜂群 {#agent-swarm}
 
@@ -66,7 +66,7 @@ uv run --env-file .env --package lens-crewai-simple simple/main.py
 uv run --env-file .env --package lens-crewai-swarm swarm/main.py
 ```
 
-實作請參見 [swarm/main.py](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/crewai/swarm/main.py)。
+實作請參見 [swarm/main.py](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/crewai/swarm/main.py)。
 
 ## 驗證追蹤 {#verify-the-trace}
 

@@ -297,6 +297,10 @@ print(response.usage)  # {"duration_seconds": 5.0}
 
 對於依解析度計價的模型，`usage` 也會帶有 `video_resolution`（`720p` 或 `1080p`），且成本會使用該等級的每秒費率，如 [Size to Resolution Mapping](#size-to-resolution-mapping) 所示。
 
+## 速率限制 {#rate-limits}
+
+在 proxy 上，建立一段 Veo 影片、每次編輯、每次狀態檢查與每次內容下載，都各算一次請求，會記入 RPM 限制；TPM 限制不會阻擋 Veo，因為影片呼叫回報 0 個 token。請參閱[影片生成的速率限制](../../proxy/users.md#rate-limits-for-video-generation)。
+
 ## 疑難排解 {#troubleshooting}
 
 - **`vertex_project is required`**：設定 `VERTEXAI_PROJECT` 環境變數，或在請求中傳入 `vertex_project`。

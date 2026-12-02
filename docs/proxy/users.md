@@ -24,6 +24,8 @@ import TabItem from '@theme/TabItem';
 
 **[團隊成員預算](#team-members)**：在團隊共享預算內，為個別成員設定支出上限
 
+若要限制團隊成員在特定程式撰寫工具上的花費，請設定[每個 AI 工具的限制](./ai_tool_budgets.md)。
+
 **代理程式預算**：為代理程式設定速率限制（tpm/rpm）與工作階段層級上限（迭代次數、美元預算） [**跳轉**](#agents)
 
 對於團隊範圍的金鑰，團隊與團隊成員上限可以與金鑰本身的上限及其他適用的上限一併套用。擁有者的個人上限預設會略過。設定 `general_settings.apply_user_budget_to_team_keys: true` 也可以強制執行個人上限。
@@ -1337,6 +1339,27 @@ curl --location 'http://localhost:4000/chat/completions' \
 
 </TabItem>
 </Tabs>
+
+### 影片生成的速率限制 {#rate-limits-for-video-generation}
+
+Veo 以每秒生成的影片計價，而非以 token 計價，因此適用的是 RPM 限制。在 `/v1/videos` 路由上，建立影片、編輯影片、每次狀態檢查與下載內容，都各算一次請求，會記入該金鑰與該團隊的 `rpm_limit`。若用戶端每隔幾秒就輪詢一次狀態，消耗的請求數會遠多於建立的影片數量，因此設定 `rpm_limit` 時，除了新影片之外，也要把輪詢速率考慮進去。
+
+`tpm_limit` 不會阻擋影片呼叫，因為影片呼叫回報 0 個 token。花費會記在生成請求上，以模型的每秒價格計算。例如，一段 4 秒的 `vertex_ai/veo-3.1-lite-generate-001` 影片會讓該金鑰增加 $0.20 的花費，狀態檢查則增加 $0。編輯會在編輯請求上按回傳影片的長度收費。
+
+當影片呼叫超出 RPM 限制時，proxy 會回傳 `429`，並附上 `retry-after` 標頭與一則指出所觸及限制的訊息：
+
+```json
+{
+  "error": {
+    "message": "Rate limit exceeded for api_key: <hashed key>. Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-11-30 17:03:52 UTC",
+    "type": "throttling_error",
+    "param": null,
+    "code": "429"
+  }
+}
+```
+
+當觸及的是團隊限制時，訊息會以 `Rate limit exceeded for team: <team_id>` 開頭。
 
 ## 為所有內部使用者設定預設預算 {#set-default-budget-for-all-internal-users}
 

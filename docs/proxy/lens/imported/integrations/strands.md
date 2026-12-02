@@ -8,7 +8,7 @@ mdx:
   format: md
 ---
 
-<!-- Generated from BerriAI/litellm-lens-example/strands/README.md at a2294277609202247b71c08d7b491f5212809988. Edit the source README. -->
+<!-- Generated from BerriAI/litellm-lens-example/strands/README.md at 44677814726e50c0a9231f7c57d55225b1c9ebdf. Edit the source README. -->
 
 # Strands Agents {#strands-agents}
 
@@ -18,7 +18,7 @@ mdx:
 
 ## 必要條件 {#prerequisites}
 
-您需要 [與 LiteLLM 一起安裝的 Lens](/docs/proxy/lens/deployment#configure-an-existing-proxy)、一組具有模型存取權的金鑰，以及已設定的模型別名。swarm 範例需要支援工具呼叫的模型。在 **Lens > Traces > Set up tracing** 中，按一下 **Generate tracing key**，並複製 **Connection details** 下的 **Traces endpoint**。如果您無法建立追蹤金鑰，請向您的管理員索取這些資訊。
+您需要 [與 LiteLLM 一起安裝的 Lens](/docs/proxy/lens/deployment#configure-an-existing-proxy)、一組具有模型存取權的金鑰，以及已設定的模型別名。swarm 範例需要支援工具呼叫的模型。在 **Agents > Connect agent** 中，[取得一組追蹤金鑰並複製追蹤端點](/docs/proxy/lens/first-trace#connect-your-agent)。如果您無法建立追蹤金鑰，請向您的管理員索取這些資訊。
 
 安裝 [uv](https://docs.astral.sh/uv/getting-started/installation/)。它會使用檢入的 Python 版本，並從其 uv workspace 解析每個範例的相依性。
 
@@ -32,19 +32,19 @@ cd litellm-lens-example/strands
 cp .env.example .env
 ```
 
-如果您已經複製過此儲存庫，請從 `strands/` 執行其餘指令。若 [.env.example](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/strands/.env.example) 不存在，請將其複製到 `.env`，然後設定：
+如果您已經複製過此儲存庫，請從 `strands/` 執行其餘指令。若 [.env.example](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/strands/.env.example) 不存在，請將其複製到 `.env`，然後設定：
 
 | 變數 | 值 |
 | --- | --- |
 | `LITELLM_GATEWAY_URL` | 您的閘道基礎 URL，不含結尾斜線或 `/v1`，例如 `http://localhost:4002` |
 | `LITELLM_API_KEY` | 您的 LiteLLM 模型金鑰 |
-| `LENS_URL` | 從 Lens 追蹤設定複製 **Traces endpoint**，並移除結尾的 `/v1/traces`。若有 `/lens-ingest` 請保留。例如 `http://localhost:4318` 或 `https://gateway.example/lens-ingest` |
+| `LENS_URL` | 從設定說明複製 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`，並移除結尾的 `/v1/traces`。若有 `/lens-ingest` 請保留。例如 `http://localhost:4318` 或 `https://gateway.example/lens-ingest` |
 | `LENS_TRACING_KEY` | Lens 追蹤設定中的專用追蹤金鑰 |
 | `LITELLM_MODEL` | 在您的閘道上設定的模型別名 |
 
 檢入的值是針對本機開發閘道。請針對您的部署加以替換。保留 `.env.example` 的匯出器設定；這些範例會在程式碼中設定其追蹤匯出器。它們會使用追蹤金鑰作為 bearer token，將追蹤傳送至 `LENS_URL/v1/traces`
 
-除非您打算額外將一份 trace 複本傳送至本機 [recorder](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/recorder/AGENTS.md)，否則請將 `MOCK_LITELLM_GATEWAY_URL` 保持未設定。
+除非您打算額外將一份 trace 複本傳送至本機 [recorder](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/recorder/AGENTS.md)，否則請將 `MOCK_LITELLM_GATEWAY_URL` 保持未設定。
 
 ## 執行範例 {#run-an-example}
 
@@ -56,7 +56,7 @@ cp .env.example .env
 uv run --env-file .env --package lens-strands-simple simple/main.py
 ```
 
-實作請參閱 [simple/main.py](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/strands/simple/main.py)。
+實作請參閱 [simple/main.py](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/strands/simple/main.py)。
 
 ### 代理程式群集 {#agent-swarm}
 
@@ -66,7 +66,7 @@ uv run --env-file .env --package lens-strands-simple simple/main.py
 uv run --env-file .env --package lens-strands-swarm swarm/main.py
 ```
 
-實作請參閱 [swarm/main.py](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/strands/swarm/main.py)。
+實作請參閱 [swarm/main.py](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/strands/swarm/main.py)。
 
 ## 驗證 trace {#verify-the-trace}
 
@@ -76,7 +76,7 @@ uv run --env-file .env --package lens-strands-swarm swarm/main.py
 
 Strands 會匯出 agent、tool 和 model spans。共用的閘道 HTTP client 會在 model spans 下記錄請求嘗試，包括串流回應與重試的閘道呼叫 ID。
 
-請參閱 [共用的閘道傳輸](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/shared/README.md)，以了解 request-attempt 與 spend-correlation 的細節。
+請參閱 [共用的閘道傳輸](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/shared/README.md)，以了解 request-attempt 與 spend-correlation 的細節。
 
 使用 `uv run --env-file .env --package lens-strands-simple validate_attempts.py retry` 或 `... response-loss`，針對真實閘道驗證重試與計費回應遺失。驅動程式會將真實的 `httpx` 傳輸包裝在故障注入傳輸中，並以 `gateway_http_client(base_url, transport=...)` 傳入。重試情境會讀取第一個真實計費回應，並將其替換為用戶端 HTTP 503，讓 OpenAI 用戶端重試一次，產生兩個 `gateway.request` span 與兩筆支出記錄。回應遺失情境會保留真實的狀態與標頭，但在計費本文被消耗後讓串流失敗，產生一次出錯的嘗試，其支出記錄仍可解析。這兩種情境都不會改變閘道或提供者的行為。
 

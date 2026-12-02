@@ -4,6 +4,8 @@ import TabItem from '@theme/TabItem';
 
 # 設定團隊預算 {#setting-team-budgets}
 
+若要限制整個團隊或某位成員在特定程式撰寫工具上的花費，請設定[每個 AI 工具的限制](./ai_tool_budgets.md)。
+
 ## 先決條件 {#pre-requisites}
 
 - 您必須設定一個 Postgres 資料庫（例如 Supabase、Neon 等）

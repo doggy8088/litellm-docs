@@ -8,7 +8,7 @@ mdx:
   format: md
 ---
 
-<!-- Generated from BerriAI/litellm-lens-example/claude-code/README.md at d68cea11157f037e43eac02aae76fb70c984b123. Edit the source README. -->
+<!-- Generated from BerriAI/litellm-lens-example/claude-code/README.md at 2038bf88cecef0ed0fcce91cf79efb0794e8fdb5. Edit the source README. -->
 
 # Claude Code {#claude-code}
 
@@ -16,7 +16,7 @@ mdx:
 
 ## 必要條件 {#prerequisites}
 
-您需要在 macOS 或 Linux 上使用 Claude Code、`PATH` 中有 Python 3.10 或更新版本，以及一個執行中的 [Lens 安裝](/docs/proxy/lens/deployment)。此外掛程式需要一個位址與一把金鑰。當您的 Claude Code 模型呼叫已透過連接到 Lens 的 LiteLLM 閘道進行時，請使用閘道位址與 Claude Code 已在使用的 LiteLLM 金鑰。若使用獨立 Lens，請使用您的 Lens 位址與一把專用的 Lens 追蹤金鑰；在 Lens 中開啟 **Home**，選擇 **Standalone Lens**，然後建立一把金鑰。如果您無法建立金鑰，請向您的管理員索取追蹤金鑰。 <!-- keep-python-version: Claude Code plugin prerequisite -->
+您需要在 macOS 或 Linux 上使用 Claude Code、`PATH` 中有 Python 3.10 或更新版本，以及一個執行中的 [Lens 安裝](/docs/proxy/lens/deployment)。此外掛程式需要一個位址與一把金鑰。當您的 Claude Code 模型呼叫已透過連接到 Lens 的 LiteLLM 閘道進行時，請使用閘道位址與 Claude Code 已在使用的 LiteLLM 金鑰。若使用獨立 Lens，請使用您的 Lens 位址與一把專用的 Lens 追蹤金鑰；請在 **Agents > Connect agent** 中[建立一把追蹤金鑰](/docs/proxy/lens/first-trace#connect-your-agent)。如果您無法建立金鑰，請向您的管理員索取追蹤金鑰。 <!-- keep-python-version: Claude Code plugin prerequisite -->
 
 ## 設定 {#setup}
 

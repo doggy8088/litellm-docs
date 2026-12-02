@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 在 LiteLLM 中已設定好的使用者、團隊、SSO 與權限，會在兩者連接後立即套用到 Lens。您不需要重新設定權限。請參閱[沿用的內容](../rbac.md#gateway-permissions)。
 
-您需要 LiteLLM v1.108.0 或更新版本、執行中的 Lens，以及這兩者的環境設定存取權。閘道管理員會成為 Lens 管理員，因此請只連接您信任的閘道。 {/* keep-version-note: The minimum gateway release is the subject of this note. */}
+您需要執行中的 Lens 服務，以及這兩處部署的設定存取權。閘道管理員會成為 Lens 管理員。若要在儀表板內以您的閘道工作階段開啟 Lens 0.8.0 UI，請使用具有內嵌工作階段支援的閘道版本，例如 [LiteLLM v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2)。LiteLLM v1.111.1 內嵌的是較舊的 Lens UI。您可以開啟獨立 Lens 位址，以使用已安裝 Lens 版本的功能。 {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. 取得 Lens 位址 {#1-get-the-lens-address}
 
@@ -74,7 +74,7 @@ LENS_GATEWAY_SECRET=YOUR_SIGNING_SECRET
 docker compose up -d --wait
 ```
 
-如果您執行的是 [發行套件](./server.md)，請改為將它們新增至 `deploy/lens/.env`。從 `lens-0.4.0` 目錄套用它們：
+如果您執行的是 [發行套件](./server.md)，請改為將它們新增至 `deploy/lens/.env`。從 `lens-0.8.0` 目錄套用它們：
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait
@@ -205,7 +205,7 @@ docker compose up -d --no-deps litellm
 
 以閘道管理員身分登入您的 LiteLLM 儀表板，並在側邊欄中選取 **Lens**。已連接的 Lens 工作區會在 **Traces** 上開啟。您不應該被要求提供獨立 Lens 管理員 token。
 
-如果服務已連接但沒有追蹤，請在 Lens 中選取 **Home**，並從該處依照 [傳送您的第一個 trace](../first-trace.md)。在這裡建立追蹤金鑰會套用閘道使用者的存取範圍。連接閘道時，現有的獨立追蹤不會重新指派給不同的使用者或團隊。
+如果服務已連接但沒有追蹤，請在 Lens 中選取 **Agents > Connect agent**，並從該處依照 [傳送您的第一個 trace](../first-trace.md)。在這裡建立追蹤金鑰會套用閘道使用者的存取範圍。連接閘道時，現有的獨立追蹤不會重新指派給不同的使用者或團隊。
 
 ### 在 Lens 登入頁面提供「使用 LiteLLM 登入」 {#log-in-with-litellm}
 
@@ -215,7 +215,7 @@ docker compose up -d --no-deps litellm
 LENS_GATEWAY_PUBLIC_URL=https://litellm.example.com
 ```
 
-在 Lens Helm chart 上，請透過 `extraEnv` 設定它。閘道的 `LITELLM_LENS_PUBLIC_URL` 必須是瀏覽器用來存取 Lens 的位址，因為閘道會在登入後將瀏覽器送回該處。Lens 登入頁面接著會顯示 **Log in with LiteLLM**。這需要 LiteLLM v1.112.0 或更新版本，以及 Lens 0.4.0 或更新版本。 {/* keep-version-note: The first gateway and Lens releases that support signing in to standalone Lens with a LiteLLM login. */}
+在 Lens Helm chart 上，請透過 `extraEnv` 設定它。閘道的 `LITELLM_LENS_PUBLIC_URL` 必須是瀏覽器用來存取 Lens 的位址，因為閘道會在登入後將瀏覽器送回該處。Lens 登入頁面接著會顯示 **Log in with LiteLLM**。請使用具有 Lens 瀏覽器登入支援的閘道版本，例如 [v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2)。 {/* keep-version-note: The gateway build must implement the Lens sign-in flow. */}
 
 透過您的閘道發出一個一般的模型請求，檢查其現有的模型連線是否仍可運作。Lens 設定不需要變更您的代理程式使用的模型端點或模型金鑰。
 

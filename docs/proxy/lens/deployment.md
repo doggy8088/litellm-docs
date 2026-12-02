@@ -15,6 +15,7 @@ Lens 可讓您檢視代理程式 traces、調查失敗，並將有用的執行�
 ```mermaid
 flowchart LR
   agent["您的代理程式"] -- "以追蹤金鑰傳送的 OTLP traces" --> lens
+  agent -- "以 LiteLLM 金鑰傳送的 OTLP traces" --> litellm
   subgraph infra["您的基礎設施"]
     lens["Lens<br/>UI、API 與調查 worker"] <--> clickhouse[("ClickHouse")]
     litellm["LiteLLM proxy 與儀表板"] -- "讀取、調查與支出記錄" --> lens
@@ -23,23 +24,26 @@ flowchart LR
   lens -- "選取的 trace 內容" --> provider["分析模型提供者"]
 ```
 
-代理程式以追蹤金鑰將 traces 直接傳送至 Lens。調查會將選取的 trace 內容傳送至您的分析模型。Compose 檔案、發行套件與 Helm chart 各自都包含 Lens 與 ClickHouse。
+代理程式可以直接以追蹤金鑰將 traces 傳送至 Lens，也可以透過已連接的 LiteLLM 閘道以 LiteLLM 金鑰傳送。調查會將選取的 trace 內容傳送至您的分析模型。Compose 檔案、發行套件與 Helm chart 各自都包含 Lens 與 ClickHouse。
 
 ## 選擇您的起點 {#new-deployment}
 
 | 您的起點 | 請遵循此指南 |
 | --- | --- |
-| 在一台機器或伺服器上使用 Docker | [下載一個 Compose 檔案並執行它](./deployment/local.md) |
+| 使用 Docker 在本機試用 Lens | [下載一個 Compose 檔案並執行它](./deployment/local.md) |
+| 在伺服器上使用 Docker | [使用 Docker Compose 與 HTTPS 部署](./deployment/server.md) |
 | Kubernetes | [安裝 Helm chart](./deployment/kubernetes.md) |
 | 加入現有的 LiteLLM 閘道 | [將 Lens 連接至 LiteLLM](./deployment/litellm.md) |
 
-已經設定好了？[傳送您的第一個 trace](./first-trace.md)。
+Docker 與 Helm 安裝皆包含 ClickHouse。若要使用 ClickHouse Cloud 作為儲存，請依照 [Managed ClickHouse](./deployment/managed-clickhouse.md)。
 
 連接閘道後，Lens 會沿用閘道的使用者、團隊、SSO 與追蹤權限。請參閱[存取控制](./rbac.md#gateway-permissions)。
 
+已經設定好了？[傳送您的第一個 trace](./first-trace.md)。
+
 ## 記錄程式碼代理程式工作階段 {#record-coding-agent-sessions}
 
-Lens 啟動後，請產生追蹤金鑰，並為 [Claude Code](./coding-agents.md#claude-code) 或 [Codex](./coding-agents.md#codex) 安裝 Lens 外掛程式。請保留您既有的模型登入。開啟 Lens 中的 **Traces** 以尋找您的工作階段；不需要 Python 範例或 LiteLLM 閘道。
+請開啟 **Agents > Connect agent**，並選擇 [Claude Code、Codex 或 OpenCode](./coding-agents.md)。執行一項任務，然後開啟 **Traces** 以查看對話與工具呼叫。
 
 ## 在 LiteLLM 內使用 Lens {#configure-an-existing-proxy}
 
@@ -53,6 +57,6 @@ Lens 啟動後，請產生追蹤金鑰，並為 [Claude Code](./coding-agents.md
 
 ## 檢查您的第一個結果 {#check-the-installation}
 
-開啟 Lens，產生一把追蹤金鑰，並遵循[傳送您的第一個 trace](./first-trace.md)。開啟產生的執行並檢視其內容。健康檢查確認服務已就緒；已儲存的 trace 確認您的匯出器可以傳送資料，且您可以讀取它。
+請開啟 Lens，並遵循[傳送您的第一個 trace](./first-trace.md)。開啟產生的執行並檢視其內容。健康檢查確認服務已就緒；已儲存的 trace 確認您的匯出器可以傳送資料，且您可以讀取它。
 
 如需程式碼代理程式的協助，請複製 [Lens 設定指南](https://github.com/BerriAI/lens/blob/main/docs/setup-with-agent.md) 中的 **Set it up for me** 提示。它涵蓋獨立設定、現有閘道，以及連接代理程式。

@@ -8,7 +8,7 @@ mdx:
   format: md
 ---
 
-<!-- Generated from BerriAI/litellm-lens-example/langgraph/README.md at a2294277609202247b71c08d7b491f5212809988. Edit the source README. -->
+<!-- Generated from BerriAI/litellm-lens-example/langgraph/README.md at 44677814726e50c0a9231f7c57d55225b1c9ebdf. Edit the source README. -->
 
 # LangGraph {#langgraph}
 
@@ -18,7 +18,7 @@ mdx:
 
 ## 必要條件 {#prerequisites}
 
-您需要 [與 LiteLLM 一併安裝的 Lens](/docs/proxy/lens/deployment#configure-an-existing-proxy)、具有模型存取權的金鑰，以及已設定的模型別名。在 **Lens > Traces > Set up tracing** 中，按一下 **Generate tracing key**，並複製 **Connection details** 下的 **Traces endpoint**。如果您無法建立追蹤金鑰，請向您的管理員索取。
+您需要 [與 LiteLLM 一併安裝的 Lens](/docs/proxy/lens/deployment#configure-an-existing-proxy)、具有模型存取權的金鑰，以及已設定的模型別名。在 **Agents > Connect agent** 中，[取得一組追蹤金鑰並複製追蹤端點](/docs/proxy/lens/first-trace#connect-your-agent)。如果您無法建立追蹤金鑰，請向您的管理員索取。
 
 安裝 [uv](https://docs.astral.sh/uv/getting-started/installation/)。它會使用已檢入的 Python 版本，並從其 uv workspace 解決每個範例的依賴項。
 
@@ -32,19 +32,19 @@ cd litellm-lens-example/langgraph
 cp .env.example .env
 ```
 
-如果您已經複製了存放庫，請從 `langgraph/` 執行其餘命令。如果 [.env.example](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/langgraph/.env.example) 不存在，請將其複製到 `.env`，然後設定：
+如果您已經複製了存放庫，請從 `langgraph/` 執行其餘命令。如果 [.env.example](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/langgraph/.env.example) 不存在，請將其複製到 `.env`，然後設定：
 
 | 變數              | 值                                                                                          |
 | ------------------ | -------------------------------------------------------------------------------------------- |
 | `LITELLM_GATEWAY_URL` | 您的閘道 base URL，不要以尾端斜線或 `/v1` 結尾，例如 `http://localhost:4002` |
 | `LITELLM_API_KEY`     | 您的 LiteLLM 模型key                                                                               |
-| `LENS_URL`            | 從 Lens 追蹤設定複製 **Traces endpoint**，並移除結尾的 `/v1/traces`。若有 `/lens-ingest`，請保留。例如 `http://localhost:4318` 或 `https://gateway.example/lens-ingest` |
+| `LENS_URL`            | 從設定說明複製 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`，並移除結尾的 `/v1/traces`。若有 `/lens-ingest`，請保留。例如 `http://localhost:4318` 或 `https://gateway.example/lens-ingest` |
 | `LENS_TRACING_KEY`    | Lens 追蹤設定中的專用追蹤金鑰 |
 | `LITELLM_MODEL`       | 在您的閘道上設定的 model alias                                                       |
 
 已檢入的值是針對本機開發用閘道。請在您的部署中替換它們。請保留 `.env.example` 中的 exporter 設定；範例會在程式碼中設定其 trace exporter。它們會使用追蹤金鑰作為 bearer token，將 trace 傳送到 `LENS_URL/v1/traces`。
 
-除非您打算額外將一份 trace 複本傳送到本機 [recorder](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/recorder/AGENTS.md)，否則請將 `MOCK_LITELLM_GATEWAY_URL` 保持未設定。
+除非您打算額外將一份 trace 複本傳送到本機 [recorder](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/recorder/AGENTS.md)，否則請將 `MOCK_LITELLM_GATEWAY_URL` 保持未設定。
 
 ## 執行範例 {#run-an-example}
 
@@ -56,7 +56,7 @@ cp .env.example .env
 uv run --env-file .env --package lens-langgraph-simple simple/main.py
 ```
 
-實作請參閱 [simple/main.py](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/langgraph/simple/main.py)。
+實作請參閱 [simple/main.py](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/langgraph/simple/main.py)。
 
 ### agent 群 {#agent-swarm}
 
@@ -66,7 +66,7 @@ uv run --env-file .env --package lens-langgraph-simple simple/main.py
 uv run --env-file .env --package lens-langgraph-swarm swarm/main.py
 ```
 
-實作請參閱 [swarm/main.py](https://github.com/BerriAI/litellm-lens-example/blob/a2294277609202247b71c08d7b491f5212809988/langgraph/swarm/main.py)。
+實作請參閱 [swarm/main.py](https://github.com/BerriAI/litellm-lens-example/blob/44677814726e50c0a9231f7c57d55225b1c9ebdf/langgraph/swarm/main.py)。
 
 ## 驗證 trace {#verify-the-trace}
 

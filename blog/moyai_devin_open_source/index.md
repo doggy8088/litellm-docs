@@ -72,7 +72,7 @@ export const sections = [
 
 <LogoWall title="Harnesses" items={HARNESSES} />
 
-為您的 gateway 選擇組合時，請查閱 [agent 與模型相容性表](/docs/self_hosted_coding_agents/moyai/setup#configure-litellm)。
+如需目前的設定，請查閱 [gateway 的模型需求](/docs/self_hosted_coding_agents/moyai/setup#configure-litellm)。
 
 ## 透過 LiteLLM 選擇您的模型 {#any-model-any-provider}
 
@@ -84,7 +84,7 @@ LiteLLM 支援 100+ 個提供者。您選擇的代理程式需要一個支援其
 
 ## 模型成本的單一事實來源 {#one-source-of-truth-for-model-costs}
 
-Moyai 使用 LiteLLM 回報的費用，作為依使用者、session 與模型拆分的依據。您可以看出哪些隊友與任務占了支出，並將一筆被追蹤的請求與同一個 gateway 成本核對。請參閱 [spend 儀表板](/docs/self_hosted_coding_agents/moyai#see-agent-spend) 與[成本會計細節](/docs/self_hosted_coding_agents/moyai/architecture#cost-accounting)。
+Moyai 使用 LiteLLM 回報的費用，作為依使用者、session 與模型拆分的依據。您可以看出哪些隊友與任務占了支出，並將一筆被追蹤的請求與同一個 gateway 成本核對。請參閱 [spend 儀表板說明](/docs/self_hosted_coding_agents/moyai/setup#track-spend) 與[成本會計細節](/docs/self_hosted_coding_agents/moyai/architecture#cost-accounting)。
 
 ## 設定您的第一個雲端任務 {#get-started}
 

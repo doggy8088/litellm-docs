@@ -6,11 +6,11 @@ slug: "/proxy/lens/rbac"
 
 # 存取控制與工作區篩選器 {#access-control-and-workspace-filters}
 
-{/* keep-version-note: This overview covers existing trace permissions and upcoming workspace controls, with no verified release that includes all controls. */}
+{/* keep-version-note: The team and key controls and workspace filters ship independently. */}
 
-:::info 即將推出的工作區控制
+:::info 工作區控制
 
-這些團隊／金鑰追蹤控制與組織、團隊、專案與金鑰選擇器，是即將推出的 Gateway 與 Lens 更新的一部分。截圖顯示的是預覽版本。
+團隊與金鑰追蹤開關已包含在 [LiteLLM v1.113.0-dev.2 閘道版本](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2)中。下方顯示的組織、團隊、專案與金鑰篩選器為預覽。Lens 0.8.0 不包含這些選擇器。
 
 :::
 

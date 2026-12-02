@@ -12,7 +12,7 @@ slug: "/proxy/lens/deployment/local"
 curl -fsSLO https://raw.githubusercontent.com/BerriAI/lens/main/deploy/lens/compose.yaml && docker compose up --wait && docker compose logs -n1 credentials
 ```
 
-它會在一分鐘內完成，並印出要開啟的位址和您的設定 token：
+服務就緒後，此命令會印出要開啟的位址和您的設定 token：
 
 ```
 credentials-1  | Open http://localhost:4318/ui/ and paste this setup token: <your token>
@@ -36,4 +36,4 @@ credentials-1  | Open http://localhost:4318/ui/ and paste this setup token: <you
 
 使用 `docker compose down` 停止 Lens。您的資料會保留；加入 `--volumes` 會將它刪除。
 
-下一步：[Claude Code 和 Codex 設定](../coding-agents.md)、[在伺服器上執行 Lens](./server.md)，或 [將 Lens 新增至 LiteLLM](./litellm.md)。如果啟動失敗，請參閱 [疑難排解](./configuration.md#troubleshooting)。
+下一步：[Coding agent 工作階段](../coding-agents.md)、[在伺服器上執行 Lens](./server.md)，或 [將 Lens 新增至 LiteLLM](./litellm.md)。如果啟動失敗，請參閱 [疑難排解](./configuration.md#troubleshooting)。

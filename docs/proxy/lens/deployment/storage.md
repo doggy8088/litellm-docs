@@ -26,7 +26,7 @@ Lens 在接受請求之前，會先初始化其結構描述和應用程式狀態
 
 支援的外部儲存是一個可連線到一台 ClickHouse 伺服器的穩定端點，由 Lens 複本共用。該伺服器必須支援搭配 Keeper 的 KeeperMap，並設定 `keeper_map_path_prefix`。使用 [隨附的 Keeper 設定](https://github.com/BerriAI/lens/blob/main/deploy/clickhouse/keeper.xml) 作為單一伺服器參考
 
-Lens 承載資料表是該伺服器的本機資料表。共用的 Keeper 不會在 ClickHouse 節點之間複寫它們。不支援多伺服器負載平衡、分散式資料表，以及自動容錯移轉到另一台 ClickHouse 伺服器。在選擇受管理的資料庫之前，請確認您的提供者實際的引擎、協調和權限支援
+Lens 承載資料表是該伺服器的本機資料表。共用的 Keeper 不會在 ClickHouse 節點之間複寫它們。不支援多伺服器負載平衡、分散式資料表，以及自動容錯移轉到另一台 ClickHouse 伺服器。ClickHouse Cloud 是例外：它提供單一端點，並自行保持其複本一致，而 Lens 已在其上通過驗證。請依照 [Managed ClickHouse](./managed-clickhouse.md)。對於任何其他受管理的資料庫，請先確認提供者實際的引擎、協調和權限支援
 
 對於獨立 Helm，請建立包含已驗證 URL 的 Kubernetes Secret，然後在頂層參考它：
 

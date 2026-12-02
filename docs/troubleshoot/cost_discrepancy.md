@@ -2,7 +2,7 @@
 
 LiteLLM 與您的提供者帳單之間的成本差異，通常來自三個面向之一：token 匯入、LiteLLM 套用的成本公式，或模型對照表中過時或錯誤的定價。本頁將說明如何判斷您屬於哪一種情況。
 
-對於 OpenAI，LiteLLM 可以為您執行此比較。[花費擷取率檢查](../proxy/spend_capture_rate) 會透過 Organization Costs API 讀取 OpenAI 帳單，將其與 LiteLLM 針對相同 UTC 日期所追蹤的花費進行比較，並在 LiteLLM 擷取到的占比低於門檻時發出警示。其他提供者請使用以下步驟，或釐清檢查所回報差異的來源
+對於 OpenAI、Amazon Bedrock、Azure 與 Google Vertex AI，LiteLLM 可以為您執行此比較。[提供者成本核對](../proxy/spend_capture_rate) 會讀取提供者的帳單，將其與 LiteLLM 針對相同 UTC 日期所追蹤的花費進行比較，並在 LiteLLM 擷取到的占比超出設定的範圍時發出警示。其他提供者請使用以下步驟，或釐清檢查所回報差異的來源
 
 ## 步驟 1：選擇時間範圍 {#step-1-pick-a-time-range}
 
@@ -203,6 +203,6 @@ LiteLLM 會顯示所選模型按類別劃分的 token 使用量，例如 prompt�
 ## 另請參閱 {#see-also}
 
 - [花費追蹤](../proxy/cost_tracking)
-- [花費擷取率](../proxy/spend_capture_rate)
+- [提供者成本核對](../proxy/spend_capture_rate)
 - [從 GitHub 同步模型定價](../proxy/sync_models_github)
 - [重新載入價格資料後模型消失](./missing_model)

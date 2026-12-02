@@ -1,94 +1,102 @@
 ---
 slug: /proxy/lens/reports
-title: 在 LiteLLM Lens 中產生報告
-description: 定義問題、設定分析預算、選取代理程式追蹤，並檢閱附有證據與驗證步驟的發現
+title: 報告
+description: 針對您的代理程式追蹤提出任何問題、設定分析預算，並檢閱附有追蹤引用的排名建議。
 ---
 
-import SinceVersion from '@site/src/components/SinceVersion';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import {
+  PromptExample,
+  ReportFlow,
+  ReportScreenshot,
+  TemplateGrid,
+} from '@site/src/components/LensReports';
 
-# 在 LiteLLM Lens 中產生報告 {#generate-a-report-in-litellm-lens}
+# 報告 {#reports}
 
-<SinceVersion v="0.8.0" />
+Reports 可在 [Lens 0.8.0](https://github.com/BerriAI/lens/releases/tag/v0.8.0) 中使用。
 
-使用 Reports 調查與 Lens 中已有代理程式追蹤相關的問題。請選擇範本或撰寫您自己的問題、設定分析預算、選取追蹤，並產生附有發現與建議變更的報告
+請要求 Lens [追蹤緩慢的開發人員請求](#trace-a-slow-developer-request)，或找出多次執行中的模式。報告會將其發現連結到背後的追蹤。
 
-## 開始之前 {#before-you-start}
+<ReportFlow />
 
-您需要在 Lens 中有追蹤、已連接的分析模型，以及管理員存取權，才能產生報告。具有讀取存取權的人可以開啟已完成的報告
+<ReportScreenshot
+  src="/img/lens-reports/templates.webp"
+  alt="Lens Reports 範本選擇器，顯示六個入門範本與自訂問題選項"
+  caption="請在 Lens 中開啟 Reports，從範本開始或撰寫您自己的問題。"
+/>
 
-請開啟 **Reports**。如果 Lens 要求您連接分析模型，請選取 **Set up analysis**，並在產生報告之前完成該設定。您可以先選擇範本
-
-如果您沒有任何報告，Lens 會開啟範本頁面。如果您已有報告，請選取 **Generate report**
+:::info 先決條件
+您需要在 Lens 中有追蹤，並已連接分析模型。獨立管理員與閘道 proxy 管理員可以產生報告。閘道管理員檢視者可以開啟已完成的報告。如果 Lens 提示您連接分析模型，請先選取 **Set up analysis**。
+:::
 
 ## 1. 選擇範本或撰寫問題 {#1-choose-a-template-or-write-a-question}
 
-請選取範本，以填入 **Question** 與 **What to look for**。請在執行報告之前編輯任一欄位
+請開啟 **Reports**，然後選取 **Generate report**（如果您還沒有任何報告，Lens 會直接開啟範本選擇器）。請選擇範本以預先填入 **Question** 與 **What to look for**，然後在執行之前編輯任一欄位。
 
-| 範本 | 執行對象 | 調查內容 |
-| --- | --- | --- |
-| 成本效率 | Coding agents | 重複的工作、失敗的命令、上下文增長，以及降低成本的實驗 |
-| 工程工作流程 | Coding agents | 共用指示、指令碼或工具可以支援的工作 |
-| 解決品質 | Support agents | 未解決的請求、重複的疑難排解，以及升級決策 |
-| 知識缺口 | Support agents | 缺少的指引、失敗的檢索，以及互相衝突的答案 |
-| 工具可靠性 | Tool-using agents | 工具失敗、重複的呼叫，以及因應措施 |
-| 非預期的用量 | Any agent | 用量邊界，以及嘗試重新導向代理程式的行為 |
+<TemplateGrid />
 
-若要調查其他事項，請選取 **Write your own question**。請輸入您想獲得解答的問題，並使用 **What to look for** 說明您需要的背景、比較與輸出
+### 範例：追蹤緩慢的開發人員請求 {#trace-a-slow-developer-request}
 
-對於 coding-agent 檢閱，您可以輸入以下內容：
+例如，若要調查單一緩慢請求，請開啟 **Reports → Generate report**，然後選取 **Write your own question**。如果您有開發人員的 trace ID，請使用它，或描述代理程式、時間與請求。
 
-**Question**
+<PromptExample
+  title="範例提示"
+  question={"為什麼 trace ID 為 <trace ID> 的請求這麼慢？"}
+  criteria="請找出回應等待的步驟並提供其持續時間。是工具呼叫、閘道額外負擔，還是提供者來回？請引用該筆追蹤。如果時間資料無法區分這些因素，請說明缺少什麼。"
+/>
 
-> 我們的 coding agent 把時間花在哪些可以避免的設定上？
+請選擇代理程式與 **Time range**（以請求前後為範圍）。如果您的應用程式將唯一的請求 ID 記錄為追蹤中繼資料，請使用 **More options → Add metadata filter** 來縮小選取範圍。請檢查有多少筆追蹤相符、以及有多少筆被選入分析，然後選取 **Generate report**。
 
-**What to look for**
+請開啟報告的引用，以確認它分析了開發人員的追蹤。如果該請求不在樣本範圍內，請縮小範圍並重新執行。如果 Lens 發現緩慢的模型呼叫，但追蹤只記錄了其總持續時間，請[檢查閘道時間](./traces.md#check-request-timings)，以區分閘道額外負擔與提供者來回。
 
-> 請檢查重複的相依性安裝、測試服務啟動，以及失敗的測試命令。請比較重複使用既有環境的工作階段與重新建立環境的工作階段。請維持測試隔離。請建議要做的第一項變更，以及我們可以重新執行以檢查的任務
+## 2. 設定範圍與分析預算 {#2-set-scope-and-analysis-budget}
 
-請讓問題與追蹤所包含的證據保持相關。若要調查支援解決情形，請納入對話與工具結果，以顯示客戶的請求是否成功。僅憑禮貌的最終答案並不能證明問題已解決
+請選擇一個或多個 **Agents**（或 **All agents**）與 **Time range**。對於 **Custom dates**，請以當地時間輸入 **From** 與 **To**；已完成的報告會記錄確切的時間範圍與時區。請開啟 **More options**，將選取範圍縮小為 **Only traces matching a signal**，或加入中繼資料鍵／值篩選條件。
 
-## 2. 設定分析預算 {#2-set-the-analysis-budget}
+請設定 **Analysis spending limit (USD)** 作為產生報告的上限。此上限涵蓋報告分析本身，與追蹤內記錄的代理程式花費分開計算。請使用 **Maximum traces (optional)**（1 到 1,000，預設為 100），限制進入分析的追蹤數量，同時讓相符追蹤的計數與量測總計維持在完整篩選範圍內。
 
-請在 **Analysis spending limit (USD)** 中輸入您的預算。此上限適用於產生報告。它與所選追蹤中記錄的代理程式用量成本分開計算
+<ReportScreenshot
+  src="/img/lens-reports/setup-detail.webp"
+  alt="設定自訂報告問題、代理程式範圍、時間範圍、分析花費上限，以及選擇性的追蹤上限"
+  caption="請在執行之前，檢查相符的追蹤計數與預估的分析成本。比較行為時，請納入反例（例如失敗案例旁邊的成功執行）。"
+  maxWidth={560}
+/>
 
-表單會在有估算值時顯示預估的分析成本。請使用該估算值來選擇起始預算，而不是將其視為總花費或完成時間的保證
+:::note 估算與部分檢閱
+預估的分析成本與剩餘時間是起始參考，而不是總花費或完成時間的保證。如果報告在完成之前達到花費上限，請在根據發現採取行動之前，先檢查其檢閱限制。
+:::
 
-較大的範圍可能需要更多分析。如果報告達到上限，請在根據發現採取行動之前，先閱讀其檢閱限制。不完整的檢閱可以保留有用的發現，但它並不能證明 Lens 檢查了整個選取範圍
+請選取 **Generate report** 以開始。報告頁面會追蹤目前的分析進度、委派的任務、經過的時間，以及分析花費。您可以隨時離開此頁面，再於 **In progress** 或 **Completed reports** 下返回。
 
-## 3. 選取代理程式與追蹤 {#3-select-the-agents-and-traces}
+## 3. 檢閱發現並測試變更 {#3-review-findings-and-test-changes}
 
-在 **Agents** 下方，請選擇一個或多個代理程式，或選取 **All agents**。請將 **Time range** 設定為您想檢查的期間。對於 **Custom dates**，請使用您的當地時間輸入 **From** 與 **To**。已完成的報告會記錄時間範圍與時區
+請先從 **Recommended changes** 開始，再開啟任何發現，以檢查觀察到的順序、支援的追蹤引用，以及建議的驗證步驟。
 
-請開啟 **More options** 以縮小選取範圍。請使用 **Only traces matching a signal** 選取已儲存的信號，或使用 **Add metadata filter** 來比對追蹤中的中繼資料鍵與值
+<Tabs>
+  <TabItem value="coding" label="Coding agent 報告" default>
+    <ReportScreenshot
+      src="/img/lens-reports/cost-report-detail.webp"
+      alt="已完成的 coding agent 報告，包含建議變更、相符追蹤、記錄的花費、輸入 token，以及失敗的工具呼叫"
+      caption="Coding agent 報告範例（虛構工作階段），在量測總計與檢閱涵蓋範圍上方顯示排名後的變更。"
+      maxWidth={720}
+    />
+  </TabItem>
+  <TabItem value="support" label="支援代理程式報告">
+    <ReportScreenshot
+      src="/img/lens-reports/support-report-detail.webp"
+      alt="已完成的支援代理程式報告，建議在退回後以電子郵件確認，並更新簽署連結"
+      caption="支援代理程式報告範例（虛構工作階段），包含具體的後續行動與重播檢查。"
+      maxWidth={720}
+    />
+  </TabItem>
+</Tabs>
 
-若要限制檢閱範圍，請在分析花費上限旁邊的 **Maximum traces (optional)** 中輸入 1 到 1,000 的整數。留空則最多選取 100 筆追蹤。此上限適用於選取進行分析的追蹤；相符追蹤的計數與量測總計仍涵蓋完整篩選範圍
+請在推論之前，先檢查報告的範圍與檢閱限制：量測總計涵蓋的集合，可能比針對特定發現所檢查的追蹤更廣，而缺少成本或時間資料，也會限制報告可以得出的結論。請以相同的任務、相同的斷言與隔離的測試資料重播，以驗證建議，再比較結果。
 
-在執行之前，請檢查相符的追蹤計數與選取進行分析的數量。如果沒有追蹤相符，請擴大時間範圍或移除篩選條件。進行比較時，請納入相關的反例：成功的交付與退回，以及必要的設定與重複的設定
+請使用 **Copy link** 與任何有權存取 Reports 的人分享報告，使用 **Download Markdown** 匯出它，或使用 **Run again**，以相同的問題與已儲存的追蹤上限設定，在新的時間範圍內重新執行。
 
-[![設定問題、代理程式範圍、分析預算，以及選擇性的追蹤上限](/img/lens-reports/setup-detail.webp)](/img/lens-reports/setup-detail.webp)
+## 疑難排解 {#troubleshooting}
 
-## 4. 產生報告 {#4-generate-the-report}
-
-請選取 **Generate report**。報告頁面會顯示目前的分析、委派的任務（如果有）、經過的時間，以及分析花費
-
-時間估算取決於可用的資訊。距離花費上限的時間估算並不是承諾的完成時間
-
-您可以離開此頁面，再透過 **Reports** 返回。在報告執行時，請在 **In progress** 下開啟報告；完成時，請在 **Completed reports** 下開啟
-
-## 5. 檢閱並測試建議 {#5-review-and-test-a-recommendation}
-
-請先從 **Recommended changes** 開始。請選取一項發現，以閱讀觀察到的順序、支援的追蹤，以及建議的驗證方式
-
-[![已完成的 coding 報告，建議變更之後接著量測結果與證據](/img/lens-reports/cost-report-detail.webp)](/img/lens-reports/cost-report-detail.webp)
-
-此逐步說明使用虛構的工作階段來展示報告格式
-
-請檢查報告的範圍與檢閱限制。記錄的總計可能涵蓋比針對某項發現所檢查的追蹤更廣的選取範圍。缺少成本或時間資料，也會限制您可以得出的結論
-
-例如，「Keep the test environment running between tasks」應該說明哪些工作階段重複了設定，以及該設定是否有必要。請在相同任務上，以相同的斷言與隔離的測試資料進行測試。請先比較新的結果，再將提議的變更視為節省
-
-請使用 **Copy link** 與有權存取 Reports 的人分享報告。請使用 **Download Markdown** 儲存文件。請選取 **Run again**，在產生另一份報告之前檢閱問題與範圍。Lens 會還原已儲存的追蹤上限設定，讓您可以保留或變更它
-
-## 如果報告無法完成 {#if-the-report-cannot-finish}
-
-請在 **Needs attention** 下開啟報告、閱讀錯誤訊息，並選取 **Edit and try again**。請檢查分析模型連線與追蹤選取範圍。如果先前的檢閱已耗盡預算，請縮小問題或範圍，或在支援的範圍內提高分析花費上限
+如果報告無法完成，請在 **Needs attention** 下開啟它、閱讀錯誤訊息，並選取 **Edit and try again**。請驗證您的分析模型連線，並確認篩選條件符合追蹤。如果該次執行已耗盡花費上限，請縮小問題或範圍，或在支援的範圍內提高 **Analysis spending limit (USD)**。
