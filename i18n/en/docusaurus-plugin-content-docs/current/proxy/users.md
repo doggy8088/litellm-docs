@@ -24,6 +24,8 @@ See [Identities and budgets](./identities_and_budgets.md) for which caps apply t
 
 **[Team member budgets](#team-members)**: Set individual spending limits within the team's shared budget
 
+To cap a team member's spend for a specific coding tool, set [Per AI tool limits](./ai_tool_budgets.md).
+
 **Agent budgets**: Set rate limits (tpm/rpm) and session-level caps (iterations, dollar budget) on agents [**Jump**](#agents)
 
 For a team-scoped key, the team and team-member caps can apply alongside the key's own cap and other applicable caps. The owner's personal cap is skipped by default. Set `general_settings.apply_user_budget_to_team_keys: true` to enforce it as well.
@@ -1351,6 +1353,27 @@ curl --location 'http://localhost:4000/chat/completions' \
 
 </TabItem>
 </Tabs>
+
+### Rate limits for video generation
+
+Veo is priced per second of generated video, not per token, so RPM is the limit that applies to it. Creating a video, editing a video, each status check and downloading the content on the `/v1/videos` routes each count as one request against the key's and the team's `rpm_limit`. A client that polls for status every few seconds uses many more requests than the number of videos it creates, so set `rpm_limit` for the polling rate as well as for new videos.
+
+A `tpm_limit` does not block video calls, because they report 0 tokens. Spend goes on the generation request at the model's per-second price. For example, a 4 second `vertex_ai/veo-3.1-lite-generate-001` video adds $0.20 to the key, and status checks add $0. An edit is charged on the edit request for the length of the video it returns.
+
+When a video call goes over an RPM limit, the proxy returns a `429` with a `retry-after` header and a message that names the limit it hit:
+
+```json
+{
+  "error": {
+    "message": "Rate limit exceeded for api_key: <hashed key>. Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-11-30 17:03:52 UTC",
+    "type": "throttling_error",
+    "param": null,
+    "code": "429"
+  }
+}
+```
+
+When the team's limit is the one hit, the message starts with `Rate limit exceeded for team: <team_id>`.
 
 ## Set default budget for ALL internal users 
 

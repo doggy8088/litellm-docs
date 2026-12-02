@@ -700,6 +700,7 @@ const sidebars = {
           items: [
             "proxy/users",
             "proxy/team_budgets",
+            "proxy/ai_tool_budgets",
             { type: "doc", id: "proxy/project_management", className: "sidebar-enterprise" },
 
             { type: "doc", id: "proxy/ui_team_soft_budget_alerts", className: "sidebar-enterprise" },
@@ -1403,9 +1404,10 @@ const sidebars = {
           label: "Moyai (Beta)",
           link: {type: "doc", id: "self_hosted_coding_agents/moyai"},
           items: [
-            "self_hosted_coding_agents/moyai/setup",
-            "self_hosted_coding_agents/moyai/aws",
             "self_hosted_coding_agents/moyai/architecture",
+            "self_hosted_coding_agents/moyai/setup",
+            "self_hosted_coding_agents/moyai/deployment",
+            "self_hosted_coding_agents/moyai/aws",
           ],
         },
       ]
