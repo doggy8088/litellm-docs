@@ -83,7 +83,11 @@ backend:
 
 ## 2. 連接用戶端 {#connect-a-client}
 
-若要使用原生 key 驗證，請使用由 [`proxy_admin`](./access_control.md#global-proxy-roles) 擁有的個人 [virtual key](./virtual_keys.md) 進行讀寫。Viewer 與 team-admin 角色無法連線。請將 master key 保留在伺服器上
+若要使用非管理員存取權，請升級至包含 [LiteLLM #55591](https://github.com/BerriAI/litellm/pull/55591) 的 gateway 建置版本。該版本已內含 connector。若已啟用內嵌 MCP，請保留現有的 `/admin/mcp` URL。請以 bearer token 傳送您自己的 [virtual key](./virtual_keys.md) 或 [gateway JWT](./jwt_user_team_auth.md)。請將 master key 保留在伺服器上
+
+內嵌 MCP 會依呼叫者的路由權限篩選工具探索。每次工具呼叫都會使用相同的憑證，讓管理 API 可以檢查特定資源。舉例來說，團隊管理員可以探索 `get_team` 並讀取自己的團隊。請求其他團隊的詳細資訊會回傳工具錯誤。非管理員的結果會以內嵌方式回傳。
+
+若 gateway 會將 JWT 對應到 virtual key，請在連線之前建立 [JWT 對應](./jwt_key_mapping.md)。內嵌探索為唯讀，未對應的 JWT 會遭到拒絕。自訂驗證、OAuth2 introspection，以及 OAuth2 proxy 驗證仍須具備 proxy 管理員資格。
 
 <Tabs groupId="liteadmin-enterprise-client">
 <TabItem value="claude-code" label="Claude Code" default>
@@ -91,7 +95,7 @@ backend:
 ```bash
 claude mcp add --scope user --transport http litellm-admin \
   https://gateway.example.com/admin/mcp \
-  --header 'Authorization: Bearer <your-personal-proxy-admin-key>'
+  --header 'Authorization: Bearer <your-virtual-key-or-jwt>'
 ```
 
 重新啟動 Claude Code，然後執行 `/mcp`。此命令會將您的 key 儲存在 Claude 的設定中，並可能保留在 shell history 中
@@ -108,7 +112,7 @@ bearer_token_env_var = "LITELLM_API_KEY"
 適用於 Codex CLI：
 
 ```bash
-export LITELLM_API_KEY='<your-personal-proxy-admin-key>'
+export LITELLM_API_KEY='<your-virtual-key-or-jwt>'
 codex
 ```
 
@@ -141,24 +145,24 @@ codex
 
 請向您連接的用戶端詢問：
 
-> 使用 LiteAdmin 列出我的團隊及其目前的預算。
+> 使用 LiteAdmin 取得 ID 為 `<team-id>` 的團隊詳細資訊。
 
-確認它有呼叫 admin tool，並回傳您閘道的資料。空白的團隊清單是有效的
+確認它有呼叫 admin tool，並回傳您閘道的資料。請使用您的憑證可讀取的團隊 ID
 
 <details>
 <summary>使用 curl 檢查</summary>
 
-若使用原生 key 驗證，請將 `ADMIN_KEY` 設為您的個人 proxy-admin key：
+請將 `LITELLM_API_KEY` 設為您的 virtual key 或目前的 JWT，然後請求工具目錄：
 
 ```bash
 curl --fail-with-body https://gateway.example.com/admin/mcp \
-  -H "Authorization: Bearer $ADMIN_KEY" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-預期會看到包含 admin key 的 tool catalog、沒有憑證的 `401`，以及沒有 `proxy_admin` 角色的 `403`。已停用的端點或對 gateway 元件的 request 會回傳 `404`
+預期使用有效憑證會看到經過篩選的 tool catalog，缺少或無效的 bearer 會回傳 `401`。已停用的端點或對 gateway 元件的 request 會回傳 `404`
 
 </details>
 
@@ -171,12 +175,12 @@ curl --fail-with-body https://gateway.example.com/admin/mcp \
 
 | 變數 | 預設值 | 選項 |
 | --- | --- | --- |
-| `LITELLM_ADMIN_READ_ONLY` | `false` | `true` 會將探索與執行限制為經審核的讀取操作；需要 `proxy_admin` |
-| `LITELLM_ADMIN_TOOLS` | 所有可用的經審核操作 | 以逗號分隔的 [tool names](https://github.com/BerriAI/litellm-admin-mcp/blob/main/src/litellm_admin_mcp/operations.json)，例如 `list_keys,list_teams`；與唯讀限制結合 |
+| `LITELLM_ADMIN_READ_ONLY` | `false` | `true` 會將探索與執行限制為經審核的讀取操作 |
+| `LITELLM_ADMIN_TOOLS` | 所有可用的經審核操作 | 以逗號分隔的 [tool names](https://github.com/BerriAI/liteadmin-mcp/blob/main/src/litellm_admin_mcp/operations.json)，例如 `list_keys,list_teams`；與唯讀限制結合 |
 | `LITELLM_ADMIN_RESPONSE_VIEW` | `full` | `full` 會以內嵌方式回傳結果；`compact` 可以回傳已儲存結果的參照 |
 | `LITELLM_ADMIN_SCHEMA_MODE` | `full` | `discovery` 會將參數詳細資訊延後至 `describe_admin_tool`；執行時會驗證完整結構描述 |
 
-在多個 worker 或副本的情況下，請保留 `full` 回應。使用 `compact` 時，請將 `read_admin_result` call 傳送到相同的 worker process；僅靠 pod affinity 並不足夠。結果會在 worker 重新啟動時到期並消失。請在重試寫入之前檢查 gateway 狀態
+已儲存的結果僅供 proxy 管理員使用。在多個 worker 或副本的情況下，請保留 `full` 回應。使用 `compact` 時，請將 `read_admin_result` call 傳送到相同的 worker process；僅靠 pod affinity 並不足夠。結果會在 worker 重新啟動時到期並消失。請在重試寫入之前檢查 gateway 狀態
 
 </details>
 
@@ -187,7 +191,7 @@ curl --fail-with-body https://gateway.example.com/admin/mcp \
 | 啟動失敗 | 檢查啟動錯誤中的授權、enable flag，以及衝突的 header 名稱 |
 | 缺少 MCP 依賴項 | 使用包含 MCP 依賴項的相容 LiteLLM 映像 <SinceVersion v="1.106.0" /> |
 | `404` | 檢查映像版本、enable flag，以及容器重新啟動。將 `/admin/mcp` 原樣路由到 proxy 或 backend |
-| key 模式下出現 `401` 或 `403` | 使用有效的個人 `proxy_admin` key |
+| key 模式下出現 `401` 或 `403` | 請檢查 bearer token 及其路由權限。若使用已對應的 JWT，請確認對應已建立 |
 | OAuth2 proxy 驗證失敗 | 檢查受信任的直接對等端、對應的身分 header，以及已儲存的使用者角色 |
 | Host 或 Origin 被拒絕 | 將 `PROXY_BASE_URL` 或 `LITELLM_MCP_PUBLIC_URL` 對應到您的公開 HTTPS origin |
 | 缺少工具 | 檢查工具限制與底層管理 API 的可用性 |

@@ -1,7 +1,7 @@
 ---
 title: "Google AI Studio 圖片生成搭配 LiteLLM"
 sidebar_label: "Google AI Studio 圖片生成"
-description: "透過 Python SDK 或 AI 閘道，使用 Google AI Studio 的 Imagen 4 與 Gemini 3 圖片預覽模型生成圖片，支援 Search grounding 與 imageConfig。"
+description: "透過 Python SDK 或 AI 閘道，使用 Google AI Studio 的 Gemini 圖片模型生成圖片，支援 Search grounding 與 imageConfig。"
 ---
 
 import Tabs from '@theme/Tabs';
@@ -9,15 +9,15 @@ import TabItem from '@theme/TabItem';
 
 # Google AI Studio 圖像生成 {#google-ai-studio-image-generation}
 
-Google AI Studio 提供強大的圖像生成功能，使用 Google 的 Imagen 模型，根據文字描述建立高品質圖像。
+Google AI Studio 會使用 Gemini 圖片模型，根據文字描述生成圖片。Gemini API 上的 Imagen 模型已於 2026 年 8 月 17 日關閉，因此 LiteLLM 不再透過該途徑支援它們。
 
 ## 概覽 {#overview}
 
 | 屬性 | 詳細資訊 |
 |----------|---------|
-| 說明 | Google AI Studio 圖像生成使用 Google 的 Imagen 模型，根據文字描述生成高品質圖像。 |
+| 說明 | Google AI Studio 圖像生成使用 Gemini 圖片模型，根據文字描述生成圖片。 |
 | LiteLLM 上的提供者路由 | `gemini/` |
-| 提供者文件 | [Google AI Studio 圖像生成 ↗](https://ai.google.dev/gemini-api/docs/imagen) |
+| 提供者文件 | [Google AI Studio 圖像生成 ↗](https://ai.google.dev/gemini-api/docs/image-generation) |
 | 支援的操作 | [`/images/generations`](#image-generation) |
 
 ## 設定 {#setup}
@@ -48,7 +48,7 @@ os.environ["GEMINI_API_KEY"] = "your-api-key-here"
 
 # Generate a single image
 response = litellm.image_generation(
-    model="gemini/imagen-4.0-generate-001",
+    model="gemini/gemini-3.1-flash-image",
     prompt="A cute baby sea otter swimming in crystal clear water"
 )
 
@@ -70,7 +70,7 @@ async def generate_image():
     
     # Generate image asynchronously
     response = await litellm.aimage_generation(
-        model="gemini/imagen-4.0-generate-001",
+        model="gemini/gemini-3.1-flash-image",
         prompt="A beautiful sunset over mountains with vibrant colors",
         n=1,
     )
@@ -95,7 +95,7 @@ os.environ["GEMINI_API_KEY"] = "your-api-key-here"
 
 # Generate image with additional parameters
 response = litellm.image_generation(
-    model="gemini/imagen-4.0-generate-001",
+    model="gemini/gemini-3.1-flash-image",
     prompt="A futuristic cityscape at night with neon lights",
     n=1,
     size="1024x1024"
@@ -114,9 +114,9 @@ for image in response.data:
 
 ```yaml showLineNumbers title="Google AI Studio Image Generation Configuration"
 model_list:
-  - model_name: google-imagen
+  - model_name: gemini-image
     litellm_params:
-      model: gemini/imagen-4.0-generate-001
+      model: gemini/gemini-3.1-flash-image
       api_key: os.environ/GEMINI_API_KEY
     model_info:
       mode: image_generation
@@ -149,7 +149,7 @@ client = OpenAI(
 
 # Generate image
 response = client.images.generate(
-    model="google-imagen",
+    model="gemini-image",
     prompt="A majestic eagle soaring over snow-capped mountains",
     n=1,
     size="1024x1024"
@@ -167,7 +167,7 @@ import litellm
 
 # Configure LiteLLM to use your proxy
 response = litellm.image_generation(
-    model="litellm_proxy/google-imagen",
+    model="litellm_proxy/gemini-image",
     prompt="A serene Japanese garden with cherry blossoms",
     api_base="http://localhost:4000",
     api_key="sk-<your-litellm-api-key>"
@@ -185,7 +185,7 @@ curl --location 'http://localhost:4000/v1/images/generations' \
 --header 'Content-Type: application/json' \
 --header "Authorization: Bearer $LITELLM_API_KEY" \
 --data '{
-    "model": "google-imagen",
+    "model": "gemini-image",
     "prompt": "A cozy coffee shop interior with warm lighting",
     "n": 1,
     "size": "1024x1024"
@@ -225,11 +225,11 @@ curl --location 'http://localhost:4000/v1/images/generations' \
 }'
 ```
 
-您也可以傳遞 `tools=[{"type": "web_search"}]` 或原生 `tools=[{"googleSearch": {}}]`。
+您也可以傳遞 `tools=[{"type": "web_search"}]` 或原生的 `tools=[{"googleSearch": {}}]`。
 
 ### 傳遞 imageConfig {#passing-imageconfig}
 
-Gemini 圖像模型接受完整的 `imageConfig` 物件。所有欄位都會直接對應到基礎 `generationConfig.imageConfig` 請求中的 `generateContent`。
+Gemini 圖像模型接受完整的 `imageConfig` 物件。所有欄位都會直接對應到底層 `generateContent` 請求中 `generationConfig.imageConfig` 的對應欄位。
 
 ```python showLineNumbers title="imageConfig with all fields"
 import litellm
@@ -280,12 +280,12 @@ Google AI Studio 圖像生成支援以下與 OpenAI 相容的參數：
 | 參數 | 類型 | 說明 | 預設值 | 範例 |
 |-----------|------|-------------|---------|---------|
 | `prompt` | string | 要生成之圖像的文字描述 | 必填 | `"A sunset over the ocean"` |
-| `model` | string | 用於生成的模型 | 必填 | `"gemini/imagen-4.0-generate-001"` |
+| `model` | string | 用於生成的模型 | 必填 | `"gemini/gemini-3.1-flash-image"` |
 | `n` | integer | 要生成的圖像數量（1-4） | `1` | `2` |
 | `size` | string | 圖像尺寸 | `"1024x1024"` | `"512x512"`、`"1024x1024"` |
-| `web_search_options` | object | 啟用 Google Search grounding（僅限 Gemini 圖像模型） | - | `{}` |
-| `tools` | array | 傳遞 `{"type": "web_search"}` 或 `{"googleSearch": {}}`（僅限 Gemini 圖像模型） | - | `[{"type": "web_search"}]` |
-| `imageConfig` | object | 完整的 [ImageConfig](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) 物件（僅限 Gemini 圖像模型）。欄位：`aspectRatio`、`imageSize`、`personGeneration`、`imageOutputOptions` | - | `{"aspectRatio": "16:9", "imageSize": "2K"}` |
+| `web_search_options` | object | 啟用 Google Search grounding | - | `{}` |
+| `tools` | array | 傳遞 `{"type": "web_search"}` 或 `{"googleSearch": {}}` | - | `[{"type": "web_search"}]` |
+| `imageConfig` | object | 完整的 [ImageConfig](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) 物件。欄位：`aspectRatio`、`imageSize`、`personGeneration`、`imageOutputOptions` | - | `{"aspectRatio": "16:9", "imageSize": "2K"}` |
 
 1. 在 [Google AI Studio](https://aistudio.google.com/) 建立帳戶
 2. 從 [API Keys 區段](https://aistudio.google.com/app/apikey) 產生 API 金鑰
@@ -295,5 +295,5 @@ Google AI Studio 圖像生成支援以下與 OpenAI 相容的參數：
 ## 其他資源 {#additional-resources}
 
 - [Google AI Studio 文件](https://ai.google.dev/gemini-api/docs)
-- [Imagen 模型概覽](https://ai.google.dev/gemini-api/docs/imagen)
+- [Gemini 圖片生成概覽](https://ai.google.dev/gemini-api/docs/image-generation)
 - [LiteLLM 圖像生成指南](/docs/image_generation)

@@ -20,7 +20,7 @@ sidebar_label: OAuth 2.0 提供者設定
 
 請使用已設定模型的可用 proxy；下方的測試使用 `my-model`。請取得 proxy 可以連線的 token-info 或 introspection 端點。若是 introspection，還需要取得允許 LiteLLM 呼叫該端點的用戶端憑證。
 
-請選擇提供者的回應如何對應到 LiteLLM 使用者與團隊。請透過[存取管理](./access_management/overview.md) 設定他們的資源權限。
+請選擇提供者的回應如何對應到 LiteLLM 使用者與團隊。請透過[存取管理](./access_management/inheritance.md) 設定他們的資源權限。
 
 ## 設定 {#usage}
 
@@ -155,4 +155,4 @@ routing_overrides:
 
 ## 相關指南 {#related-guides}
 
-使用[身分提供者設定](./token_auth.md) 進行帶簽署金鑰的 JWT 驗證。使用 [OpenID Connect](./admin_ui_sso.md) 或 [SAML](./saml_sso.md) 設定瀏覽器登入，並透過[存取管理](./access_management/overview.md) 設定資源權限。
+使用[身分提供者設定](./token_auth.md) 進行帶簽署金鑰的 JWT 驗證。使用 [OpenID Connect](./admin_ui_sso.md) 或 [SAML](./saml_sso.md) 設定瀏覽器登入，並透過[存取管理](./access_management/inheritance.md) 設定資源權限。

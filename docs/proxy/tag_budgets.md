@@ -57,7 +57,7 @@ curl -X POST 'http://0.0.0.0:4000/tag/new' \
 | `models` | list[string] | 否 | 將標籤限制為特定模型 |
 | `max_budget` | float | 否 | USD 的最大預算 |
 | `budget_duration` | string | 否 | 預算重設頻率（例如「30d」、「1d」） |
-| `soft_budget` | float | 否 | 用於警示的軟性預算上限 |
+| `soft_budget` | float | 否 | 隨標籤一併儲存。標籤支出跨越此上限時不會發出警示 |
 | `rpm_limit` | int | 否 | 允許此標籤在所有金鑰與團隊中的每分鐘最大請求數 |
 | `tpm_limit` | int | 否 | 允許此標籤在所有金鑰與團隊中的每分鐘最大 token 數 |
 

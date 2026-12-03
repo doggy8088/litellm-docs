@@ -4,7 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # Vertex AI SDK {#vertex-ai-sdk}
 
-Vertex AI 的 pass-through 端點 - 以原生格式呼叫特定提供者端點（不進行轉換）。
+Vertex AI 的 pass-through 端點 - 以原生格式呼叫提供者專屬端點（不進行轉換）。
 
 | 功能 | 支援 | 備註 | 
 |-------|-------|-------|
@@ -27,11 +27,11 @@ LiteLLM 支援 3 個 vertex ai passthrough 路由：
 
 LiteLLM 支援透過 pass-through 呼叫 Vertex AI 端點的 3 種流程：
 
-1. **特定憑證**：管理員為特定專案/區域設定 passthrough 憑證。
+1. **特定憑證**：管理員為指定專案/區域設定 passthrough 憑證。
 
 2. **預設憑證**：管理員設定預設憑證。
 
-3. **用戶端憑證**：使用者可將用戶端憑證傳送至 Vertex AI（預設行為 - 如果找不到預設或對應的憑證，請求會直接 pass-through）。
+3. **用戶端憑證**：使用者可將自己的用戶端憑證傳送至 Vertex AI（這是預設行為 - 如果找不到預設或對應的憑證，請求會直接傳遞過去）。
 
 ## 範例用法 {#example-usage}
 
@@ -170,11 +170,11 @@ generateContent();
 
 ## Vertex AI Live API WebSocket {#vertex-ai-live-api-websocket}
 
-LiteLLM 現在可以代理 Vertex AI Live API，協助您在不向用戶端暴露 Google 憑證的情況下，試驗來自 Gemini Live models 的串流音訊/文字。
+LiteLLM 現在可以代理 Vertex AI Live API，讓您在不需向您的用戶端暴露 Google 憑證的情況下，試驗來自 Gemini Live 模型的串流音訊/文字。
 
-- 透過 `default_vertex_config` 或環境變數設定預設的 Vertex 憑證（請參閱上方範例）。
-- 連線至 `wss://<PROXY_URL>/vertex_ai/live`。LiteLLM 會將您儲存的憑證交換為短效存取權杖，並雙向轉送訊息。
-- 可選的查詢參數 `vertex_project`、`vertex_location` 和 `model` 可讓您在多專案設定或僅全域模型中覆寫預設值。
+- 透過 `default_vertex_config` 或環境變數設定您的預設 Vertex 憑證（請參閱上方範例）。
+- 連線至 `wss://<PROXY_URL>/vertex_ai/live`。LiteLLM 會取用您儲存的憑證，將其換成短效存取權杖，再用它來回傳遞訊息。
+- 可選的查詢參數 `vertex_project`、`vertex_location` 和 `model` 可讓您在多專案情境中，或使用僅限全域的模型時，覆寫預設值。
 
 ```python title="client.py"
 import asyncio
@@ -251,7 +251,6 @@ curl http://localhost:4000/vertex-ai/v1/projects/${PROJECT_ID}/locations/us-cent
 
 - Gemini API
 - Embeddings API
-- Imagen API
 - Code Completion API
 - Batch prediction API
 - Tuning API
@@ -285,15 +284,6 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-cent
   -d '{"instances":[{"content": "gm"}]}'
 ```
 
-### Imagen API {#imagen-api}
-
-```shell
-curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-central1/publishers/google/models/imagen-3.0-generate-001:predict \
-  -H "Content-Type: application/json" \
-  -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
-  -d '{"instances":[{"prompt": "make an otter"}], "parameters": {"sampleCount": 1}}'
-```
-
 ### Count Tokens API {#count-tokens-api}
 
 ```shell
@@ -324,7 +314,7 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-cent
 先決條件
 - [使用 DB 設定 proxy](../proxy/virtual_keys.md#setup)
 
-使用這個方式，可避免將原始的 Anthropic API 金鑰提供給開發人員，但仍可讓他們使用 Anthropic 端點。
+使用這個方式，可避免將原始的 Anthropic API 金鑰交給開發人員，同時仍允許他們呼叫 Anthropic 端點。
 
 ### 搭配虛擬金鑰使用 {#use-with-virtual-keys}
 
@@ -382,7 +372,7 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-cent
 
 如果您希望將 `tags` 追蹤到 LiteLLM DB 和記錄回呼中，請使用這個方式
 
-將 `tags` 以逗號分隔清單的形式傳入請求標頭。在下方範例中，將會追蹤以下標籤 
+將 `tags` 以逗號分隔清單的形式傳入請求標頭。在下方範例中，將會追蹤以下標籤。
 
 ```
 tags: ["vertex-js-sdk", "pass-through-endpoint"]
@@ -449,9 +439,9 @@ generateContent();
 
 ### 在 Vertex AI 上使用 Anthropic Beta 功能 {#using-anthropic-beta-features-on-vertex-ai}
 
-當透過 Vertex AI passthrough 使用 Anthropic models（例如 Vertex 上的 Claude）時，您可以啟用 Anthropic beta 功能，例如延伸的 context windows。
+當透過 Vertex AI passthrough 使用 Anthropic 模型（例如 Vertex 上的 Claude）時，您可以啟用 Anthropic beta 功能，例如延伸的 context windows。
 
-在呼叫 Anthropic models 時，`anthropic-beta` 標頭會自動轉送到 Vertex AI。
+在呼叫 Anthropic 模型時，`anthropic-beta` 標頭會自動傳遞至 Vertex AI。
 
 ```bash
 curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east5/publishers/anthropic/models/{{anthropic}}:rawPredict \
@@ -467,13 +457,13 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east
 
 ### 透過 `x-pass-` 前綴轉送自訂標頭 {#forwarding-custom-headers-with-x-pass--prefix}
 
-您可以透過在任意自訂標頭前加上 `x-pass-`，將其轉送給提供者。該前綴會在標頭送出給提供者之前被移除。
+您可以透過在任意自訂標頭前加上 `x-pass-`，將其轉送給提供者。該前綴會在傳送給提供者之前被移除。
 
 例如：
 - `x-pass-anthropic-beta: value` 會變成 `anthropic-beta: value`
 - `x-pass-custom-header: value` 會變成 `custom-header: value`
 
-當您需要傳送不在預設允許清單中的提供者特定標頭時，這很有用。
+當您需要傳送不在預設允許清單中的提供者專屬標頭時，這很有用。
 
 ```bash
 curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east5/publishers/anthropic/models/{{anthropic}}:rawPredict \
@@ -489,20 +479,20 @@ curl http://localhost:4000/vertex_ai/v1/projects/${PROJECT_ID}/locations/us-east
 ```
 
 :::info
-`x-pass-` 前綴適用於所有 LLM pass-through 端點，不僅限於 Vertex AI。
+`x-pass-` 前綴適用於所有 LLM pass-through 端點（不僅限於 Vertex AI）。
 :::
 
 ### 移除 Vertex AI 拒絕的 Anthropic Beta 值 {#removing-anthropic-beta-values-vertex-ai-rejects}
 
 <SinceVersion v="1.108.0" />
 
-Anthropic API 接受的某些 `anthropic-beta` 值，會被 Vertex AI 上的 Claude 以 400 拒絕，例如 ``Unexpected value(s) `files-api-2025-04-14` for the `anthropic-beta` header``。當您無法控制的用戶端送出這類值時，請將它列入 `general_settings.vertex_ai_pass_through_drop_anthropic_betas`，`/vertex_ai/*` 與 `/vertex-ai/*` 路由便會在呼叫 Vertex AI 之前將它移除。
+Anthropic API 接受的某些 `anthropic-beta` 值，會被 Vertex AI 上的 Claude 以 400 回應，例如 ``Unexpected value(s) `files-api-2025-04-14` for the `anthropic-beta` header``。當您無法控制的用戶端送出這類值時，請將它列入 `general_settings.vertex_ai_pass_through_drop_anthropic_betas`，`/vertex_ai/*` 與 `/vertex-ai/*` 路由便會在呼叫 Vertex AI 之前將它剔除。
 
 ```yaml
 general_settings:
   vertex_ai_pass_through_drop_anthropic_betas: ["files-api-2025-04-14"]
 ```
 
-採用此設定後，以 `anthropic-beta: interleaved-thinking-2025-05-14,files-api-2025-04-14` 送出的請求，到達 Vertex AI 時的標頭為 `anthropic-beta: interleaved-thinking-2025-05-14`。用戶端的其他值保持原有順序；若沒有任何值留下，則省略該標頭。以 `x-pass-anthropic-beta` 送出的值同樣會被移除。比對是在去除空格後精確且區分大小寫地進行，而包含多個逗號分隔值的條目會比照標頭的方式拆分。
+採用此設定後，以 `anthropic-beta: interleaved-thinking-2025-05-14,files-api-2025-04-14` 送出的請求，到達 Vertex AI 時的標頭為 `anthropic-beta: interleaved-thinking-2025-05-14`。用戶端的其他值保持原有順序；若沒有任何值留下，則會捨棄該標頭。以 `x-pass-anthropic-beta` 送出的值同樣會被剔除。比對是在去除空格後精確且區分大小寫地進行，而包含多個逗號分隔值的條目會比照標頭的方式拆分。
 
-此清單適用於所有 Vertex AI Claude 模型。若您列入某個其他模型需要的 beta 值，該值也會對該模型移除，而使用該功能 body 欄位的請求便會收到 Vertex AI 回傳的 400。若設定的值不是字串清單，代理會在啟動時停止，並顯示指明該鍵的驗證錯誤。重新載入設定即可套用變更，無需重新啟動；在設定了 `store_model_in_db: true` 的代理上，透過 `/config/field/update` 也一樣。
+此清單適用於所有 Vertex AI Claude 模型。若您列入某個其他模型需要的 beta 值，該值也會對該模型剔除，而使用該功能 body 欄位的請求便會收到 Vertex AI 回傳的 400。若設定的值不是字串清單，代理會在啟動時失敗，並顯示指明該鍵的驗證錯誤。重新載入設定即可套用變更，無需重新啟動；在設定了 `store_model_in_db: true` 的代理上，透過 `/config/field/update` 也一樣。

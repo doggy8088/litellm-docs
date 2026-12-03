@@ -12,7 +12,7 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 使用 [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) 登入流程，由 LiteLLM 實作其閘道通訊協定。請求會從 Claude Code 直接送到 LiteLLM，由 LiteLLM 處理提供者憑證，並依使用者與團隊追蹤使用量。
 
-參閱[身分與預算](../proxy/identities_and_budgets.md#set-monthly-allowances-for-sso-users-without-scim)，為這些工作階段選擇個人預算或團隊成員預算，無需發行虛擬金鑰或設定 SCIM。
+參閱[身分與預算](../proxy/identity_provisioning.md#tiered-sso-budgets)，為這些工作階段選擇個人預算或團隊成員預算，無需發行虛擬金鑰或設定 SCIM。
 
 <span id="1-turn-the-gateway-on" />
 

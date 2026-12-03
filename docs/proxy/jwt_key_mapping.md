@@ -10,7 +10,7 @@ sidebar_label: 將身分對應到虛擬金鑰
 
 ## 運作方式 {#how-it-works}
 
-LiteLLM 使用您設定的簽章金鑰、issuer 與 audience 驗證 JWT，然後查找設定的 claim。相符的對應會識別出用於授權與用量追蹤的虛擬金鑰。透過[存取管理](./access_management/overview.md)設定該金鑰的權限。
+LiteLLM 使用您設定的簽章金鑰、issuer 與 audience 驗證 JWT，然後查找設定的 claim。相符的對應會識別出用於授權與用量追蹤的虛擬金鑰。透過[存取管理](./access_management/inheritance.md)設定該金鑰的權限。
 
 如果沒有對應存在，`unregistered_jwt_client_behavior` 會決定要拒絕請求、使用標準 JWT 授權、建立金鑰，還是連結現有的金鑰。
 
@@ -118,7 +118,7 @@ curl 'http://localhost:4000/v1/chat/completions' \
 
 設定 `unregistered_jwt_client_behavior: auto_register`，即可在未對應身分的第一個請求時建立金鑰與對應。使用[身分 claim 設定](./jwt_auth_reference.md#tracking-end-users--internal-users--team--org)設定您希望新金鑰繼承的使用者、團隊與組織 claim。
 
-在建立任何東西之前，LiteLLM 會執行 JWT 授權，包括設定的角色與 scope 檢查、`custom_validate` 以及電子郵件網域限制。新金鑰會繼承解析出的身分。當管理員必須在金鑰的第一個請求之前設定它時，請使用手動對應；請參閱[存取管理](./access_management/overview.md)。
+在建立任何東西之前，LiteLLM 會執行 JWT 授權，包括設定的角色與 scope 檢查、`custom_validate` 以及電子郵件網域限制。新金鑰會繼承解析出的身分。當管理員必須在金鑰的第一個請求之前設定它時，請使用手動對應；請參閱[存取管理](./access_management/inheritance.md)。
 
 設定 `auto_register_map_existing_key: true`，會先重複使用符合資格的使用者金鑰，只有在沒有符合資格的金鑰時才建立新金鑰。若要重複使用，`virtual_key_claim_field` 必須與 `user_id_jwt_field` 或 `user_email_jwt_field` 相符。需要資料庫連線。未對應的 proxy 管理員 JWT 會直接通過驗證，不建立對應。
 
@@ -199,7 +199,7 @@ curl -X POST 'http://localhost:4000/jwt/key/mapping/update' \
 | 404 | 找不到對應。 |
 | 409 | 該 issuer、claim 名稱與 claim 值已有對應存在。 |
 
-簽章、issuer、audience 或簽章金鑰錯誤，請參閱 [JWT 疑難排解](./jwt_auth_reference.md#troubleshooting)。如果對應的憑證被接受，但其資源請求被拒絕，請在[存取管理](./access_management/overview.md)中檢查連結金鑰的權限。
+簽章、issuer、audience 或簽章金鑰錯誤，請參閱 [JWT 疑難排解](./jwt_auth_reference.md#troubleshooting)。如果對應的憑證被接受，但其資源請求被拒絕，請在[存取管理](./access_management/inheritance.md)中檢查連結金鑰的權限。
 
 ## 相關指南 {#related-guides}
 

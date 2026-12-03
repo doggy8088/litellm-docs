@@ -16,7 +16,7 @@ LiteLLM 提供對應至 OpenAI 的 `/images/edits` API 端點的圖像編輯功�
 | 支援的操作 | 建立圖像編輯 | 支援單張與多張圖像 |
 | 支援的 LiteLLM SDK 版本 | <SinceVersion v="1.63.8" /> | Gemini 支援需要 <SinceVersion v="1.79.3" /> |
 | 支援的 LiteLLM Proxy 版本 | <SinceVersion v="1.71.1" /> | Gemini 支援需要 <SinceVersion v="1.79.3" /> |
-| 支援的 LLM 提供者 | **OpenAI**、**Gemini（Google AI Studio）**、**Vertex AI**、**OpenRouter**、**Stability AI**、**AWS Bedrock（Stability）**、**Black Forest Labs**、**Azure AI（FLUX）**、**Hosted vLLM（vLLM-Omni）** | Gemini 支援新的 `gemini-2.5-flash-image` 系列。Vertex AI 同時支援 Gemini 與 Imagen 模型。OpenRouter 透過聊天完成路由圖像編輯。Stability AI 與 Bedrock Stability 支援各種圖像編輯操作。Black Forest Labs 支援 FLUX Kontext 模型。Hosted vLLM 會路由到 vLLM-Omni 伺服器的相容 OpenAI 的 `/v1/images/edits`。 |
+| 支援的 LLM 提供者 | **OpenAI**、**Gemini（Google AI Studio）**、**Vertex AI**、**OpenRouter**、**Stability AI**、**AWS Bedrock（Stability）**、**Black Forest Labs**、**Azure AI（FLUX）**、**Hosted vLLM（vLLM-Omni）** | Gemini 現在支援新的 `gemini-2.5-flash-image` 系列。Vertex AI 支援 Gemini 圖像模型。OpenRouter 透過聊天完成路由圖像編輯。Stability AI 與 Bedrock Stability 皆支援各種圖像編輯操作。Black Forest Labs 支援 FLUX Kontext 模型。Hosted vLLM 會路由到 vLLM-Omni 伺服器的 OpenAI 相容 `/v1/images/edits`。 |
 
  #### 請參閱 [models.litellm.ai](https://models.litellm.ai/) 上所有支援的模型與提供者
 
@@ -277,29 +277,6 @@ response = litellm.image_edit(
 print(response)
 ```
 
-#### 使用 Imagen 進行圖片編輯（支援遮罩） {#image-edit-with-imagen-supports-masks}
-```python showLineNumbers title="Vertex AI Imagen Image Edit"
-import os
-import litellm
-
-# Set Vertex AI credentials
-os.environ["VERTEXAI_PROJECT"] = "your-gcp-project-id"
-os.environ["VERTEXAI_LOCATION"] = "us-central1"
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "/path/to/service-account.json"
-
-# Imagen supports mask for inpainting
-response = litellm.image_edit(
-    model="vertex_ai/imagen-3.0-capability-001",
-    image=open("original_image.png", "rb"),
-    mask=open("mask_image.png", "rb"),  # Optional: for inpainting
-    prompt="Turn this into watercolor style scenery",
-    n=2,  # Number of variations
-    size="1024x1024",
-)
-
-print(response)
-```
-
 </TabItem>
 
 <TabItem value="openrouter" label="OpenRouter">
@@ -506,13 +483,6 @@ model_list:
       vertex_project: os.environ/VERTEXAI_PROJECT
       vertex_location: os.environ/VERTEXAI_LOCATION
       vertex_credentials: os.environ/GOOGLE_APPLICATION_CREDENTIALS
-
-  - model_name: vertex-imagen-image-edit
-    litellm_params:
-      model: vertex_ai/imagen-3.0-capability-001
-      vertex_project: os.environ/VERTEXAI_PROJECT
-      vertex_location: os.environ/VERTEXAI_LOCATION
-      vertex_credentials: os.environ/GOOGLE_APPLICATION_CREDENTIALS
 ```
 
 2. 啟動 LiteLLM proxy 伺服器：
@@ -527,18 +497,6 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
   -F "model=vertex-gemini-image-edit" \
   -F "image=@original_image.png" \
   -F "prompt=Add neon lights in the background" \
-  -F "size=1024x1024"
-```
-
-4. 具有遮罩的 Imagen 圖像編輯：
-```bash showLineNumbers title="Vertex AI Imagen Proxy Image Edit with Mask"
-curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
-  -H "Authorization: Bearer <YOUR-LITELLM-KEY>" \
-  -F "model=vertex-imagen-image-edit" \
-  -F "image=@original_image.png" \
-  -F "mask=@mask_image.png" \
-  -F "prompt=Turn this into watercolor style scenery" \
-  -F "n=2" \
   -F "size=1024x1024"
 ```
 
@@ -605,10 +563,10 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 
 | 參數 | 類型 | 說明 | 必填 |
 |-----------|------|-------------|----------|
-| `image` | `FileTypes` | 要編輯的圖像。必須是有效的 PNG 檔案，大小小於 4MB，且為正方形。 | ✅ |
+| `image` | `FileTypes` | 要編輯的圖像。必須是有效的 PNG 檔案，小於 4MB 且為正方形。 | ✅ |
 | `prompt` | `str` | 所需圖像編輯的文字描述。 | ✅ |
 | `model` | `str` | 用於圖像編輯的模型 | 選用（預設為 `dall-e-2`） |
-| `mask` | `str` | 另一張圖像，其完全透明的區域表示原始圖像應在何處進行編輯。必須是有效的 PNG 檔案，大小小於 4MB，且與 `image` 具有相同尺寸。 | 選用 |
+| `mask` | `str` | 另一張圖像，其完全透明的區域表示原始圖像應在何處進行編輯。必須是有效的 PNG 檔案，小於 4MB，且與 `image` 具有相同尺寸。 | 選用 |
 | `n` | `int` | 要產生的圖像數量。必須介於 1 到 10 之間。 | 選用（預設為 1） |
 | `size` | `str` | 產生圖像的尺寸。必須是 `256x256`、`512x512` 或 `1024x1024` 之一。 | 選用（預設為 `1024x1024`） |
 | `response_format` | `str` | 回傳產生圖像的格式。必須是 `url` 或 `b64_json` 之一。 | 選用（預設為 `url`） |

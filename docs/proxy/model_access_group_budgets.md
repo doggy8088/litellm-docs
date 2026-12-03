@@ -65,7 +65,7 @@ curl -X PUT 'http://0.0.0.0:4000/access_group/premium/budget' \
 | 參數 | 類型 | 必填 | 說明 |
 |-----------|------|----------|-------------|
 | `max_budget` | float | 否 | 當群組的共享支出達到此值後，請求將被拒絕 |
-| `soft_budget` | float | 否 | 達到時觸發警示；請求仍會成功 |
+| `soft_budget` | float | 否 | 隨群組一併儲存；群組的花費超過此值時不會傳送警示 |
 | `budget_duration` | string | 否 | 群組支出重設的頻率（`"1d"`、`"7d"`、`"30d"`、...） |
 | `budget_id` | string | 否 | 連結現有預算，而非建立新的預算 |
 
@@ -108,7 +108,7 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
     "message": "Budget has been exceeded! Model access group=premium Current cost: 500.12, Max budget: 500.0",
     "type": "budget_exceeded",
     "param": null,
-    "code": "429"
+    "code": "422"
   }
 }
 ```
@@ -165,4 +165,4 @@ curl -X DELETE 'http://0.0.0.0:4000/access_group/premium/budget' \
 
 - [模型存取群組](model_access_groups.md)：用於建立與授權群組本身
 - [標籤預算](tag_budgets.md)：當您想要限制的支出是依成本中心而非一組模型時
-- [團隊預算](team_budgets.md)：當支出是依呼叫者追蹤時
+- [團隊預算](./team_budgets.md)：當支出是依呼叫者追蹤時

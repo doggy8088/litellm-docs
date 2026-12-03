@@ -96,14 +96,14 @@ print(image)
 
 :::info
 
-任何非 openai 參數都會被視為特定於提供者的參數，並作為 kwargs 在請求主體中傳送給提供者。
+任何非 openai 參數都會被視為提供者專屬參數，並會作為 kwargs 在請求主體中傳送給提供者。
 
 [**查看保留參數**](https://github.com/BerriAI/litellm/blob/2f5f85cb52f36448d1f8bbfbd3b8af8167d0c4c8/litellm/main.py#L4082)
 :::
 
 ### 必填欄位 {#required-fields}
 
-- `prompt`: *string* - 期望影像的文字描述。  
+- `prompt`: *string* - 您想要的影像的文字描述。  
 
 ### LiteLLM 選用欄位 {#optional-litellm-fields}
 
@@ -126,14 +126,14 @@ print(image)
 - `n`: *int (optional)* 要生成的影像數量。必須介於 1 到 10 之間。對於 dall-e-3，只支援 n=1。
 
 - `quality`: *string (optional)* 將生成的影像品質。
-  *   `auto`（預設值）會自動為指定的模型選擇最佳品質。
+  *   `auto`（預設）會自動為指定的模型選擇最佳品質。
   *   `high`、`medium` 和 `low` 支援 `gpt-image-1`。
   *   `hd` 和 `standard` 支援 `dall-e-3`。
   *   `standard` 是 `dall-e-2` 的唯一選項。
   
 - `response_format`: *string (optional)* 生成的影像回傳格式。必須是 url 或 b64_json 其中之一。
 
-- `size`: *string (optional)* 生成的影像尺寸。必須是 `1024x1024`、`1536x1024`（橫向）、`1024x1536`（直向），或 `auto`（預設值，適用於 `gpt-image-1`）；對於 `256x256`、`512x512` 或 `1024x1024` 其中之一，適用於 `dall-e-2`；以及對於 `1024x1024`、`1792x1024` 或 `1024x1792` 其中之一，適用於 `dall-e-3`。
+- `size`: *string (optional)* 生成的影像尺寸。對於 `gpt-image-1`，必須是 `1024x1024`、`1536x1024`（橫向）、`1024x1536`（直向）或 `auto`（預設）；對於 `dall-e-2`，必須是 `256x256`、`512x512` 或 `1024x1024`；對於 `dall-e-3`，必須是 `1024x1024`、`1792x1024` 或 `1024x1792`。
 
 - `timeout`: *integer* - 等待 API 回應的最長時間（秒）。預設為 600 秒（10 分鐘）。
 
@@ -301,9 +301,9 @@ print(f"response: {response}")
 ```python showLineNumbers
 response = litellm.image_generation(
     prompt="An olympic size swimming pool",
-    model="vertex_ai/imagegeneration@006",
-    vertex_ai_project="adroit-crow-413218",
-    vertex_ai_location="us-central1",
+    model="vertex_ai/gemini-3.1-flash-image",
+    vertex_ai_project="your-project-id",
+    vertex_ai_location="global",
 )
 print(f"response: {response}")
 ```

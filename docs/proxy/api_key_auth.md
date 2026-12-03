@@ -10,7 +10,7 @@ LiteLLM 會在每個請求的 `Authorization` 標頭中查找 Virtual Key，以�
 
 ## 必要條件 {#prerequisites}
 
-向您的管理員取得 Virtual Key、閘道 URL，以及可用的模型名稱。管理員可以[建立與管理 Virtual Keys](./virtual_keys.md)，並在 [Access Management](./access_management/overview.md) 中設定其權限。
+向您的管理員取得 Virtual Key、閘道 URL，以及可用的模型名稱。管理員可以[建立與管理 Virtual Keys](./virtual_keys.md)，並在 [Access Management](./access_management/inheritance.md) 中設定其權限。
 
 ## 設定 {#setup}
 

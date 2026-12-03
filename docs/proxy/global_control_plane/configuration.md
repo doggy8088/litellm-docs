@@ -96,7 +96,7 @@ general_settings:
     user_id_upsert: false
 ```
 
-透過[使用者管理](../users.md)佈建每位操作人員。將本機 `user_id` 對應至交換 token 的 `sub`，並指派管理 API 所需的本機角色。控制平面角色不授予資料平面權限。
+透過[使用者管理](../budgets.md)佈建每位操作人員。將本機 `user_id` 對應至交換 token 的 `sub`，並指派管理 API 所需的本機角色。控制平面角色不授予資料平面權限。
 
 | 資料平面環境變數 | 預設值 | 用途 |
 | --- | --- | --- |

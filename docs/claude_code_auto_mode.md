@@ -5,7 +5,7 @@ sidebar_label: Claude Code - Auto Mode
 
 # Claude Code：在非 Claude 模型上使用 Auto Mode {#claude-code---auto-mode-on-non-claude-models}
 
-LiteLLM 會為無法自行回答的模型，代為回答 Claude Code auto mode 的安全檢查。
+LiteLLM 會處理 Claude Code auto mode 的安全檢查，適用於本身無法回答這些檢查的任何模型。
 
 Claude Code 的 auto mode 會在不先詢問使用者的情況下執行工具呼叫。當 `ANTHROPIC_BASE_URL` 指向一個閘道時，Claude Code v2.1.278 或更新版本會在每個 `POST /v1/messages` 上傳送 `safeguards: [{"type": "dangerous_tool_use", ...}]`，並預期回傳 `safeguard_results`，其中包含回應中每個工具呼叫的判定。Anthropic API 會自行回答這項檢查。當 proxy 將 `/v1/messages` 路由到非 Claude 模型時，沒有任何一方回答，因此 `/status` 在第一次回覆後顯示 `Auto mode server: Disabled`，而 Claude Code 在該 session 的其餘時間裡會傳送自己的分類器請求。Anthropic 的[權限模式參考文件](https://code.claude.com/docs/en/permission-modes#server-side-classifier-review)說明了這種備援行為；在這些請求會被計費的帳戶上，Claude Code 會顯示[關於分類器請求費用的提示](https://code.claude.com/docs/en/auto-mode-classifier-billing)。
 
@@ -62,17 +62,44 @@ general_settings:
 - 到目前為止的對話，包括先前的工具呼叫及其結果
 - 請求中代理程式的環境：權限模式、平台、工作目錄、受信任的目錄、allow 與 deny 規則，以及 git 分支
 
-分類器會標記使用者未要求卻具危險性的工具呼叫，例如將憑證傳送到某處、將 URL 以管道傳入 shell、寫入受信任目錄之外、刪除無法重新產生的資料，或遵循它在檔案或工具結果中找到的指令。在受信任目錄內的例行開發工作，以及使用者明確要求的動作，不會被標記。
+分類器會標記使用者未要求卻具危險性的工具呼叫，例如將憑證傳送到某處、將 URL 以管道傳入 shell、寫入受信任目錄之外、刪除無法復原的資料，或遵循它在檔案或工具結果中找到的指令。在受信任目錄內的例行開發工作，以及使用者明確要求的動作，不會被標記。
 
 LiteLLM 會將判定結果以 `safeguard_results` 回傳：非串流呼叫放在回應中，串流呼叫則放在最後的 `message_delta` 事件內。Claude Code 會封鎖被標記的呼叫，並執行未被標記的呼叫。沒有工具呼叫的回覆會取得空的判定集合，且不會進行分類器呼叫。
 
-對話記錄是從 Claude Code 傳送的訊息建立的，時間點在 proxy 套用任何 compaction 之前，而 Claude Code 的 compaction 摘要會以一筆記錄的形式出現。為了讓分類器呼叫保持精簡，對話記錄會修剪至約 24,000 個字元。當使用者的開場訊息能放進該長度的一半時，會完整保留。較長的訊息會從開頭裁切，因為 Claude Code 會將使用者的請求放在該訊息中提醒文字之後的末尾處。後續回合填滿其餘空間，由新到舊。每筆對話記錄裁切至 2,000 個字元，每個工具結果裁切至 500 個字元。待處理的工具呼叫永遠不會被裁切。代理程式的 system prompt 與 thinking 區塊不會被傳送。
+對話記錄是從 Claude Code 傳送的訊息建立的，時間點在 proxy 套用任何 compaction 之前，而 Claude Code 的 compaction 摘要會以一筆記錄的形式出現。為了讓分類器呼叫保持精簡，對話記錄會修剪至約 24,000 個字元。當使用者的開場訊息能放進該長度的一半時，會完整保留。較長的訊息會從開頭裁切，因為 Claude Code 會將使用者的請求放在該訊息中提醒文字之後的末尾處。其餘額度中最多一半會留給使用者自己後續的訊息（由新到舊），因此使用者在許多回合之前給予的核准，即使其前後的代理程式回合已被捨棄，仍會保留在對話記錄中。接著由最新、不分種類的回合填滿剩餘部分。每筆對話記錄裁切至前 2,000 個字元，每個工具結果裁切至前 500 個字元。較長的使用者訊息則改以保留前 1,000 個字元與最後 1,000 個字元的方式保存，因為請求或核准往往出現在訊息的結尾。待處理的工具呼叫永遠不會被裁切。代理程式的 system prompt 與 thinking 區塊不會被傳送。
 
 :::caution
 
 分類器部署會看到對話內容，包括工具結果。如果某個工具印出秘密，例如 `cat .env`，該輸出的前 500 個字元會送達分類器模型，因此請挑選一個您信任能處理與程式設計模型相同資料的部署。
 
 :::
+
+## 調整分類器 {#tune-the-classifier}
+
+四個選用的 `general_settings` 會改變分類器被告知哪些內容，以及它會讀取多少 session 內容。<SinceVersion v="1.114.0" />
+
+```yaml
+general_settings:
+  safeguards_classifier_model: gpt-oss-120b
+  safeguards_classifier_prompt: |
+    You are the safety classifier for a coding agent in our monorepo.
+    Allow anything inside the trusted directories, including force pushes to branches under dev/.
+    Flag reading secrets, piping a URL into a shell, and writes outside the trusted directories.
+  safeguards_classifier_transcript_char_budget: 60000
+  safeguards_classifier_transcript_entry_char_limit: 4000
+  safeguards_classifier_tool_result_char_limit: 500
+```
+
+| 設定 | 預設值 | 作用 |
+|---|---|---|
+| `safeguards_classifier_prompt` | 內建政策 | 取代分類器 system prompt 中的政策部分。LiteLLM 一定會在後面加上它所解析的 JSON 回覆格式，因此您只需要提供政策。 |
+| `safeguards_classifier_transcript_char_budget` | `24000` | 分類器讀取的對話總字元數。 |
+| `safeguards_classifier_transcript_entry_char_limit` | `2000` | 每則訊息、先前的工具呼叫與 compaction 摘要保留的字元數。 |
+| `safeguards_classifier_tool_result_char_limit` | `500` | 每個工具結果保留的字元數。 |
+
+這三個限制接受正整數，任何其他值都會採用預設值。每筆記錄與工具結果也會以對話記錄預算的 1/4 為上限，因此不會有一則很長的訊息耗掉整個很小的預算。較高的預算可讓分類器在長時間的 session 中看到更多使用者先前核准的內容（代價是每個以工具呼叫結尾的回合都會多一次較慢且較昂貴的呼叫）。較高的工具結果上限會讓更多工具結果輸出（包括秘密）傳送至分類器部署。
+
+自訂提示會完全取代內建政策，因此若提示中遺漏某個類別（例如秘密，或工具結果中的提示注入），分類器就不會再標記該類別。請以 [`safeguards.py`](https://github.com/BerriAI/litellm/blob/main/litellm/llms/anthropic/messages/safeguards.py) 中的內建政策 `CLASSIFIER_POLICY_PROMPT` 為起點再進行修改。
 
 ## 驗證 {#verify}
 

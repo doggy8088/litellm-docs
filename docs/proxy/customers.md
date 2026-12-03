@@ -21,6 +21,12 @@ keywords: [客戶管理, 客戶追蹤, 終端使用者追蹤, 終端使用者追
 
 這些客戶記錄與 LiteLLM 內部的組織、團隊與使用者是分開的。如果您使用 `user`、`x-litellm-customer-id`、`x-litellm-end-user-id` 或 `/customer/*`，請參閱[從舊版終端使用者追蹤移轉](#moving-from-legacy-end-user-tracking)。這些 API 仍受支援。
 
+:::info 客戶與內部使用者
+
+客戶是您的應用程式所服務的對象。內部使用者是登入 LiteLLM、擁有金鑰並屬於團隊的 LiteLLM 帳戶，而每筆請求上的憑證會決定該請求以哪位內部使用者與團隊的身分執行。`user` 請求欄位一律指稱客戶。在該欄位傳送內部使用者的 ID，不會讓請求以該使用者的身分通過驗證，也不會套用其個人預算。請參閱[客戶與終端使用者](./multi_tenant_architecture.md#customers)與[哪些上限適用於請求](./access_management/inheritance.md#budgets)。若要為舊版終端使用者設定跨客戶的預設預算，請使用 `max_end_user_budget_id`；浮點數 `max_end_user_budget` 設定不會有任何作用。
+
+:::
+
 ## 開始之前 {#before-you-start}
 
 請使用 v1.111 或更新版本的 [LiteLLM 閘道](./docker_quick_start.md)，搭配 PostgreSQL 並套用其資料庫遷移。您需要一把可呼叫所選模型的應用程式金鑰，以及代理管理員存取權限，才能查看客戶管理或讀取其管理 API。

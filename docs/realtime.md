@@ -243,7 +243,7 @@ export LITELLM_AZURE_REALTIME_PROTOCOL=GA
 
 最簡單的正式環境設定：將防護欄附加到虛擬金鑰或團隊，如此它們就會自動套用，無需任何用戶端端變更。
 
-請參閱 [虛擬金鑰 → 防護欄](https://docs.litellm.ai/docs/proxy/virtual_keys#guardrails) 和 [團隊 → 防護欄](https://docs.litellm.ai/docs/proxy/team_budgets)。
+請參閱 [虛擬金鑰 → 防護欄](https://docs.litellm.ai/docs/proxy/virtual_keys#guardrails) 和 [團隊 → 防護欄](https://docs.litellm.ai/docs/proxy/users#team)。
 
 ### 動態傳遞防護欄（方便測試） {#pass-guardrails-dynamically-easy-testing}
 

@@ -10,7 +10,7 @@ description: 選擇使用者與應用程式向 LiteLLM 進行身分驗證的方�
 
 身分驗證可識別呼叫 LiteLLM 或登入 Admin UI 的使用者或應用程式。
 
-該身分可以使用與管理的內容，請在 [Access Management](./access_management/overview.md) 中設定。
+該身分可以使用與管理的內容，請在 [Access Management](./access_management/inheritance.md) 中設定。
 
 ## 選擇流程 {#choose-a-flow}
 

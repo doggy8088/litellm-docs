@@ -69,16 +69,11 @@ curl 'http://0.0.0.0:4000/key/generate' \
 
 ## 金鑰從其擁有者繼承的內容 {#what-a-key-inherits-from-its-owner}
 
-金鑰的擁有者是其 `user_id` 所指向的對象，而且不一定是建立它的人。只有在呼叫端 *不是* proxy 管理員時，`/key/generate` 才會自動把呼叫端的 `user_id` 寫到新金鑰上；proxy 管理員則必須明確傳入 `user_id`，因此沒有 `user_id` 的管理員建立金鑰沒有擁有者，也不會繼承管理員的任何內容。從 Admin UI 為特定使用者建立的金鑰，以及 [service account keys](./service_accounts.md)（其 `user_id` 一律是 `null`），遵循相同規則。
+金鑰的擁有者是其 `user_id` 所指向的使用者，而且不一定是建立它的人。只有在呼叫端不是 proxy 管理員時，`/key/generate` 才會把呼叫端的 `user_id` 寫到新金鑰上；因此 proxy 管理員建立金鑰時若未傳入 `user_id`，該金鑰便沒有擁有者，也不會繼承該管理員的任何內容。[Service account keys](./service_accounts.md) 永遠沒有 `user_id`。
 
-繼承在不同權限面向上並不一致。模型存取與 MCP 存取一律根據金鑰資料列本身進行評估；而管理路由的權限則由擁有者使用者的 *角色* 決定，因此由 proxy 管理員擁有的金鑰可以呼叫管理端點。
+管理路由（`/key/*`、`/user/*`、`/team/*`）遵循擁有者的[角色](./access_control.md)。當擁有者是 `proxy_admin` 時，會略過非管理員路由限制，該金鑰可以管理金鑰、使用者與團隊。金鑰上的 `allowed_routes` 會對所有角色強制生效，包括由 proxy 管理員擁有的金鑰。只要有設定，擁有者的 `tpm_limit` 與 `rpm_limit` 就會套用到金鑰上；而擁有者的 `max_budget` 僅套用到沒有團隊的金鑰，除非已開啟 `general_settings.apply_user_budget_to_team_keys`。
 
-| 面向 | 金鑰從擁有者繼承的內容 | 如何在金鑰上覆寫 |
-|---|---|---|
-| [Models](./key_auth_arch.md) | 當金鑰屬於團隊時，不繼承任何內容。若金鑰沒有 `team_id`，則會在金鑰自身清單之上套用擁有者的 `models` 清單，而擁有者上的 `no-default-models` 會拒絕團隊之外的所有內容 | 在金鑰上設定 `models`（或設定 `all-team-models` 以交由團隊決定） |
-| [管理路由](./access_control.md) (`/key/*`, `/user/*`, `/team/*`) | 完整繼承擁有者的角色。如果擁有者是 `proxy_admin`，則會略過所有非管理員路由限制，且該金鑰可以管理金鑰、使用者與團隊 | 在金鑰上設定 `allowed_routes`；這會對所有角色強制生效，包括由管理員擁有的金鑰 |
-| [MCP servers and tools](../mcp_control.md) | 擁有者的 MCP 權限作為上限，永遠不會作為授權；若金鑰清單為空，則會繼承團隊的伺服器，除非已開啟 `require_key_mcp_access_defined`。管理員擁有權不會授予任何 MCP 存取權 | 設定 `object_permission.mcp_servers` / `mcp_access_groups` / `mcp_tool_permissions`，或設定 `no-mcp-servers` 以選擇不套用 |
-| 預算與速率限制 | 只要有設定，就會繼承擁有者的 `tpm_limit` 與 `rpm_limit`；對於沒有團隊的金鑰，則會繼承擁有者的 `max_budget` | 在金鑰上設定相同欄位，或使用 service account key 只套用團隊限制 |
+[存取繼承](./access_management/inheritance.md)說明金鑰、其團隊、其擁有者與組織如何共同決定模型、MCP 伺服器與代理程式的存取權，其[預算章節](./access_management/inheritance.md#budgets)則涵蓋可能套用到請求的每一項上限。
 
 ## 支出追蹤 {#spend-tracking}
 
@@ -819,45 +814,20 @@ litellm --config config.yaml
 
 ### 暫時性預算增加 {#temporary-budget-increase}
 
-使用 `/key/update` 端點來增加現有 key 的預算。`temp_budget_expiry` 是 datetime，而不是持續時間字串，因此請傳入 ISO 日期，例如 `2026-10-15`。詳情請參閱[暫時增加預算](./temporary_budget_increase.md)。
+使用 `/key/update` 端點來增加現有 key 的預算。`temp_budget_expiry` 是 datetime，而不是持續時間字串，因此請傳入 ISO 日期，例如 `2030-10-15`。詳情請參閱[暫時增加預算](./temporary_budget_increase.md)。
 
 ```bash
 curl -L -X POST 'http://localhost:4000/key/update' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -H 'Content-Type: application/json' \
--d '{"key": "sk-b3Z3Lqdb_detHXSUp4ol4Q", "temp_budget_increase": 100, "temp_budget_expiry": "2026-10-15"}'
+-d '{"key": "sk-b3Z3Lqdb_detHXSUp4ol4Q", "temp_budget_increase": 100, "temp_budget_expiry": "2030-10-15"}'
 ```
 
 [API 參考](https://docs.litellm.ai/api-reference/#tag/key~20management/update_key_fn_key_update_post)
 
 ### 讓金鑰擁有者編輯自己的金鑰預算 {#let-key-owners-edit-their-own-key-budgets}
 
-依預設，在 `/key/update` 上對 `max_budget` 或 `budget_limits` 的任何變更，或對帶有 `max_budget` 的金鑰變更 `budget_duration`，都需要 proxy 管理員、團隊管理員或組織管理員，其他人會收到 403。`budget_duration` 也算在內，因為新的週期會移動金鑰的下一次用量重置。設定 `general_settings.self_serve_budget_policy`，可讓建立金鑰且仍擁有它的人自行變更其預算。它適用於從 API 以及從 Admin UI 金鑰編輯表單（呼叫相同路由）發出的 `/key/update`。此設定本身沒有 Admin UI 開關，請在 `config.yaml` 中設定，或透過 `/config/update` 設定。
-
-```yaml
-general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  self_serve_budget_policy: lower_only
-```
-
-| 值 | 金鑰擁有者無需管理員即可變更的內容 |
-|-------|---------------------------------------------------|
-| `disabled`（預設） | 無。每一項預算變更都需要管理員。 |
-| `lower_only` | 新增預算視窗、降低上限，或清除 `budget_duration`。提高上限、移除 `max_budget`、刪除或重新命名視窗，以及設定或變更 `budget_duration`，仍需要管理員。 |
-| `ceiling` | 包含 `lower_only` 的全部內容，外加提高或移除 `max_budget` 或 `budget_limits`，或設定新的 `budget_duration`，前提是擁有者本來就能透過 `/key/generate` 以該預算建立金鑰。`key_generation_settings` 的角色閘門適用，非管理員的團隊成員需要 `/key/generate` 團隊成員權限，新預算不得超過呼叫者自身的 `max_budget`（UI 工作階段則為 `user_max_budget`），且在 `upperbound_key_generate_params.max_budget` 已設定時，金鑰不得處於無上限狀態。 |
-
-擁有者是指其 `user_id` 同時符合金鑰的 `user_id` 與其 `created_by` 的呼叫者。團隊成員仍需要 `/key/update` 團隊成員權限，才能編輯團隊金鑰。無論政策為何，`spend`、`soft_budget`、`budget_id`、連結了 `budget_id` 的金鑰上的 `max_budget` 或 `budget_duration`，以及任何非呼叫者建立的金鑰，都僅限管理員變更。上述三者以外的值會記錄一則警告，並以 `disabled` 的方式運作。
-
-啟用 `lower_only` 後，金鑰擁有者可以在既有的 7d 視窗之下，新增一個更緊的 24h 視窗：
-
-```bash
-curl http://localhost:4000/key/update \
-  -H "Authorization: Bearer $OWNER_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"key": "'$OWNER_KEY'", "budget_limits": [{"budget_duration": "7d", "max_budget": 50}, {"budget_duration": "24h", "max_budget": 5}]}'
-```
-
-`budget_limits` 的運作方式請參閱 [在金鑰上設定多個預算視窗](./users#set-multiple-budget-windows-on-a-key)。
+依預設，只有管理員可以變更金鑰的 `max_budget`、`budget_limits` 或 `budget_duration`。將 `general_settings.self_serve_budget_policy` 設為 `lower_only` 或 `ceiling`，可讓建立金鑰且仍擁有它的人自行變更其預算。各個值允許變更的內容，以及哪些欄位仍僅限管理員變更，請參閱[自助式預算變更](./self_serve_budgets.md)。
 
 ### 限制金鑰產生 {#restricting-key-generation}
 
@@ -938,7 +908,7 @@ class LitellmUserRoles(str, enum.Enum):
 
 ## **後續步驟 - 設定預算、每個虛擬金鑰的速率限制** {#next-steps---set-budgets-rate-limits-per-virtual-key}
 
-[請依照此文件設定 LiteLLM 的預算與每個 virtual key 的 rate limiter](users)
+請參閱 [API 金鑰預算](./budgets.md#key-budgets)與[速率限制](./rate_limits.md)，為 virtual key 設定預算與速率限制。
 
 ## 端點參考（規格） {#endpoint-reference-spec}
 

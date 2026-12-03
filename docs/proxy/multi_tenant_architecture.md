@@ -1,71 +1,91 @@
-import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
+---
+title: 身分與租戶
+description: 了解 LiteLLM 請求以哪個身分執行，以及組織、團隊、使用者、金鑰、服務帳戶與客戶如何彼此搭配。
+keywords: [多租戶, 多租戶架構, 租戶, 身分, 組織, 團隊, 團隊成員, 內部使用者, 虛擬金鑰, 服務帳戶, 客戶, 終端使用者, 使用者管理階層]
+---
 
-# 使用 LiteLLM 的多租戶架構 {#multi-tenant-architecture-with-litellm}
+# 身分與租戶 {#identities-and-tenancy}
 
-## 概覽 {#overview}
+一個 LiteLLM proxy 可以為您公司內的多個租戶提供服務，例如業務單位、團隊與環境，同時讓他們的模型存取、支出與管理保持分離。每個請求都以一個憑證執行，而該憑證決定了請求可以存取哪些模型、哪些預算可以封鎖它，以及支出會記到哪裡。
 
-LiteLLM 中的多租戶是指執行單一 proxy，為您公司內許多不同的租戶（組織、團隊、部門）提供服務，同時彼此之間保持存取、支出與使用量隔離。一個閘道作為所有 LLM 提供者的共用入口點，而每個請求都會攜帶租戶上下文，決定它可以存取哪些模型、從哪個預算扣款，以及成本會記到哪裡。
+本頁定義每個身分及其巢狀關係。如需了解每種請求適用的預算，請參閱[預算優先順序](./access_management/inheritance.md#budgets)。如需設定預算，請參閱[預算](./budgets.md)。
 
-此設計解決了當多個群組共用一個 LLM 閘道時會出現的幾個問題。成本必須歸屬到正確的業務單位，而不是集中合併。存取權限必須依租戶而異，因為團隊需要不同的模型、預算與速率限制。管理權限必須可委派，讓團隊主管能在沒有整個平台管理員權限的情況下管理自己的團隊。而且同一套架構必須能從少數使用者擴展到數萬人，無需重新設計。
+## 身分 {#identities}
 
-:::info[開源版 vs. 企業版]
-團隊與虛擬金鑰可在開源版中使用，而僅以團隊即可作為您的最高層級租戶邊界。組織與 Org 管理員在其上再增加一層階層，且屬於企業功能（[取得 30 天試用](https://www.litellm.ai/#trial)）。
-:::
+```mermaid
+flowchart TB
+  accTitle: LiteLLM 身分及其巢狀關係
+  accDescr: 一個組織包含多個團隊。內部使用者以團隊成員的身分加入團隊。金鑰屬於內部使用者、團隊或兩者。服務帳戶金鑰屬於團隊，沒有使用者擁有者。請求也可以指名客戶，客戶是外部身分，絕不是內部使用者。
+  ORG["組織<br/>(企業版)"] -->|包含| TEAM["團隊"]
+  USER["內部使用者<br/>(proxy 角色)"] -->|以此身分加入| MEMBER["團隊成員<br/>(團隊角色 admin 或 user)"]
+  MEMBER -->|隸屬於| TEAM
+  USER -->|擁有| PKEY["個人金鑰<br/>使用者，無團隊"]
+  MEMBER -->|擁有| TKEY["團隊金鑰<br/>使用者與團隊"]
+  TEAM -->|擁有| SAKEY["服務帳戶金鑰<br/>團隊，無使用者"]
+  PKEY & TKEY & SAKEY -->|驗證| REQ["LLM 請求"]
+  REQ -.->|"透過 user 欄位或客戶標頭指名"| CUST["客戶或終端使用者<br/>(外部)"]
+  classDef default fill:#ffffff,stroke:#9ca3af,color:#111827;
+```
 
-## 租戶階層 {#the-tenancy-hierarchy}
+| 身分 | 是什麼 | 適用時機 |
+| --- | --- | --- |
+| 組織 | 團隊的企業版父層級，擁有自己的模型清單、彙總預算與 org 管理員。 | 將某個業務單位或租戶的團隊歸在一起，並委派其管理權。 |
+| 團隊 | 一群共用模型、權限與彙總預算的內部使用者。團隊也是一個預算層級：其預設的每位成員額度 `team_member_budget` 會限制團隊內的每位成員。 | 適用於請求共用政策的專案或業務單位，或是獲得相同額度的一群人。 |
+| 專案 | 團隊的企業版子分區。金鑰可以屬於某個專案，而專案有自己的模型與預算。 | 在一個團隊內區分不同的使用情境。請參閱[專案管理](./project_management.md)。 |
+| 內部使用者 | 擁有 LiteLLM 帳戶的人，例如以 SSO 登入的員工。擁有一個 proxy 角色與可選的個人預算。 | 任何使用 Admin UI 或擁有金鑰的人。 |
+| 團隊成員 | 內部使用者在某個團隊中的成員身分，團隊角色為 `admin` 或 `user`，並有可選的成員預算。 | 在團隊彙總上限仍然適用的情況下，限制某人在團隊內的支出。請參閱[團隊成員預算](./team_member_budgets.md)。 |
+| 虛擬金鑰 | 擁有自己的存取權與可選限制的憑證，範圍限於內部使用者、團隊或兩者。您也可以[將 JWT 宣告對應到金鑰](./jwt_key_mapping.md)。 | 直接向 proxy 驗證的 API 用戶端。請參閱[虛擬金鑰](./virtual_keys.md)。 |
+| 服務帳戶 | 沒有使用者擁有者的團隊自有虛擬金鑰。 | 人員離職後仍須持續運作的正式環境工作負載。請參閱[服務帳戶](#service-accounts)。 |
+| 客戶或終端使用者 | 您應用程式所服務的人或帳戶，於每次請求中指名。會增加支出歸屬與自己的預算，且絕不會驗證任何人身分。 | 依您產品的每位客戶追蹤並限制支出。請參閱[客戶](#customers)。 |
+| Proxy 管理員 | 內部使用者身上的平台級 `proxy_admin` 角色。主金鑰也具備 proxy 管理員身分。 | 管理整個 proxy。 |
 
-<TenancyDiagram />
+團隊、內部使用者、虛擬金鑰與服務帳戶皆可在開源版中使用。組織與專案需要企業版授權，因此在開源版中，團隊就是最高層級的租戶邊界。
 
-LiteLLM 將租戶建模為四個巢狀層級：組織包含團隊，團隊包含使用者，而使用者與團隊擁有金鑰。每一層都是隔離與支出歸屬的邊界。
+一個組織包含多個團隊，而一個團隊可以包含多個專案。金鑰屬於內部使用者、團隊或兩者，也可以直接指名某個專案或組織。當組織設有 `max_budget` 時，LiteLLM 會拒絕高於該值的團隊 `max_budget`；當組織設有模型清單時，LiteLLM 會要求團隊的模型必須來自該清單。每個團隊都是單獨與組織比較，因此各團隊的預算加總可以超過組織的預算。請求時，LiteLLM 會依據組織的總支出檢查組織的上限，同時檢查團隊與金鑰各自的上限。
 
-- 組織是最高層級的租戶，可容納多個團隊。[API 參考](https://docs.litellm.ai/api-reference/#tag/organization~20management)
-- 團隊是使用者的集合，可容納多位使用者。[API 參考](https://docs.litellm.ai/api-reference/#tag/team~20management)
-- 使用者隸屬於團隊（可同時隸屬多個），並可擁有多把金鑰。[API 參考](https://docs.litellm.ai/api-reference/#tag/Internal~20User~20management)
-- 金鑰用於驗證請求，並隸屬於使用者、團隊，或兩者皆是。[API 參考](https://docs.litellm.ai/api-reference/#tag/key~20management)
+## 服務帳戶 {#service-accounts}
 
-### 組織 {#organizations}
+服務帳戶是沒有使用者擁有者的團隊金鑰，可透過 `/key/service-account/generate` 或從 Admin UI 建立。LiteLLM 會清除傳送到該端點的任何 `user_id`，因此金鑰絕不會承接某人的角色、個人預算或生命週期。刪除內部使用者會刪除所有 `user_id` 為該使用者的金鑰，因此服務帳戶上的工作負載在其建立者離職後仍會繼續運作。如需設定方式，請參閱[服務帳戶](./service_accounts.md)。
 
-組織是最高層級的隔離單位，通常對應到某個業務單位或地區。組織彼此看不到對方的資料或金鑰，每個組織都有自己的預算與允許模型清單，並由各自的 org 管理員管理，而這些管理員只管理其中的團隊。組織是企業功能。
+服務帳戶不能擔任管理員角色。金鑰的 proxy 角色（例如 `proxy_admin`）來自擁有它的內部使用者，而服務帳戶沒有擁有者可繼承角色。在自己的團隊中，LiteLLM 會將服務帳戶視為具有 `user` 團隊角色的成員。它只能為自己的團隊呼叫 `/key/generate` 與 `/key/update`，而且只有在團隊的[團隊成員權限](./access_control.md#team-member-permissions)允許成員這麼做時才可以。由於它沒有使用者，其請求絕不會觸及個人上限或團隊成員上限。如需了解適用的上限，請參閱[預算優先順序](./access_management/inheritance.md#budgets)。
 
-### 團隊 {#teams}
+如需進行管理員自動化，請為該工具建立具備所需角色的內部使用者，並以該 `user_id` 產生金鑰。金鑰會以擁有者的角色行事：`proxy_admin` 可進行 proxy 層級的變更，`proxy_admin_viewer` 僅可唯讀存取，org admin 可管理一個組織，團隊 `admin` 可管理一個團隊。主金鑰也可以使用，但它擁有所有權限，而且您無法限定其範圍。
 
-團隊是共同工作的使用者所形成的邏輯分組，也是開源版中的主要租戶邊界。團隊有自己的預算與速率限制、自己的管理員、自己的模型存取控制，以及用於共用工作負載的服務帳戶金鑰。當團隊位於某個組織內時，會繼承該組織的限制，且不能超過該組織預算，也不能存取該組織不允許的模型。
+## 客戶與終端使用者 {#customers}
 
-### 使用者 {#users}
+客戶（也稱為終端使用者）是您的應用程式所服務的對象。LiteLLM 會從請求中讀取客戶 ID：`x-litellm-customer-id` 或 `x-litellm-end-user-id` 標頭、您在 `general_settings.user_header_mappings` 中對應到 `customer` 角色的標頭，或是請求主體中的欄位，例如 OpenAI 的 `user` 欄位或 `metadata.user_id`。
 
-使用者是屬於一個或多個團隊，並建立或使用金鑰的個人。支出會按使用者追蹤，而使用者可執行的操作則由其角色所規範，角色範圍從一般內部使用者，到團隊與 org 管理員，再到整個平台的 proxy 管理員。移除使用者會刪除其親自擁有的金鑰。
+這些欄位都不會選定內部使用者。適用上限的內部使用者一律來自憑證，也就是金鑰的擁有者，或 JWT 或 SSO 工作階段中的使用者。在以下請求中，LiteLLM 會將 Alice 驗證為 `$ALICE_KEY` 的擁有者，並將 `bob` 記錄為客戶：
 
-### 金鑰（虛擬金鑰） {#keys-virtual-keys}
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $ALICE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "Hi"}],
+    "user": "bob"
+  }'
+```
 
-虛擬金鑰用於驗證請求並將其綁定到某個租戶，以便追蹤支出。金鑰可限定於使用者、團隊（能在成員異動後仍持續存在的服務帳戶金鑰），或兩者皆是。若要完整了解各種金鑰類型及其使用時機，請參閱[服務帳戶](./service_accounts.md)。
+Alice 的上限與沒有該欄位時完全相同，支出記錄也會將她記為使用者。`bob` 會被查為客戶，因此 `bob` 的客戶預算也可以封鎖此請求。即使也有名為 `bob` 的內部使用者，此請求仍然不會以該使用者身分執行，其個人預算也不適用。
+
+對於新的整合，請使用[客戶管理](./customers.md)，它會將客戶追蹤為各自的組織、團隊與成員。這些客戶記錄與 LiteLLM 內部的組織、團隊與使用者是分開的。`user` 欄位、客戶 ID 標頭與 `/customer/*` API 請參閱[舊版終端使用者追蹤](./legacy_end_users.md)。
 
 ## 角色與委派 {#roles-and-delegation}
 
-只有在管理權限能沿著同一階層被委派時，隔離才真正有效。LiteLLM 在兩個層級提供角色：適用於所有地方的平台級角色（`proxy_admin`、`proxy_admin_viewer`、`internal_user`），以及授予對單一組織或團隊控制權的範圍角色（`org_admin`、`team_admin`）。proxy 管理員建立組織並指派 org 管理員，org 管理員在其組織內建立團隊並指派團隊管理員，而團隊管理員則可管理自己團隊的成員與金鑰，而不會碰觸其他任何內容，外加 proxy 管理員已為團隊管理員啟用的任何團隊設定（速率限制、預算、提高預算）。正是這條鏈，讓平台能在不把每次變更都經由中央管理員處理的情況下，導入數千名使用者。若要查看完整的角色矩陣、各角色能力，以及可設定的團隊成員權限，請參閱[存取控制](./access_control.md)；若要了解內部使用者如何自行導入並管理自己的金鑰，請參閱[內部使用者自助服務](./self_serve.md)。
+管理權限遵循相同的階層。Proxy 角色存在於內部使用者身上：`proxy_admin`、`proxy_admin_viewer`、`internal_user` 與 `internal_user_viewer`。使用者透過組織成員身分在每個組織中擔任 `org_admin`，而團隊成員身分則帶有 `admin` 或 `user` 的團隊角色。Proxy 管理員建立組織並指派 org 管理員，org 管理員管理其組織內的團隊與使用者，團隊管理員則管理自己團隊的成員與金鑰，以及 proxy 管理員允許團隊管理員編輯的團隊設定。如需完整的角色矩陣，請參閱[以角色為基礎的存取控制](./access_control.md)；如需了解使用者如何管理自己的金鑰，請參閱[內部使用者自助服務](./self_serve.md)。[稽核記錄](./audit_logs.md)會記錄管理變更。
 
-## 支出與預算 {#spend-and-budgets}
+## 模型、MCP 伺服器與代理程式的存取 {#access-to-models-mcp-servers-and-agents}
 
-LiteLLM 會將支出歸屬到相關的金鑰、使用者、團隊與組織。任何適用的硬性上限都可能封鎖請求，但團隊範圍的請求預設會跳過個人上限。請參閱[身分與預算](./identities_and_budgets.md)，了解適用於個人金鑰、團隊金鑰與 SSO 工作階段的上限，以及[成本追蹤](./cost_tracking.md)，了解支出歸屬與報告。
+團隊與金鑰也帶有模型、MCP 伺服器與代理程式的存取權。[存取群組](./access_groups.md)會將這些資源打包，讓您可以一次授予多個團隊或金鑰。如需了解金鑰的存取權如何與其團隊的存取權結合，請參閱[存取繼承](./access_management/inheritance.md)，各資源的頁面則有 [LLM](./access_management/llm.md)、[MCP](./access_management/mcp.md) 與[代理程式](./access_management/agents.md)存取頁面。如需從您的身分提供者建立使用者與團隊，請參閱[布建使用者、團隊與金鑰](./identity_provisioning.md)。
 
 ## 常見租戶模式 {#common-tenancy-patterns}
 
-同樣的四個層級可以表達幾種實際場景。以下是階層如何對應到組織的示意，而非設定指南。
+以下說明這些身分如何對應到一家公司。這些只是示意，並非設定指南。
 
-### 企業部門 {#enterprise-departments}
+**部門。**為每個部門建立一個組織，組織內每個群組各建立一個團隊。組織的上限會限制部門的總支出，每個團隊的上限則限制該團隊。在開源版中，每個群組使用一個團隊，並接受沒有部門層級上限或 org 管理員的事實。
 
-大型企業會為每個部門提供自己的租戶。使用組織時，Engineering、Marketing 與 Sales 會是彼此獨立的組織，每個組織底下有數個團隊（Backend、Frontend、ML 等），並在部門總上限之下管理自己的預算。於開源版中，相同的隔離是僅以團隊來表達（例如 Engineering Backend 團隊、Marketing Content 團隊等），以較扁平的結構取代部門層級的彙總。不論哪種方式，每個群組都擁有自己的預算，部門或團隊主管擔任管理員，而財務部門則保有跨部門的成本可視性。
+**環境。**將正式環境、預備環境與開發環境放在不同的團隊。每個團隊都有自己的模型、上限與速率限制，因此開發流量無法花用正式環境的預算。正式環境工作負載使用服務帳戶執行，開發人員則使用成員金鑰。
 
-### 環境隔離 {#environment-separation}
-
-單一公司會將 Production、Staging 與 Development 分成不同團隊，以免實驗性工作消耗或破壞正式環境。Production 與 staging 依賴具有嚴格速率限制與核准模型清單的服務帳戶金鑰，而 development 則使用限制較寬鬆、用於測試的使用者金鑰。由於每個環境都是自己的預算與模型邊界，development 流量絕不可能耗盡 production 預算。
-
-## 相關文件 {#related-documentation}
-
-- [使用者管理階層](./user_management_heirarchy.md) - 使用者、團隊、組織與預算的視覺總覽
-- [存取控制（RBAC）](./access_control.md) - 角色、權限與組織導入
-- [服務帳戶](./service_accounts.md) - 虛擬金鑰類型與共用正式環境金鑰
-- [團隊預算](./team_budgets.md) - 階層中的預算
-- [成本追蹤](./cost_tracking.md) - 支出歸屬與報表
-- [內部使用者自助服務](./self_serve.md) - 使用者如何自行導入並管理自己的金鑰
-- [記錄](./logging.md) - 使用租戶上下文監控支出與使用量
-- [Admin UI](./ui.md) - 用於管理租戶的視覺化儀表板
+**額度層級。**如需為不同群組的人提供不同的每月額度，請為每個層級建立一個團隊，並設定每個團隊的 `team_member_budget`。如[分層 SSO 預算](./identity_provisioning.md#tiered-sso-budgets)所示，請從您的身分提供者將人員對應到某個層級。

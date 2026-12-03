@@ -21,9 +21,17 @@ import Image from '@theme/IdealImage';
 | 中的 `service_account_id` metadata | 未設定 | 一旦設定即不可變更 |
 | `team_member_key_duration` | 繼承 | 不繼承 |
 
+:::info 服務帳戶無法擔任管理員角色
+
+服務帳戶金鑰沒有所屬使用者，因此其 `user_id` 一律為 `null`。LiteLLM 會從擁有金鑰的使用者取得金鑰的 proxy 角色，因此這把金鑰永遠不會以 proxy 管理員的身分執行。在其所屬團隊內，它以 `user` 團隊角色執行。在團隊的[成員權限](./access_control.md#team-member-permissions)允許的情況下，它可以在該團隊內建立或更新金鑰，而且永遠不會以團隊管理員的身分執行。
+
+若要進行管理員自動化，請建立專用的內部使用者：為全 proxy 的變更授予 `proxy_admin` 角色，為唯讀工作授予 `proxy_admin_viewer`，為單一團隊的變更授予團隊 `admin` 角色，再產生一把由該使用者擁有的金鑰。刪除使用者也會一併刪除其金鑰，因此請讓此帳戶與任何個人帳戶分開。請參閱[服務帳戶](./multi_tenant_architecture.md#service-accounts)，了解此身分與其他身分的比較方式。
+
+:::
+
 ## 預算與限制 {#budgets--limits}
 
-服務帳戶金鑰使用團隊的限制，也可以有自己的限制。請參閱[身分與預算](./identities_and_budgets.md)，了解這些上限如何組合，以及服務帳戶金鑰為何不會繼承 proxy 管理員角色。
+服務帳戶金鑰使用團隊的限制，也可以有自己的限制。請參閱[預算優先順序](./access_management/inheritance.md#budgets)，了解這些上限如何組合。
 
 - 在金鑰上設定 `max_budget`、`tpm_limit` 或 `rpm_limit`，以新增金鑰專屬限制。
 - `team_member_key_duration`（一項控制團隊成員金鑰有效期長度的企業功能）不適用於服務帳戶金鑰。

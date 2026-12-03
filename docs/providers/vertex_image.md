@@ -1,19 +1,16 @@
 ---
 title: "透過 LiteLLM 使用 Vertex AI 圖片生成"
 sidebar_label: "Vertex AI Image Generation"
-description: "透過 LiteLLM 從 Python SDK 或 AI 閘道，在 Gemini Enterprise Agent Platform（原 Vertex AI）上使用 Gemini 圖片模型與 Imagen 生成圖片。"
+description: "透過 LiteLLM 從 Python SDK 或 AI 閘道，在 Gemini Enterprise Agent Platform（原 Vertex AI）上使用 Gemini 圖片模型生成圖片。"
 ---
 
 # Vertex AI 圖片生成 {#vertex-ai-image-generation}
 
-Vertex AI 支援兩種類型的圖片生成：
-
-1. **Gemini 圖片生成模型**（Nano Banana）- 使用 `generateContent` API 進行對話式圖片生成
-2. **Imagen 模型** - 使用 `predict` API 進行傳統圖片生成
+Vertex AI 透過 Gemini 圖片生成模型（Nano Banana），使用 `generateContent` API 生成圖片。Imagen 模型已於 2026 年 6 月 30 日從 Vertex AI 退役，因此 LiteLLM 不再透過該途徑支援它們。
 
 | 屬性 | 詳細資訊 |
 |----------|---------|
-| 說明 | Vertex AI 圖片生成同時支援 Gemini 圖片生成模型 |
+| 說明 | Vertex AI 圖片生成支援 Gemini 圖片生成模型 |
 | LiteLLM 上的提供者路由 | `vertex_ai/` |
 | 提供者文件 | [Google Cloud Vertex AI Image Generation ↗](https://cloud.google.com/vertex-ai/docs/generative-ai/image/generate-images) |
 | Gemini Image Generation 文件 | [Gemini Image Generation ↗](https://ai.google.dev/gemini-api/docs/image-generation) |
@@ -65,7 +62,7 @@ print(response.data[0].b64_json)
 
 ### Google 搜尋 Grounding {#google-search-grounding}
 
-Gemini 圖片模型（例如 `gemini-3.1-flash-image-preview`、`gemini-3-pro-image-preview`）支援在 `/v1/images/generations` 上使用 Google 搜尋。LiteLLM 會將 `web_search_options` 或 OpenAI 風格的 `web_search` 工具對應到 Gemini 的 `googleSearch` 工具，並套用到底層的 `generateContent` 請求。
+Gemini 圖片模型（例如 `gemini-3.1-flash-image-preview`、`gemini-3-pro-image-preview`）支援在 `/v1/images/generations` 上使用 Google 搜尋。LiteLLM 會將 `web_search_options` 或 OpenAI 風格的 `web_search` 工具對應到 Gemini `googleSearch` 工具，並套用到底層的 `generateContent` 請求。
 
 ```python showLineNumbers title="Image generation with Google Search"
 import litellm
@@ -108,7 +105,7 @@ curl -X POST 'http://localhost:4000/v1/images/generations' \
 
 ### 傳遞 imageConfig（Gemini 模型） {#passing-imageconfig-gemini-models}
 
-Gemini 圖片生成模型支援完整的 [`ImageConfig`](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) 物件。請將其作為任何 `imageConfig` 請求上的 `/v1/images/generations` 傳入，LiteLLM 會將所有欄位原封不動轉送至 `generationConfig.imageConfig`。
+Gemini 圖片生成模型支援完整的 [`ImageConfig`](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) 物件。只要將其作為 `imageConfig` 在任何 `/v1/images/generations` 請求中傳入，LiteLLM 就會將所有欄位直接傳遞至 `generationConfig.imageConfig`。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
@@ -169,25 +166,7 @@ response = await litellm.aimage_generation(
 )
 ```
 
-扁平參數（`aspect_ratio`、`image_size`、`aspectRatio`、`imageSize`）在兩者同時存在時，會覆蓋 `imageConfig` 內的相同鍵值。
-
-### Imagen 模型 {#imagen-models}
-
-```python showLineNumbers title="Imagen Image Generation"
-import litellm
-
-# Generate a single image
-response = await litellm.aimage_generation(
-    prompt="An olympic size swimming pool with crystal clear water and modern architecture",
-    model="vertex_ai/imagen-4.0-generate-001",
-    vertex_ai_project="your-project-id",
-    vertex_ai_location="us-central1",
-    n=1,
-    size="1024x1024",
-)
-
-print(response.data[0].b64_json)  # Imagen also returns base64 images
-```
+扁平參數（`aspect_ratio`、`image_size`、`aspectRatio`、`imageSize`）在兩者同時存在時，會覆蓋 `imageConfig` 中的相同鍵值。
 
 ### LiteLLM Proxy {#litellm-proxy}
 
@@ -195,11 +174,11 @@ print(response.data[0].b64_json)  # Imagen also returns base64 images
 
 ```yaml showLineNumbers title="Vertex AI Image Generation Configuration"
 model_list:
-  - model_name: vertex-imagen
+  - model_name: vertex-gemini-image
     litellm_params:
-      model: vertex_ai/imagen-4.0-generate-001
+      model: vertex_ai/gemini-3.1-flash-image
       vertex_ai_project: "your-project-id"
-      vertex_ai_location: "us-central1"
+      vertex_ai_location: "global"
       vertex_ai_credentials: "path/to/service-account.json"  # Optional if using environment auth
 ```
 
@@ -224,11 +203,11 @@ client = OpenAI(
 
 # Generate image
 response = client.images.generate(
-    model="vertex-imagen",
+    model="vertex-gemini-image",
     prompt="An olympic size swimming pool with crystal clear water and modern architecture",
 )
 
-print(response.data[0].url)
+print(response.data[0].b64_json)
 ```
 
 ## 支援的模型 {#supported-models}
@@ -240,12 +219,6 @@ print(response.data[0].url)
 - `vertex_ai/gemini-3-pro-image-preview` - 進階模型，具備 4K 輸出、Google 搜尋 grounding 與思考模式
 - `vertex_ai/gemini-2.0-flash-preview-image` - 預覽模型
 - `vertex_ai/gemini-2.5-flash-image-preview` - 預覽模型
-
-### Imagen 模型 {#imagen-models-1}
-
-- `vertex_ai/imagegeneration@006` - 傳統 Imagen 模型
-- `vertex_ai/imagen-4.0-generate-001` - 最新 Imagen 模型
-- `vertex_ai/imagen-3.0-generate-001` - Imagen 3.0 模型
 
 :::tip
 

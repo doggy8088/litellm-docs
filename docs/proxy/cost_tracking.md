@@ -42,9 +42,9 @@ model_list:
 
 ### 跨路由共用一個預算 {#share-one-budget-across-routes}
 
-使用一個虛擬金鑰，或指派給同一個團隊的金鑰，並設定該實體整體的 `max_budget` 與 `budget_duration`。例如，`max_budget: 100` 搭配 `budget_duration: "30d"`，會將該實體跨模型的支出彙整為每 30 天 $100 的預算。請參閱[金鑰預算](./users.md#add-budgets-to-keys)與[團隊預算](./team_budgets.md)。
+使用一個虛擬金鑰，或指派給同一個團隊的金鑰，並設定該實體整體的 `max_budget` 與 `budget_duration`。例如，`max_budget: 100` 搭配 `budget_duration: "30d"`，會將該實體跨模型的支出彙整為每 30 天 $100 的預算。請參閱[金鑰預算](./key_budgets.md#add-budgets-to-keys)與[團隊預算](./team_budgets.md)。
 
-若需要各模型分開的預算，請使用 `model_max_budget`。項目使用公開模型群組名稱與[每模型預算結構描述](./users.md#genericbudgetinfo)。這不會建立一個橫跨所有備援路由的單一預算：准入檢查的是請求的模型，而呼叫後的記帳使用的是路由群組，或團隊部署的公開名稱。`original_model_group` 是報告用中繼資料，不是共用預算鍵。請參閱[備援預算範圍與並行限制](./reliability.md#enforce-budget-on-fallbacks)，並在依賴強制執行前，先在接近預算時測試直接請求與備援請求。
+若需要各模型分開的預算，請使用 `model_max_budget`。項目使用公開模型群組名稱與[每模型預算結構描述](./per_model_budgets.md#genericbudgetinfo)。這不會建立一個橫跨所有備援路由的單一預算：准入檢查的是請求的模型，而呼叫後的記帳使用的是路由群組，或團隊部署的公開名稱。`original_model_group` 是報告用中繼資料，不是共用預算鍵。請參閱[備援預算範圍與並行限制](./reliability.md#enforce-budget-on-fallbacks)，並在依賴強制執行前，先在接近預算時測試直接請求與備援請求。
 
 ## 如何使用 LiteLLM 追蹤支出 {#how-to-track-spend-with-litellm}
 

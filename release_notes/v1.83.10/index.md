@@ -57,7 +57,7 @@ pip install litellm==1.83.10
 - **Claude Opus 4.7 首日支援** — Opus 4.7 於 [Anthropic](../../docs/providers/anthropic)、[Bedrock](../../docs/providers/bedrock)、[Vertex AI](../../docs/providers/vertex)、[Azure AI](../../docs/providers/azure_ai) 與 [Perplexity](../../docs/providers/perplexity) 均可使用，並支援 reasoning、vision、prompt caching、computer use 與 1M token context。
 - **`litellm.compress()`** — [基於 BM25 且搭配檢索工具的 prompt 壓縮](../../docs/completion/prompt_compression)，可在長 context 進入模型前將其裁切。
 - **多閾值預算警示** — [虛擬 key 可在多個可設定的支出閾值觸發警示](../../docs/proxy/alerting)（例如 50% / 80% / 95%），而不是只有單一 soft-budget 層級。
-- **並行預算視窗** — [key 與 team 可同時執行多個預算期間（每日 + 每月）](../../docs/proxy/users)，每個期間都有自己的重設節奏。
+- **並行預算視窗** — [key 與 team 可同時執行多個預算期間（每日 + 每月）](../../docs/proxy/budgets)，每個期間都有自己的重設節奏。
 - **每個 Team 的 Guardrail 退出選項** — [team 可在 team 設定中選擇退出特定全域 guardrail](../../docs/proxy/guardrails/quick_start)，無須變更設定檔。
 - **PromptGuard Guardrail 整合** — [用於 prompt-injection 偵測的一等級 pre/post-call guardrail](../../docs/proxy/guardrails/promptguard)。
 - **uv 套件封裝遷移** — [以 uv 取代 Poetry，涵蓋套件封裝、CI 與 Docker](../../docs/extras/code_quality)，以加快且可重現的建置。

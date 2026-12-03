@@ -63,4 +63,4 @@ import TabItem from '@theme/TabItem';
 
 自 v1.103.0 起，YAML 設定優先於資料庫值。UI 無法變更那些設定。模型遵循不同的規則。閘道會提供來自 UI 或 API 的模型，與 YAML 模型一同提供。受影響的區段、重新整理行為與較早版本，請參閱 [YAML 與資料庫設定](../configs.md#configyaml-vs-database-settings)。
 
-權限請參閱 [存取管理](../access_management/overview.md)。憑證與網路控制請參閱 [安全性](../security/overview.md)。
+權限請參閱 [存取管理](../access_management/inheritance.md)。憑證與網路控制請參閱 [安全性](../security/overview.md)。

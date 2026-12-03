@@ -1,6 +1,6 @@
 ---
 title: 任務設定檔
-description: 查看代理程式處理的任務、比較其用量與花費，並從已記錄的執行中發現分類。
+description: 查看代理程式處理的任務、比較其用量與花費，依工作類型、模型與結果追蹤權杖，並從已記錄的執行中發現分類。
 slug: /proxy/lens/profiles
 ---
 
@@ -22,6 +22,16 @@ slug: /proxy/lens/profiles
 
 成本需要相符的閘道計費記錄。缺少的成本會顯示為無法取得或部分資料，而非零
 
+## 查看權杖流向 {#see-where-tokens-go}
+
+**Token flow** 以由左至右的圖表呈現代理程式的用量：總量、每筆請求所屬的工作類型、提供服務的模型部署，以及請求是完成還是發生錯誤。若代理程式尚無分類，該分頁會提供 **Enable with defaults**，可建立八種工作類型，並以您閘道上的一部聊天模型開始分類新的執行
+
+![支援代理程式的 Token flow，總量流入八種工作類型，再流入三個模型，最後是完成或發生錯誤的結果](/img/lens/token-flow-demo.png)
+
+*Lens UI 預覽中的示範資料*
+
+請依循[Token flow 逐步指南](./token-flow.md)開啟此功能、自訂工作類型、在權杖與成本之間切換、依 harness 篩選、開啟某個工作類型背後的執行，並預覽匯出
+
 ## 從追蹤中發現分類 {#discover-categories-from-traces}
 
 任務探索為選填。proxy 管理員需要一個已連接的 LiteLLM 閘道，並具備三個可用模型：用於探索的聊天模型、嵌入模型，以及用於分類的 Decisions 模型。伺服器連線需求請參閱[設定檔模型設定](https://github.com/BerriAI/lens/blob/main/docs/task-profiles.md#enhanced-discovery)
@@ -32,7 +42,7 @@ slug: /proxy/lens/profiles
 
 ## 了解檢視方式 {#understand-the-views}
 
-**Breakdown** 包含每一次計入的執行。**Similarity map** 只會繪製具有已儲存嵌入位置的探索樣本。已記錄的分類與後續分類可能包含沒有地圖位置的執行
+**Breakdown** 包含每一次計入的執行。**Token flow** 涵蓋相同的執行，以權杖計量。**Similarity map** 只會繪製具有已儲存嵌入位置的探索樣本。已記錄的分類與後續分類可能包含沒有地圖位置的執行
 
 部署熱圖會比較請求、平均成本與 p95 延遲。它不會評判答案品質。該比較請使用[模型最佳化](./model-optimizations.md)
 

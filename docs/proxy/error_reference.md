@@ -238,7 +238,7 @@ LiteLLM's normalized class              the provider that actually failed
 | `key_vector_store_access_denied`, `team_vector_store_access_denied`, `user_vector_store_access_denied`, `org_vector_store_access_denied` | 401 | 呼叫者不得使用所請求的 vector store | 將該 store 加入該類型所命名物件上的 `object_permission.vector_stores` |
 | `team_member_permission_error` | 401 | 呼叫者缺少執行此管理動作所需的 team-member 權限 | 請 team admin 執行，或授與該權限 |
 | `key_search_tool_access_denied`, `team_search_tool_access_denied`, `user_search_tool_access_denied` | 403 | `search_tool_deny_by_default` 已啟用，且該類型所命名的金鑰、團隊或使用者未授與所請求的 search tool | 將工具加入該類型所命名物件上的 `object_permission.search_tools` |
-| `budget_exceeded` | 422 | 已達到金鑰、團隊、使用者或每工作階段的支出上限。訊息會回報目前花費與最高預算。設定 `litellm_settings.budget_exceeded_status_code: 429` 可改為回傳 429 | 提高預算，或等待預算視窗重設 |
+| `budget_exceeded` | 422 | 已達到代理、組織、團隊、團隊成員、專案、金鑰、使用者、客戶、標籤、模型存取群組或 AI 工具的支出上限。訊息會回報目前花費與最高預算。設定 `litellm_settings.budget_exceeded_status_code: 429` 可改為回傳 429。代理程式工作階段上限改為回傳 `throttling_error`；請參閱[超出預算錯誤](./budget_exceeded_errors.md) | 提高預算，或等待預算視窗重設 |
 | `throttling_error` | 429 | 已超出 RPM、TPM 或最大平行請求上限。也用於提供者 429，因此請檢查標頭以區分 | 使用 `retry-after` 進行 back off |
 | `invalid_request_error` | 400 | 必要參數遺失或格式錯誤。`error.param` 會指出其名稱 | 修正請求主體 |
 | `bad_request_error` | 400 | 一般性的閘道端請求拒絕 | 閱讀訊息 |

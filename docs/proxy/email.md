@@ -343,8 +343,25 @@ LiteLLM 可讓您自訂電子郵件通知的各個面向。以下是所有可自
 | 邀請主旨 | `EMAIL_SUBJECT_INVITATION` | string | "LiteLLM: 新使用者邀請" | `"Welcome to Your Company!"` | 邀請電子郵件的主旨行 |
 | 金鑰建立主旨 | `EMAIL_SUBJECT_KEY_CREATED` | string | "LiteLLM: API 金鑰已建立" | `"Your New API Key is Ready"` | 金鑰建立電子郵件的主旨行 |
 | 金鑰輪換主旨 | `EMAIL_SUBJECT_KEY_ROTATED` | string | "LiteLLM: API 金鑰已輪換" | `"Your API Key Has Been Rotated"` | 金鑰輪換電子郵件的主旨行 |
+| 邀請訊息 | `EMAIL_MESSAGE_INVITATION` | plain text | 內建訊息 | | 開頭段落 |
+| 邀請說明 | `EMAIL_INSTRUCTIONS_INVITATION` | plain text | 內建說明 | | 收件者操作步驟 |
+| 金鑰建立訊息 | `EMAIL_MESSAGE_KEY_CREATED` | plain text | 內建訊息 | | 開頭段落 |
+| 金鑰建立說明 | `EMAIL_INSTRUCTIONS_KEY_CREATED` | plain text | 內建說明 | | 收件者操作步驟 |
+| 金鑰輪換訊息 | `EMAIL_MESSAGE_KEY_ROTATED` | plain text | 內建訊息 | | 開頭段落 |
+| 金鑰輪換說明 | `EMAIL_INSTRUCTIONS_KEY_ROTATED` | plain text | 內建說明 | | 收件者操作步驟 |
 | 包含 API 金鑰 | `EMAIL_INCLUDE_API_KEY` | boolean | true | `"false"` | 是否在電子郵件中包含實際的 API 金鑰（設為 false 可提升安全性） |
 | Proxy 基礎 URL | `PROXY_BASE_URL` | string | http://0.0.0.0:4000 | `"https://proxy.your-company.com"` | LiteLLM Proxy 的基礎 URL（用於電子郵件連結） |
+
+請針對每項事件分別設定訊息與說明。未設定、空白或僅含空白字元的值會使用內建文案。自訂說明會取代既有的指南與文件連結。邀請按鈕、金鑰可見性設定與輪換警告仍會套用。
+
+舉例來說，proxy 管理員可以這樣設定金鑰建立電子郵件：
+
+```dotenv
+EMAIL_MESSAGE_KEY_CREATED="Your internal platform key is ready."
+EMAIL_INSTRUCTIONS_KEY_CREATED="Follow the setup steps at https://docs.example.com/platform/keys"
+```
+
+這些 Enterprise 設定接受字面文字，包括換行與 URL。HTML 與大括號會以文字形式顯示。純文字 URL 是否可點選，取決於電子郵件用戶端。
 
 ## 電子郵件簽名中的 HTML 支援 {#html-support-in-email-signature}
 
