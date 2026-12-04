@@ -873,7 +873,6 @@ curl http://localhost:4000/team/new \
 資料儲存 spans 也會自行設定 `litellm.metadata.table_name` 與 `litellm.metadata.db_operation`。這兩者來自 span mapper，而不是 `baggage_metadata_keys`，因此無論允許清單內容為何都會出現。
 
 ## 指標 {#metrics}
-## 指標 {#metrics-1}
 
 除了 traces 之外，OTel v2 還可以發出 GenAI **client metrics**：用於呼叫延遲、token 使用量與成本的直方圖，由您的後端在多個請求之間彙總。和 OTel v2 的其他功能一樣，它們在您啟用之前都會保持關閉。
 
@@ -885,6 +884,18 @@ LITELLM_OTEL_INTEGRATION_ENABLE_METRICS=true
 ```
 
 指標會透過您已為 traces 設定的 exporter 傳送。`OTEL_EXPORTER`（`console`、`otlp_http`、`otlp_grpc`）、`OTEL_ENDPOINT` 和 `OTEL_HEADERS` 會像處理 spans 一樣決定 metric 串流的去向，因此接收您 traces 的 collector 也會接收這些 metrics。`callback_settings.otel.exporters` 清單不會改變這一點：它只負責路由 traces，metrics 仍會遵循 `OTEL_*` 變數。
+
+### 指標匯出的頻率 {#how-often-metrics-are-exported}
+
+<SinceVersion v="1.114.0" /> LiteLLM 預設每 5 秒匯出一次指標。在預設的累積 temporality 下，每個 proxy worker 每次匯出都會重新傳送該 worker 目前為止記錄的每個系列，因此在依資料點計費的後端上，成本會隨著匯出頻率、系列數量與 worker 數量增加。設定標準的 `OTEL_METRIC_EXPORT_INTERVAL` 變數（單位為毫秒）可降低匯出頻率，並參閱 [控制 metric 屬性基數](#control-metric-attribute-cardinality) 以減少系列數量：
+
+```shell
+OTEL_METRIC_EXPORT_INTERVAL=60000
+```
+
+未設定或為空值時，會維持 5 秒的預設值。其他任何不是大於等於 `1000` 的有限數值的值也會維持預設值，並記錄一則警告。因此 `OTEL_METRIC_EXPORT_INTERVAL=60`（原本想設為一分鐘）仍會每 5 秒匯出一次，並警告該值單位為毫秒。`1000` 以上的值一律視為毫秒，因此 `3600`（原本想設為一小時）會每 3.6 秒匯出一次。同一個變數也會設定 [v1 OpenTelemetry 整合](./opentelemetry_integration) 的間隔，而已為其他服務設定的值同樣會套用於 LiteLLM。
+
+當應用程式已自行設定 OpenTelemetry `MeterProvider`（例如在 `opentelemetry-instrument` 之下），LiteLLM 會重複使用它。此時由該 provider 自己的 reader 決定間隔，因此上述 5 秒預設值與備援規則都不適用。`opentelemetry-instrument` 設定的 reader 會自行讀取 `OTEL_METRIC_EXPORT_INTERVAL`，採用 OpenTelemetry SDK 的 60 秒預設值，且沒有 1 秒的下限。
 
 ### 記錄了什麼 {#whats-recorded}
 
@@ -1233,6 +1244,7 @@ proxy 會針對每組不同的憑證快取一個 tracer provider，最多同時 
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | 提示詞/回應擷取：`no_content`、`span_only`、`event_only`、`span_and_event`。 |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | 要從追蹤中排除的以逗號分隔路徑（子字串比對）。設為 `""` 可追蹤所有內容。 |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | 也發出 GenAI client 指標（持續時間、token 用量、成本、串流計時）。請參閱[指標](#metrics)。 |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | 指標匯出的頻率，單位為毫秒。請參閱 [指標匯出的頻率](#how-often-metrics-are-exported)。 |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | 也發出舊版 Traceloop 金鑰名稱下的屬性。請參閱[屬性慣例](#attribute-conventions)。 |
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | 請參閱[設定](#settings) | 蓋在每個 span 上的身分屬性，以逗號分隔。也可使用 `callback_settings.otel.baggage_promoted_keys`。 |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | 請參閱[設定](#settings) | 以 `litellm.metadata.<key>` 形式蓋上的請求 metadata 鍵，以逗號分隔。也可使用 `callback_settings.otel.baggage_metadata_keys`。 |

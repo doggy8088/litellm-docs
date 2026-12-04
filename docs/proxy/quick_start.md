@@ -1,11 +1,21 @@
+---
+keywords: [命令列, litellm 指令, 啟動 proxy, pip, uv, 不使用 Docker, litellm proxy]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import NavigationCards from '@site/src/components/NavigationCards';
 
-# CLI - 快速開始 {#cli---quick-start}
+# 使用 litellm CLI 執行 proxy {#run-the-proxy-with-litellm-cli}
 
-透過 CLI 快速設定 LiteLLM Proxy。
+將 LiteLLM 安裝為 Python 套件，並使用 `litellm` 指令啟動 proxy。若要改用容器執行，請參閱 [快速開始（Docker）](./docker_quick_start)。
+
+:::tip[正在找 `lite` 指令嗎？]
+
+`lite` 會連線到已在執行的閘道。您可以用它管理模型與金鑰，或透過閘道執行 Claude Code、Codex 與 OpenCode。請參閱 [lite CLI](./management_cli)。
+
+:::
 
 LiteLLM Server（LLM 閘道）管理：
 
@@ -21,7 +31,7 @@ $ uv tool install 'litellm[proxy]'
 LiteLLM 1.84.0 及更新版本需要 Python {{python_min_version}} 或更高版本（`requires-python >={{python_min_version}}`）。`uv tool install` 會透過自動佈建相容的 Python 為您處理這件事。單純的 `pip install 'litellm[proxy]'` 不會；在較舊的解譯器上，pip 會默默解析到最後一個其 `requires-python` 仍允許它的版本（先前下限為 1.83.9），且不會報錯。如果您意外鎖定到舊版本，請檢查 `python --version` 並升級到 {{python_min_version}}+（或使用 uv），然後重新安裝 {/* keep-version-note */}
 :::
 
-## 快速入門 - LiteLLM Proxy CLI {#quick-start---litellm-proxy-cli}
+## 啟動 proxy {#start-the-proxy}
 
 執行以下指令以啟動 litellm proxy
 ```shell

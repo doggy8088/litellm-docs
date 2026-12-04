@@ -8,7 +8,7 @@ import Image from '@theme/IdealImage';
 
 <SinceVersion v="1.72.3" />
 
-Proxy 會在啟動時重寫 UI 檔案以使用自訂路徑，因此 UI 目錄必須可寫。[非 root 映像](./docker_image_security) 會將 UI 複製到 `/var/lib/litellm/ui`，該位置由執行階段使用者擁有，因此預設即可正常運作。在唯讀的根檔案系統上，請將 `LITELLM_UI_PATH` 指向可寫入的磁碟區（例如 Kubernetes `emptyDir`），否則 proxy 會記錄 `Cannot apply server_root_path replacements`，且 UI 資產將無法在自訂路徑下載入
+Proxy 會在啟動時重寫 UI 檔案以使用自訂路徑，因此 UI 目錄必須可寫。在 v1.111.0 之前，`litellm-non_root` 映像預設使用 `/var/lib/litellm/ui`；標準映像則使用其打包的 UI 目錄。v1.111.0 的整合將可寫入 UI 的預設值移到了[標準映像](./docker_quick_start.md#non-root-docker-image)。在唯讀的根檔案系統上，請將 `LITELLM_UI_PATH` 指向可寫入的磁碟區（例如 Kubernetes `emptyDir`），否則 proxy 會記錄 `Cannot apply server_root_path replacements`，且 UI 資產將無法在自訂路徑下載入
 
 ## 使用方式 {#usage}
 

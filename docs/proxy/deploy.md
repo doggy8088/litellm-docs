@@ -11,6 +11,7 @@ description: Helm、Terraform、規模規劃、參考架構、生產就緒、升
 
 | 主題 | 頁面 |
 | --- | --- |
+| [Docker](./docker_quick_start.md) | [非 root 映像](./docker_quick_start.md#non-root-docker-image)：v1.111.0 之前在有提供時使用 `litellm-non_root`；自 v1.111.0 起使用標準 `litellm` |
 | [Helm](./deploy/helm.md) | 使用 `values.yaml` 在 Kubernetes 上部署 |
 | [Terraform](./deploy/terraform.md) | [AWS](./deploy/terraform.md#aws), [GCP](./deploy/terraform.md#gcp) |
 | [規模與擴展](./deploy/sizing.md) | [自動擴展](./deploy/autoscaling.md), [PostgreSQL](./db_sizing.md), [Redis](./redis_sizing.md), [伺服器調校](./server_tuning.md) |

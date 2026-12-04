@@ -75,6 +75,33 @@ title: "新增模型定價與上下文視窗"
 
 `above_272k` 鍵適用於 prompt 超過 272K token 的批次列，也就是 OpenAI 計價所採用的長上下文閾值。項目未填寫的任何層級鍵，皆回退為該項目對相同 token 的固定 `*_batches` 費率
 
+### 排程定價 {#scheduled-pricing}
+
+當提供者提前宣布價格變動，例如在特定日期結束的促銷，請以 `scheduled_pricing` 將它加入條目。最上層的價格仍維持今天生效的價格，每個排程條目只寫明生效時刻，以及屆時會變動的價格鍵。
+
+```json
+{
+    "sample_spec": {
+        "input_cost_per_token": 1e-06,
+        "output_cost_per_token": 5e-06,
+        "scheduled_pricing": [
+            {
+                "effective_at": "2026-12-01",
+                "source": "https://example.com/pricing",
+                "input_cost_per_token": 2e-06,
+                "output_cost_per_token": 1e-05
+            }
+        ]
+    }
+}
+```
+
+`effective_at` 可以是日曆日期（`YYYY-MM-DD`），解讀為該日 UTC 00:00；也可以是精確到秒、帶 `Z` 或 UTC 偏移量的時間戳記，例如 `2026-12-01T00:00:00-08:00`。只要提供者有說明小時，就使用時間戳記。`source` 是選用的公告連結。
+
+LiteLLM 每個 UTC 小時檢查一次排程，在該小時第一次查詢價格或模型資訊時進行。接著，`effective_at` 已過的每個條目會依先後順序寫入記憶體中的條目，較晚的條目會在兩個條目都變更的鍵上勝出。設為 `null` 的價格鍵會被移除。日期或整點時刻會準時切換，其他時刻則在下一個 UTC 小時開始時切換。此後請求按新價格計費，`get_model_info`、`/model/info` 與 Admin UI 也會顯示新價格。計費時使用的價格，是計算成本當下成本對照表中的價格，因此在切換之後才完成的批次會按新價格計費。切換不需要重新載入成本對照表，因此使用內附成本對照表、且無對外網路存取的 proxy，只要執行含有該條目的版本，仍會切換。獨立的 Rust 閘道目前尚未讀取 `scheduled_pricing`。
+
+一檔促銷需要兩個條目，一個是開始時採用促銷價格，另一個是結束時恢復常規價格。透過 `register_model`、部署的 `model_info` 或每次請求自訂定價所設定的價格，仍優先於排程。
+
 ### 範例 {#examples}
 
 #### Anthropic Claude {#anthropic-claude}

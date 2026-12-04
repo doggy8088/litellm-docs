@@ -1,4 +1,12 @@
-# LiteLLM Proxy CLI {#litellm-proxy-cli}
+---
+keywords: [cli, lite, lite cli, litellm cli, 命令列, 終端機, lite claude, lite codex, lite opencode, lite login, 程式碼代理程式 CLI]
+description: 使用 lite CLI 管理 LiteLLM 閘道上的模型、金鑰、團隊、使用者與憑證，並透過它執行 Claude Code、Codex 或 OpenCode。
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# lite CLI {#lite-cli}
 
 `lite` CLI 是一個命令列工具，用於管理您的 LiteLLM proxy
 伺服器，並透過它執行程式碼代理程式。它可管理模型、憑證、
@@ -6,17 +14,20 @@ API 金鑰、團隊與使用者，執行對 proxy 的 chat 和 HTTP 請求，
 將靜態儲存的憑證加密進行遷移，並啟動程式碼代理程式（Claude Code、
 Codex、OpenCode），讓其 LLM 流量經由 proxy 路由。
 
-| 功能                   | 您可以做什麼                                          |
-|------------------------|-----------------------------------------------------------|
-| 程式碼代理程式         | 透過 proxy 執行 Claude Code、Codex 或 OpenCode        |
-| 模型管理               | 列出、新增、更新與刪除模型                              |
-| 憑證管理               | 管理提供者憑證                                          |
-| 金鑰管理               | 產生、列出、刪除與匯入 API 金鑰                           |
-| 團隊管理               | 列出團隊、列出可加入的團隊、將您的金鑰指派給團隊        |
-| 使用者管理             | 建立、列出與刪除使用者                                  |
-| 聊天補全       | 執行 chat completions                                   |
-| HTTP Requests          | 對 proxy 伺服器發出自訂 HTTP 請求                        |
-| Encryption Migration   | 將靜態儲存的憑證重新加密為 AES-256-GCM                  |
+| 功能 | 您可以做什麼 | 試試看 |
+|---|---|---|
+| [程式碼代理程式](#run-coding-agents-through-the-proxy) | 透過 proxy 執行 Claude Code、Codex 或 OpenCode | `lite claude` |
+| [登入](#authentication-using-cli) | 使用 SSO 登入，或使用虛擬金鑰 | `lite login` |
+| [模型管理](#models-management) | 列出、新增、更新與刪除模型 | `lite models list` |
+| [憑證管理](#credentials-management) | 管理提供者憑證 | `lite credentials list` |
+| [金鑰管理](#keys-management) | 產生、列出、刪除與匯入 API 金鑰 | `lite keys list` |
+| [團隊管理](#teams-management) | 列出團隊、列出可加入的團隊、將您的金鑰指派給團隊 | `lite teams available` |
+| [使用者管理](#user-management) | 建立、列出與刪除使用者 | `lite users list` |
+| [聊天補全](#chat-completions) | 執行聊天補全 | `lite chat <model>` |
+| [HTTP Requests](#general-http-requests) | 對 proxy 伺服器發出自訂 HTTP 請求 | `lite http request` |
+| [Encryption Migration](#encryption-migration) | 將靜態儲存的憑證重新加密為 AES-256-GCM | `lite encryption migrate --check` |
+
+`lite` 會連到已經在執行的閘道。它不會啟動閘道。若要啟動閘道，請參閱 [快速入門（Docker）](./docker_quick_start) 或 [快速入門（litellm CLI）](./quick_start)。
 
 ## 快速開始 {#quick-start}
 
@@ -40,14 +51,30 @@ Codex、OpenCode），讓其 LLM 流量經由 proxy 路由。
    lite
    ```
 
-2. **設定環境變數**
+2. **連到您的閘道**
 
-```bash
+   <Tabs>
+   <TabItem value="self" label="我自己執行閘道" default>
+
+   ```bash
    export LITELLM_PROXY_URL=http://localhost:4000
-   export LITELLM_PROXY_API_KEY=sk-your-key
+   export LITELLM_PROXY_API_KEY=sk-<your-litellm-api-key>   # your master key or a virtual key
    ```
 
-   *(請替換為您的實際 proxy URL 和 API 金鑰)*
+   還沒有閘道？請用 [Docker 快速入門](./docker_quick_start)啟動一個。
+
+   </TabItem>
+   <TabItem value="company" label="我的公司執行閘道">
+
+   ```bash
+   lite config set base_url https://litellm.example.com
+   lite login        # sign in with SSO
+   ```
+
+   沒有 SSO？請改用 `export LITELLM_PROXY_API_KEY=sk-your-key`，而不是 `lite login`。
+
+   </TabItem>
+   </Tabs>
 
 3. **發出第一個請求（列出模型）**
 
@@ -55,11 +82,13 @@ Codex、OpenCode），讓其 LLM 流量經由 proxy 路由。
    lite models list
    ```
 
-   如果 CLI 設定正確，您應該會看到可用模型清單或表格輸出。
+   您會看到您可以使用的模型。
 
 4. **疑難排解**
 
-- 如果看到錯誤，請檢查您的環境變數與 proxy 伺服器狀態。
+- **在 `localhost:4000` 上連線被拒：**您的本機閘道沒有執行，或您使用公司閘道但沒有儲存其 URL。
+- **錯誤的閘道回應了：**您 shell 中的 `LITELLM_PROXY_URL` 會覆寫已儲存的 URL。請取消設定它。
+- **SSO 登入失敗：**您的管理員需要開啟 CLI 登入。請參閱[使用 CLI 進行驗證](#authentication-using-cli)。
 
 ## 使用 CLI 進行驗證 {#authentication-using-cli}
 

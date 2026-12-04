@@ -190,7 +190,9 @@ LiteLLM 已改用 PEP 440 / semver 版本控制，因此穩定版現在會以一
 
 ### 執行階段使用者與 entrypoint {#runtime-user-and-entrypoint}
 
-[整合的原始碼映像](https://github.com/BerriAI/litellm/blob/f52f26d9c636038c6e3609cc7d17cf625d434c3e/Dockerfile#L212) 以 UID/GID `65532:65532` 執行。它的 entrypoint 接受 `proxy`、`gateway`、`backend`、`ui`、`migrations`、`metrics` 或 `collector` 作為第一個引數。沒有引數，或使用 `--config` 等 CLI 旗標時，會啟動完整的 proxy。請保留此 entrypoint。在 Kubernetes 中透過 `args` 選擇元件。
+[LiteLLM v1.111.0](/release_notes/v1.111.0/v1-111-0) 整合了 Docker 映像。自該版本起，標準 `litellm` 映像預設以 UID/GID `65532:65532` 執行。在 v1.111.0 之前，若要取得非 root 預設值，請在有提供時使用獨立的 `litellm-non_root` 映像。標籤與升級指引請參閱 [Docker 快速開始](./docker_quick_start.md#non-root-docker-image)。
+
+整合後映像的 entrypoint 接受 `proxy`、`gateway`、`backend`、`ui`、`migrations`、`metrics` 或 `collector` 作為第一個引數。沒有引數，或使用 `--config` 等 CLI 旗標時，會啟動完整的 proxy。請保留此 entrypoint。在 Kubernetes 中透過 `args` 選擇元件。
 
 在依賴該非 root 預設值之前，請檢查您實際使用的映像。較舊的已發佈映像使用不同的 entrypoint，且可能以 root 身分執行：
 

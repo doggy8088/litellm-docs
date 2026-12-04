@@ -142,7 +142,7 @@ export PRISMA_QUERY_ENGINE_BINARY=/opt/prisma/binaries/prisma-query-engine-debia
 
 官方映像檔已透過在固定且所有人可讀的 `/opt/prisma` 中內建 Prisma CLI 與 engines 來避免這個情況，因此任何 uid 都能解析它們。`v1.95.0` 是第一個同時包含這項修正的穩定版，適用於兩種映像變體。標準映像自 `v1.94.0` 起就已有此修正，但整個 `1.94.x` 系列在 `litellm-non_root` 之前都沒有，因此在 `v1.94.1` 或更早版本上的非 root 部署仍需要上述兩個變數。自訂映像與純 `pip install` 部署都不在這兩種修正之內，因此一律需要它們。
 
-映像檔會發佈到 `ghcr.io/berriai`，並鏡像到 `docker.litellm.ai/berriai`；`ghcr.io/berriai/litellm-non_root:v1.95.0` 是非 root 變體。
+映像檔會發佈到 `ghcr.io/berriai`，並鏡像到 `docker.litellm.ai/berriai`。在 v1.111.0 之前，請在有提供時使用獨立的非 root 變體，例如 `ghcr.io/berriai/litellm-non_root:v1.95.0`。對於 v1.111.0 及更新版本，請使用[標準映像](../proxy/docker_quick_start.md#non-root-docker-image)，它預設以非 root 身分執行。
 
 ---
 

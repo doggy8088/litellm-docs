@@ -263,6 +263,20 @@ def custom_callback(kwargs, completion_response, start_time, end_time):
 - `cache_hit` - 回應是否已被快取
 - `litellm_params.metadata` - 您的自訂中繼資料
 
+### 讀取提供者回報的模型 {#read-the-model-reported-by-the-provider}
+
+在 Python SDK 聊天完成成功 hook 中，`response_obj.model` 與 `kwargs["standard_logging_object"]["response"]["model"]` 在串流呼叫時可能包含請求的模型，即使提供者回傳了不同的名稱。在非串流呼叫中，這些欄位可能包含提供者回傳的名稱。
+
+若要在 `log_success_event` 或 `async_log_success_event` 中讀取提供者的模型，請在兩種呼叫模式下使用相同的查找方式。當 LiteLLM 在回呼 metadata 中沒有提供者模型時，它會回傳 `None`。
+
+```python
+def provider_response_model(kwargs):
+    params = kwargs.get("litellm_params") or {}
+    metadata = params.get("metadata") or {}
+    hidden = metadata.get("hidden_params") or {}
+    return hidden.get("provider_response_model")
+```
+
 ## 實用範例 {#practical-examples}
 
 ### 追蹤 API 成本 {#track-api-costs}

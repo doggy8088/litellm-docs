@@ -238,7 +238,7 @@ ElevenLabs 會以 OpenAI 相容格式回傳轉錄回應：
 
 <SinceVersion v="1.113.0" />
 
-LiteLLM 透過代理與 OpenAI 相容的 `/v1/realtime` WebSocket 提供 `scribe_v2_realtime`。用戶端使用 OpenAI Realtime 轉錄協定；LiteLLM 會在用戶端第一次傳送 `session.update` 後，開啟 ElevenLabs 即時語音轉文字 socket、轉發音訊，並把 ElevenLabs 的轉錄結果對應回 OpenAI 事件。此模型僅供即時使用；檔案轉錄請在 `/audio/transcriptions` 上使用 `scribe_v2`。
+LiteLLM 會透過代理與 OpenAI 相容的 `/v1/realtime` WebSocket 路由 `scribe_v2_realtime` 與 `scribe_v3_live`。用戶端使用 OpenAI Realtime 轉錄協定，LiteLLM 會在用戶端第一次傳送 `session.update` 後開啟 ElevenLabs 即時語音轉文字 socket。音訊隨後會直接傳遞，ElevenLabs 的轉錄結果會對應回 OpenAI 事件。兩個模型都僅供即時使用，並使用相同的設定與事件，因此以下每個範例將 `elevenlabs/scribe_v2_realtime` 換成 `elevenlabs/scribe_v3_live` 後都適用。`scribe_v3_live` 需要 LiteLLM 版本的模型成本對應中包含它。檔案轉錄請在 `/audio/transcriptions` 上使用 `scribe_v2`。
 
 ### 1. 把模型加入設定 {#1-add-the-model-to-your-config}
 
@@ -307,7 +307,7 @@ ws://localhost:4000/v1/realtime?model=scribe-realtime
 | 欄位 | 規則 |
 | --- | --- |
 | `format` | `type` 必須是 `audio/pcm`，`channels` 必須是 `1`。`rate` 必須是 `8000`、`16000`、`22050`、`24000`、`44100` 或 `48000`；省略時代表 24 kHz。 |
-| `transcription.model` | 選用。只有 `scribe_v2_realtime` 或 `elevenlabs/scribe_v2_realtime` 會被接受。其他任何值（包括代理別名）都會被拒絕，或在設定 [`drop_params`](/docs/completion/drop_params) 時被忽略。 |
+| `transcription.model` | 選用。只有部署本身的模型會被接受（可加或不加 `elevenlabs/` 前綴），例如 `scribe_v2_realtime` 或 `elevenlabs/scribe_v2_realtime`。其他任何值（包括代理別名）都會被拒絕，或在設定 [`drop_params`](/docs/completion/drop_params) 時直接被忽略。 |
 | `transcription.language` | 選用的 ISO 639-1 或 ISO 639-3 代碼。區域後綴會被捨棄，因此 `en-US` 會變成 `en`。 |
 | `turn_detection` | 省略或 `{"type": "server_vad"}` 選用 ElevenLabs VAD 提交；`null` 選用手動提交。其他任何 `type` 都會被拒絕，或在設定 [`drop_params`](/docs/completion/drop_params) 時退回伺服器 VAD。 |
 | Beta layout | `input_audio_format: "pcm16"` 加上 `input_audio_transcription` 在 24 kHz 下會被接受。 |
@@ -339,11 +339,11 @@ ElevenLabs 會持續修正每份部分轉錄結果的最後一個詞，因此 de
 
 ### 健康檢查 {#health-checks}
 
-`scribe_v2_realtime` 的健康檢查會以部署的設定開啟 ElevenLabs 即時 socket 並等待 `session_started`，不傳送音訊，因此不產生費用。金鑰被拒絕或 socket 先行關閉時，會以 ElevenLabs 錯誤（例如 `ElevenLabs realtime transcription failed: auth_error`）把部署標示為不健康。
+`scribe_v2_realtime` 與 `scribe_v3_live` 的健康檢查會以部署的設定開啟 ElevenLabs 即時 socket，然後只等待 `session_started`，完全不傳送音訊，因此不產生費用。金鑰被拒絕或 socket 先行關閉時，會以 ElevenLabs 錯誤（例如 `ElevenLabs realtime transcription failed: auth_error`）把部署標示為不健康。
 
 ### 計價與用量 {#pricing-and-usage}
 
-Scribe v2 Realtime 按輸入音訊的秒數計費（模型成本對應中的 `input_cost_per_second`）。`usage.seconds` 是自上一個 `completed` 事件以來，LiteLLM 傳送給 ElevenLabs 的音訊（含靜音）。最後一個 `completed` 事件之後的音訊會在工作階段關閉時計費。部署設定 `keyterms` 時，每秒還會按 keyterm prompting 附加費率計費，即模型成本對應中的 `elevenlabs/scribe_v2_realtime/keyterms`。部署自訂定價只會取代基本費率，附加費率一律來自成本對應。
+Scribe v2 Realtime 與 Scribe v3 Live 按輸入音訊的秒數計費（模型成本對應中的 `input_cost_per_second`）。`usage.seconds` 是自上一個 `completed` 事件以來傳送給 ElevenLabs 的音訊（含靜音）。最後一個 `completed` 事件之後的音訊會在工作階段結束時計費。部署設定 `keyterms` 時，每秒還會按 keyterm prompting 附加費率計費（模型成本對應中的 `elevenlabs/scribe_v2_realtime/keyterms` 或 `elevenlabs/scribe_v3_live/keyterms`）。部署自訂定價只會取代基本費率，附加費率一律取自成本對應。
 
 ### Python 用戶端範例 {#example-python-client}
 

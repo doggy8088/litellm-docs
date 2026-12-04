@@ -58,14 +58,14 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 使用您組織的 SSO 登入 LiteLLM。推論使用閘道的提供者憑證，費用由您的組織承擔。不需要 Claude 訂閱。
 
-**先決條件：** [具有已儲存登入設定的 Lite CLI 版本](https://github.com/BerriAI/litellm/pull/47385)，以及已 [啟用 CLI SSO](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag) 的閘道。
+**先決條件：** [`lite` CLI](../proxy/management_cli.md)，以及已 [啟用 CLI SSO](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag) 的閘道。
 
 ### 設定一次 {#configure-once}
 
 將 base URL 換成您閘道的 URL。將 `claude_subscription` 設為 `false` 以選取由閘道付費的推論，即使您先前使用過訂閱模式也一樣。
 
 ```bash
-lite config set base_url https://dev.gateway.litellm-sandbox.ai
+lite config set base_url https://litellm.example.com
 lite config set pkce true
 lite config set claude_subscription false
 ```
@@ -83,14 +83,14 @@ lite claude
 
 使用您自己的 Claude 訂閱進行推論，同時透過 LiteLLM 路由請求。您的 claude.ai 登入會保持有效。
 
-**先決條件：** [具有已儲存登入設定的 Lite CLI 版本](https://github.com/BerriAI/litellm/pull/47385)，以及已設定 [CLI 登入](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag) 與 [Claude 訂閱路由](./claude_code_max_subscription.md#step-1-configure-litellm-proxy) 的閘道。
+**先決條件：** [`lite` CLI](../proxy/management_cli.md)，以及已設定 [CLI 登入](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag) 與 [Claude 訂閱路由](./claude_code_max_subscription.md#step-1-configure-litellm-proxy) 的閘道。
 
 ### 設定一次 {#configure-once-1}
 
 將 base URL 換成您閘道的 URL。
 
 ```bash
-lite config set base_url https://dev.gateway.litellm-sandbox.ai
+lite config set base_url https://litellm.example.com
 lite config set pkce true
 lite config set claude_subscription true
 ```

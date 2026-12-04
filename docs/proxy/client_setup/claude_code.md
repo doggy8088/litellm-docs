@@ -3,6 +3,8 @@ title: Claude Code (CLI)
 ---
 
 import Image from '@theme/IdealImage';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
 # 將 Claude Code 連接到 LiteLLM {#connect-claude-code-to-litellm}
 
@@ -22,6 +24,25 @@ import Image from '@theme/IdealImage';
 
 ### 1. 將 Claude Code 指向閘道 {#1-point-claude-code-at-the-gateway}
 
+<Tabs>
+<TabItem value="lite" label="lite CLI" default>
+
+安裝 [`lite` CLI](../management_cli.md)、儲存您的閘道 URL，再透過它啟動 Claude Code：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/litellm/scripts/install-cli.sh | sh
+lite config set base_url http://localhost:4000   # or your company's gateway URL
+export LITELLM_PROXY_API_KEY="sk-<your-virtual-key>"
+lite claude
+```
+
+`lite claude` 會為此工作階段設定閘道 URL 與您的金鑰，再啟動 Claude Code。如果您的閘道使用 SSO，請改為執行 `lite login`，而不要匯出金鑰。
+
+若要在每個終端機中都讓一般的 `claude` 保持連到閘道，請執行一次 `lite configure claude --api-key sk-<your-virtual-key> --model {{anthropic}}`。`lite unconfigure claude` 會還原您先前的設定。
+
+</TabItem>
+<TabItem value="env" label="環境變數">
+
 匯出 base URL、您的虛擬金鑰和模型，然後啟動 Claude Code：
 
 ```bash
@@ -34,6 +55,9 @@ claude
 ```
 
 Claude Code 會將每個請求送到 LiteLLM 的 `/v1/messages` 端點，並使用您的虛擬金鑰作為 bearer token。若要永久生效，請將這些 export 加入您的 shell 設定檔（`~/.zshrc`、`~/.bashrc`）或 Claude Code 的 `settings.json` 的 `env` 區塊中。如果您的 shell 也設定了 `ANTHROPIC_API_KEY`，請在此工作階段中將其取消設定，以免 Claude Code 傳送它而不是虛擬金鑰。
+
+</TabItem>
+</Tabs>
 
 ### 2. 選擇模型 {#2-pick-a-model}
 

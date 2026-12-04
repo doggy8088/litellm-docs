@@ -1436,7 +1436,7 @@ router_settings:
 | LITELLM_MAX_STREAMING_DURATION_SECONDS | 串流回應允許的最長持續時間（秒）。超過此持續時間的串流會以 Timeout 錯誤終止。預設為 None（無限制）
 | LITELLM_STORE_AUDIT_LOGS | 為每一次對金鑰、團隊與使用者等管理物件執行的建立、更新與刪除記錄稽核日誌項目的旗標。`litellm_settings.store_audit_logs` 的環境等效項；僅在設定檔未設定該項時讀取，而寫入這些項目需要企業授權。**在企業授權下預設為 True，否則為 False**
 | LITELLM_MODE | LiteLLM 的運作模式（例如 production、development）
-| LITELLM_NON_ROOT | 讓 LiteLLM 在非 root 模式下執行的旗標，以提升 Docker 容器中的安全性
+| LITELLM_NON_ROOT | 當設為 `true` 時，proxy 會預設使用 `/var/lib/litellm/ui` 與 `/var/lib/litellm/assets`，而不是打包的路徑。在 v1.111.0 之前，`litellm-non_root` 映像預設會設定它；標準映像則不會。v1.111.0 的整合將此預設值移到了[標準映像](./docker_quick_start.md#non-root-docker-image)。此變數不會改變容器的 UID。
 | LITELLM_OFFLINE_MODE | 設為 `true` 可停止 LiteLLM 自行發出的每個請求，例如擷取模型成本對照表、Anthropic beta 標頭、auto router 預設集、政策範本、部落格文章和最新版本、已外洩密碼檢查，以及 Hugging Face tokenizer 下載。改為使用隨附的副本。對提供者和您設定的其他目的地的請求不受影響。預設為 `false`。請參閱 [對外請求和離線模式](./outbound_requests)。
 | LITELLM_PREFIX_BLOCK_HASHES_SECRET | <SinceVersion v="1.111.0" /> 啟用 `prefix_block_hashes` 回呼時，專用於提示詞前綴區塊雜湊 ID 的 HMAC 密鑰；未設定時會跳過雜湊，且不會退回使用 salt 或 master key。請參閱 [前綴區塊雜湊 ID](./prefix_block_hashes.md)。 |
 | LITELLM_RATE_LIMIT_WINDOW_SIZE | LiteLLM 的速率限制視窗大小。預設為 60
@@ -1570,6 +1570,7 @@ router_settings:
 | OTEL_SERVICE_NAME | OpenTelemetry 的服務名稱識別碼
 | OTEL_TRACER_NAME | OpenTelemetry tracing 的 tracer 名稱
 | OTEL_LOGS_EXPORTER | OpenTelemetry logs 的 exporter 類型（例如 console）
+| OTEL_METRIC_EXPORT_INTERVAL | <SinceVersion v="1.114.0" /> OpenTelemetry 指標匯出的頻率，單位為毫秒。預設 `5000`。不是大於等於 `1000` 的有限數值會維持 `5000` 並記錄警告。請參閱 [OpenTelemetry v2](/docs/observability/opentelemetry_v2#how-often-metrics-are-exported)。
 | OTEL_IGNORE_CONTEXT_PROPAGATION | 當為 true 時，忽略父 span context propagation（傳入的 `traceparent` 標頭以及任何作用中的 span），使每個 LiteLLM trace 都成為自己的根。預設 `false`
 | OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT | 控制是否在 OpenTelemetry traces 中擷取 prompts 與 completions。可接受 `NO_CONTENT`（依規格預設）、`SPAN_ONLY`、`EVENT_ONLY`、`SPAN_AND_EVENT`，或布林形式（`true` 對應 `EVENT_ONLY`，`false` 對應 `NO_CONTENT`）
 | OTEL_SEMCONV_STABILITY_OPT_IN | 設為 `gen_ai_latest_experimental` 以發出遵循最新 [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) 的 spans。將 LLM 呼叫 span 重新命名為 `{operation} {model}`，抑制 `raw_gen_ai_request`，新增 `gen_ai.provider.name`，並整合事件。依 OTEL 規格可用逗號分隔

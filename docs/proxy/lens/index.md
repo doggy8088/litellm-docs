@@ -12,7 +12,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 LiteLLM Lens 會記錄您的代理程式對話、模型呼叫與工具呼叫。請產生報告，以[瞭解開發人員請求緩慢的原因](./reports.mdx#trace-a-slow-developer-request)，或尋找多次執行中的模式。
 
 :::info Beta
-Lens 目前為 [Beta](../../development_stages.md#beta)。[加入搶先體驗名單](https://forms.gle/3GC1Ner4vjthGWi18)。
+Lens 目前為 [Beta](../../development_stages.md#beta)。
 :::
 
 <LensScreenshot src="/img/lens/lens_hero_labeled.gif" alt="代理程式群從 LiteLLM 閘道流入每次執行的一筆追蹤，而 LiteLLM Lens 則將改進回饋回去。" maxWidth="min(90%, 720px)" />

@@ -1,3 +1,6 @@
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
 # 貢獻程式碼 {#contributing-code}
 
 ## 提交 PR 前的檢查清單 {#checklist-before-submitting-a-pr}
@@ -200,15 +203,33 @@ npm run build
 
 ```shell
 git clone https://github.com/BerriAI/litellm.git
+cd litellm
 ```
 
 步驟 2：建置 Docker image
 
-使用 `Dockerfile.non_root` 進行建置：
+請簽出您要建置的版本，再從 repository 根目錄執行該版本的命令。已發佈的映像請參閱[依版本的非 root 映像選擇](../proxy/docker_quick_start.md#non-root-docker-image)。
+
+<Tabs>
+<TabItem value="before-v1-111-0" label="v1.111.0 之前">
+
+請使用獨立的非 root Dockerfile（若有提供）。它以 `nobody`（UID／GID `65534:65534`）執行。
 
 ```shell
 docker build -f docker/Dockerfile.non_root -t litellm_test_image .
 ```
+
+</TabItem>
+<TabItem value="v1-111-0-and-later" label="v1.111.0 及之後" default>
+
+請使用標準 Dockerfile。它以 `nonroot`（UID／GID `65532:65532`）執行。
+
+```shell
+docker build -f litellm/deploy/docker/Dockerfile -t litellm_test_image .
+```
+
+</TabItem>
+</Tabs>
 
 步驟 3：執行 Docker image
 

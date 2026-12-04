@@ -32,6 +32,14 @@ docker compose -f docker-compose.quickstart.yml up -d
 
 若使用 Kubernetes，請參閱 [Helm 指南](./deploy/helm.md)。
 
+### `litellm-non_root` Docker 映像去哪了？ {#non-root-docker-image}
+
+**v1.111.0 之前：** 標準 `litellm` 映像預設以 root 身分執行。若要以非 root 身分執行，請使用 GitHub Container Registry（GHCR）的 `ghcr.io/berriai/litellm-non_root:<tag>`，或 LiteLLM 鏡像的 `docker.litellm.ai/berriai/litellm-non_root:<tag>`，其中該變體適用於您的版本（例如 `v1.94.0` 或 `v1.110.1`）。它會以 `nobody`（UID/GID `65534:65534`）身分執行。
+
+**v1.111.0 及更新版本：** 請使用標準映像 `ghcr.io/berriai/litellm:<tag>` 或 `docker.litellm.ai/berriai/litellm:<tag>`。它預設以 `nonroot`（UID/GID `65532:65532`）身分執行。LiteLLM 自此版本起 [停止發佈獨立的 `litellm-non_root` 標籤](/release_notes/v1.111.0/v1-111-0)。
+
+**從 `litellm-non_root` 升級：** 預設 UID/GID 會從 `65534:65534` 變更為 `65532:65532`。若掛載的檔案或磁碟區將權限授予 `65534`，或您的 Kubernetes security context 將 `runAsUser` 或 `fsGroup` 釘選為 `65534`，請檢查存取權限。請確認部署的使用者仍可讀取其設定，並寫入需要更新的任何掛載。
+
 <OneClickDeploy source="docker-quickstart" />
 
 :::warning[兩個金鑰的用途]

@@ -20,6 +20,12 @@ Moyai 是自行架設的程式設計代理程式。您可以在瀏覽器中，�
 
 [使用 Docker 執行您的第一個任務](./moyai/setup.md) · [查看 Moyai 如何執行任務](./moyai/architecture.md)
 
+## 選擇您的基礎架構 {#choose-your-infrastructure}
+
+Modal 是 Docker 快速入門的預設計算提供者。若要在 EKS 叢集內使用電腦，請使用[已簽署、具備隔離 Kubernetes Job 的 Helm 版本](./moyai/aws.md#eks-with-kubernetes-computers)。全新的 EKS 安裝不需要 Modal 憑證或 Lambda MicroVM 資源。[Lambda MicroVM](./moyai/aws.md#ec2-with-lambda-microvm-computers)是另一個獨立的 AWS 選項。
+
+應用程式託管、電腦執行、儲存、Temporal 與模型路由是各自獨立的安裝選擇。請參閱 [AWS 架構與元件選項](./moyai/aws.md#choose-the-supporting-services)，了解僅限 AWS 的目標，以及哪些部分仍需驗證。
+
 <figure className={styles.figure}>
   <img src="/img/moyai/composer.png" alt="Moyai 聊天編寫器，包含建立、執行並儲存 Python 檔案的請求。" width="1100" height="675" />
   <figcaption>全新 Moyai 工作區中的第一個任務。您可以在連接 repository 之前先試試看。</figcaption>

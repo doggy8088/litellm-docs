@@ -19,7 +19,9 @@ LTS 版本線適合想停留在同一個版本並持續取得修復、而不必�
 
 ## 停留在最新的 LTS 修補版本 {#stay-on-the-latest-lts-patch}
 
-`lts` 映像標籤永遠指向最新的 LTS 版本，並隨每個 LTS 修補版本移動。`litellm-database` 與 `litellm-non_root` 映像帶有相同的標籤。
+`lts` 映像標籤永遠指向最新的 LTS 版本，並隨每個 LTS 修補版本移動。在 v1.111.0 之前，`litellm-database` 與 `litellm-non_root` 映像帶有相同的標籤。
+
+[LiteLLM v1.111.0](/release_notes/v1.111.0/v1-111-0) 已將這些變體整合到標準映像中，該映像預設以非 root 身分執行。對於該版本起的 LTS 版本，請使用標準映像的 `lts` 標籤。舊版變體的 `lts` 標籤可能仍指向較舊的版本。請參閱[依版本選擇非 root 映像](./docker_quick_start.md#non-root-docker-image)。
 
 ```bash
 docker pull docker.litellm.ai/berriai/litellm:lts

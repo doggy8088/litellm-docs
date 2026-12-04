@@ -454,6 +454,7 @@ callback_settings:
 | `OTEL_SEMCONV_STABILITY_OPT_IN` | 未設定 | 設為 `gen_ai_latest_experimental` 以切換到 [最新的 GenAI semantic conventions](#opt-in-to-latest-genai-semantic-conventions)。依 OTEL 規格可用逗號分隔 |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | 未設定 → 回退到舊版 `message_logging`（預設 `True` → `SPAN_AND_EVENT`） | `NO_CONTENT` / `SPAN_ONLY` / `EVENT_ONLY` / `SPAN_AND_EVENT`。接受布林形式（`true`→`EVENT_ONLY`，`false`→`NO_CONTENT`） |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | 啟用 OTLP metrics（TTFT、TPOT、回應持續時間、成本、token 使用量、操作持續時間） |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | <SinceVersion v="1.114.0" /> 指標匯出的頻率，單位為毫秒。在預設的累積 temporality 下，每個 proxy worker 每次匯出都會重新傳送該 worker 目前為止記錄的每個系列，因此較長的間隔（例如 `60000`）可減少依資料點計費的後端所接收的資料點。不是大於等於 `1000` 的有限數值會維持 `5000` 並記錄警告，而已為其他服務設定的值同樣會套用於 LiteLLM。當應用程式已自行設定 OpenTelemetry `MeterProvider` 時，handler 會重複使用它，並由該 provider 的 reader 設定間隔。以 `skip_set_global=True` 建立的 handler 會建立自己的 reader，並遵循此變數。`langfuse_otel` 只有在其 Langfuse 金鑰未設定且回退到這些 `OTEL_*` 設定時，才會記錄指標 |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_EVENTS` | `false` | 啟用 OTLP semantic logs（`gen_ai.content.prompt`/`gen_ai.content.completion`，或在 semconv 模式下為 `gen_ai.client.inference.operation.details`） |
 | `OTEL_IGNORE_CONTEXT_PROPAGATION` | `false` | 若為 `true`，則忽略傳入的 `traceparent` 標頭與任何作用中的 span——每個 LiteLLM trace 都會變成自己的根 |
 | `DEBUG_OTEL` | `false` | 將 exporter 與 span 建立診斷輸出到 stderr |

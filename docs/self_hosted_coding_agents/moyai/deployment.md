@@ -9,10 +9,10 @@ description: 為持續運作的 Moyai 安裝選擇 Docker Compose、Helm 或 AWS
 | 如果您有… | 請使用… | 指令執行位置 |
 | --- | --- | --- |
 | 具備 Docker Compose 的伺服器 | [Docker 發布套件](#docker-compose) | 預設為 Modal，或 AWS Lambda MicroVM |
-| Kubernetes 叢集 | [Moyai Helm chart](#kubernetes) | 預設為 Modal。此 chart 會在您的叢集中執行 Moyai 服務。 |
-| 具備 Lambda MicroVM 與 Bedrock 存取權的 AWS 帳號 | [AWS Terraform 部署](./aws.md) | 您 AWS 帳號中的 Lambda MicroVM |
+| Kubernetes 叢集 | [Moyai Helm chart](#kubernetes) | 預設為 Modal；[簽署的 EKS 預設配置](./aws.md#eks-with-kubernetes-computers) 會在符合資格的 EKS 叢集上選取隔離的 Kubernetes Jobs |
+| 具備 Lambda MicroVM 與 Bedrock 存取權的 AWS 帳號 | [AWS Terraform 部署](./aws.md#ec2-with-lambda-microvm-computers) | 您 AWS 帳號中的 Lambda MicroVM |
 
-下方的 Docker 與 Helm 範例使用已發布的 [Moyai v0.1.6 版本](https://github.com/BerriAI/moyai/releases/tag/v0.1.6)。兩個套件都釘選同一修訂版的應用程式映像。
+下方的 Docker 與 Helm 範例使用較舊的 [Moyai v0.1.6 版本](https://github.com/BerriAI/moyai/releases/tag/v0.1.6)。兩個套件都釘選同一修訂版的應用程式映像。若要使用簽署的 EKS 版本，請參閱 [AWS 安裝指南](./aws.md#install-the-signed-chart)。
 
 ## Docker Compose {#docker-compose}
 
@@ -50,7 +50,7 @@ helm install moyai oci://ghcr.io/berriai/charts/moyai \
 kubectl get pods --namespace moyai
 ```
 
-pod 就緒後，開啟已設定的來源並[執行檔案任務](./setup.md#check-the-model-connection)。若要在 EKS 上執行**沙箱本身**，請依照另外的 [EKS 沙箱建置與安裝指南](https://github.com/BerriAI/moyai/blob/main/docs/kubernetes-sandboxes.md)。該路徑需要相符的來源 chart、應用程式與工作區映像，以及 EKS 沙箱支援。
+pod 就緒後，開啟已設定的來源並[執行檔案任務](./setup.md#check-the-model-connection)。若要在 EKS 上執行**沙箱本身**，請使用較新的[簽署 Helm chart 與 EKS 預設配置](./aws.md#eks-with-kubernetes-computers)，它們會釘選應用程式與工作區映像。該路徑需要 EKS 1.36+、Auto Mode 與強制執行的 network policy。上述較舊的安裝指令不會選取它。
 
 ## 備份與升級 {#backups-and-upgrades}
 
