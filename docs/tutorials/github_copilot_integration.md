@@ -48,7 +48,7 @@ code --install-extension litellm-vscode-0.1.0.vsix
 
 ### 步驟 2：連線到您的 gateway {#step-2-connect-to-your-gateway}
 
-1. 從命令面板執行 `Chat: Manage Language Models`，然後選取 `LiteLLM`
+1. 從命令面板執行 `Chat: Manage Language Models`。在 Language Models 編輯器中，按一下 **Add Models** 並選取 **LiteLLM**。步驟 1 的擴充功能會加入此提供者。如果找不到 **LiteLLM**，請開啟 Extensions 檢視，確認 LiteLLM 擴充功能已安裝並在目前的設定檔中啟用。接著執行 `Developer: Reload Window`，再開啟 **Add Models**。
 2. 輸入此連線的名稱、gateway URL（例如 `https://litellm.example.com`），以及一個 LiteLLM API 金鑰：虛擬金鑰，或是在 SSO gateway 上由 `lite auth print-token` 的輸出（請參閱[下一節](#sign-in-with-sso-instead-of-a-virtual-key)）。該金鑰會儲存在 VS Code 的秘密儲存中
 
 Language Models 編輯器現在會在您選擇的名稱下列出該金鑰可存取的聊天模型。再次新增 `LiteLLM` 並使用另一個名稱，即可連線到第二個 gateway 或第二把金鑰。

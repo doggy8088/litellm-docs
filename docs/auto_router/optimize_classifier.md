@@ -1,13 +1,13 @@
 ---
 title: 自訂您的分類器
 sidebar_label: 自訂您的分類器
-description: 使用 heuristic v1 與 v2、heuristic-first 與 hybrid LLM 鏈、自架分類器、自訂提示、context，以及校準後的預測來調校 Auto Router 分類。UI 截圖與對應的 YAML 範例。
+description: 以 heuristics、LLM judges、自架分類器，以及校準後的預測來調校 Auto Router 分類；或以 NVIDIA NeMo Switchyard 依工具歷史進行路由。
 ---
 
 import NavigationCards from '@site/src/components/NavigationCards';
 import { SlidersHorizontal, Gauge, BrainCircuit, GitBranch, Split, Target, Combine, Server, Braces } from 'lucide-react';
 
-Auto Router 的分類器會決定哪個 tier 應處理一則請求。
+Auto Router 會選擇由哪個模型處理一則請求。多數分類器會指派一個 tier；Switchyard 則根據代理程式的工具歷史，在兩個模型之間選擇。
 
 ## 選擇分類器 {#choose-a-classifier}
 
@@ -24,6 +24,7 @@ items={[
   { title: "Fuse v2", icon: <Combine size={18} />, tone: "forecast", description: "比較兩個求解器預測，並在可接受的品質差距內選擇。", to: "#fuse-v2" },
   { title: "Decision Model", icon: <Server size={18} />, description: "連接到自架的 Laya 或 Bespoke Nimble，或代管的 Jev 分類器。", to: "#connect-a-self-hosted-classifier" },
   { title: "Custom classifier", icon: <Braces size={18} />, description: "使用您自己的 Python 外掛進行路由，並在閘道啟動時設定。", to: "#custom-classifier-startup-configuration-only" },
+  { title: "Switchyard", icon: <GitBranch size={18} />, description: "依工具歷史路由程式撰寫代理程式的對話輪次；不確定的輪次可選用 judge。", to: "#use-nvidia-nemo-switchyard" },
 ]}
 />
 
@@ -55,7 +56,7 @@ Heuristic v2、自訂評分、自訂 tiers/指示，以及預測模式皆遵循�
 
 ## 從完整設定開始 {#start-with-a-complete-configuration}
 
-以下所有設定都應放在 `model_list[].litellm_params.complexity_router_config` 內，除非明確標示為其他位置。`complexity_router_default_model` 是 `litellm_params` 下的同層項目。
+本指南中的 complexity-router 設定都應放在 `model_list[].litellm_params.complexity_router_config` 內，除非明確標示為其他位置。`complexity_router_default_model` 是 `litellm_params` 下的同層項目。
 
 此範例對應 heuristic-first v2 截圖：`0.6` 成功率門檻與 `MEDIUM` 本機上限。這些數值用於說明控制項；在採用之前，請先以您自己的流量進行評估。
 
@@ -478,6 +479,118 @@ classifier_llm_config:
 ```
 
 使用您的伺服器接受的驗證值，並確認其結構化輸出支援。相同的別名可用於先啟發式／混合鏈。自行代管 judge 不會改變所選 completion 模型的執行位置。
+
+## 使用 NVIDIA NeMo Switchyard {#use-nvidia-nemo-switchyard}
+
+<SinceVersion v="1.110.0" />
+
+Switchyard 的 Stage Router 會查看代理程式的工具軌跡，包括最近的工具呼叫及其結果。它可以將例行輪次傳送給高效率模型，在出現重複失敗等訊號時升級至高能力模型，並在復原後降回。當工具訊號無法得出結論時，可選的 LLM judge 或 decision model 會做出路由決策。選定的求解器會回答請求。Switchyard 支援 Chat Completions、Anthropic Messages 與 Responses。
+
+Switchyard 是獨立的 Auto Router 策略。請在 `litellm_params` 下、`complexity_router_config` 之外，使用 `model: auto_router/switchyard` 與 `switchyard_router_config`。若以 pip 安裝 proxy，請以 `pip install 'litellm[proxy,switchyard]'` 加入此可選相依性。
+
+在儀表板中，proxy 管理員可以開啟 **Models + Endpoints > Auto-Routers > Add Auto Router**，選擇 **Switchyard**，再選取高能力與高效率模型群組。只有在您想選取 judge 時，才啟用 **Classifier**。
+
+### 最小設定 {#minimal-configuration}
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: claude-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: switchyard-route
+    litellm_params:
+      model: auto_router/switchyard
+      switchyard_router_config:
+        models:
+          capable: claude-opus
+          efficient: claude-haiku
+```
+
+在閘道上設定 `ANTHROPIC_API_KEY`，啟動 `litellm --config config.yaml`，再以 `model: switchyard-route` 傳送請求。若未設定 judge，低信心輪次會使用 picker 的預設模型。
+
+### 搭配 LLM judge 的完整設定 {#full-configuration-with-an-llm-judge}
+
+此範例同時將高效率模型群組用作 judge。
+
+```yaml title="config.yaml" keep-model-ids
+model_list:
+  - model_name: claude-haiku
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: switchyard-route
+    litellm_params:
+      model: auto_router/switchyard
+      switchyard_router_config:
+        algorithm: stage_router
+        models:
+          capable: claude-opus
+          efficient: claude-haiku
+          judge: claude-haiku
+        options:
+          picker: efficient_first
+          confidence_threshold: 0.7
+          recent_window: 8
+          tool_semantics:
+            observe: [project_read_file]
+            mutate: [project_edit_file]
+          only_on_wrong_signal_escalation: true
+        classifier:
+          kind: llm
+          base_threshold: 0.5
+          threshold_step: 0.0
+          recent_turn_window: 4
+          max_output_tokens: 4096
+          response_format_type: json_schema
+          prompt: null
+```
+
+若要使用 [decision model](/docs/decisions#proxy-setup)，例如 TypeSafe Jev，請新增其部署，並將 `models.judge` 設定為其模型群組。將整個 LLM `classifier` 區塊替換為：
+
+```yaml title="Decision model classifier"
+classifier:
+  kind: decision
+  cutoff: 0.6
+  instructions: null
+  evidence: {}
+```
+
+### 設定選項 {#configuration-options}
+
+所有鍵都相對於 `switchyard_router_config`。請同時提供 `models.judge` 與 `classifier` 以啟用 judge，或兩者皆省略。請為三個模型欄位使用具體的模型群組。路由器不能以自身為目標，且高能力與高效率群組必須不同。
+
+| 鍵 | 預設值 | 用途與可接受的值 |
+| --- | --- | --- |
+| `algorithm` | `stage_router` | Stage Router 是唯一支援的演算法。 |
+| `models.capable` | Required | 升級輪次的模型群組。 |
+| `models.efficient` | Required | 例行輪次的模型群組。 |
+| `models.judge` | None | 無法得出結論的輪次的模型群組。`llm` 使用聊天完成模型，`decision` 使用 decision model。 |
+| `options.picker` | `efficient_first` | 設定偏向與預設目標。成本優先使用 `efficient_first`，實驗性品質優先路由使用 `capable_first`。 |
+| `options.confidence_threshold` | `0.5` without a judge, `0.7` with one | 介於 `0` 至 `1` 之間。低於此信心值時，使用 judge 或 picker 的預設值。重大錯誤仍可能選擇高能力模型。 |
+| `options.recent_window` | `3` in the bundled Switchyard library | 正整數，設定 Stage Router 評分的尾端工具結果數量。 |
+| `options.tool_semantics` | None | 將 `observe`、`mutate`、`plan` 或 `new` 對應至自訂工具名稱清單。無法重新分類內建工具名稱。 |
+| `options.only_on_wrong_signal_escalation` | `true` | 將 Switchyard 可選的升級註記限制為訊號驅動的升級。LiteLLM 不設定此註記，因此變更此設定沒有效果。 |
+| `classifier.kind` | `llm` if the block is present | 選擇 `llm` 或 `decision`。省略此區塊可停用 judging。 |
+| `classifier.base_threshold` | `0.5` | 僅限 LLM。judge 估計高效率模型能完成任務的基準門檻。接受 `0` 至 `1`。 |
+| `classifier.threshold_step` | `0.0` | 僅限 LLM。judge 能力邊界的步進。接受 `0` 至 `1`；`base_threshold + 2 * threshold_step` 必須至多為 `1`。 |
+| `classifier.recent_turn_window` | None | 僅限 LLM。正整數，限制傳遞給 judge 的最近輪次。 |
+| `classifier.max_output_tokens` | `4096` | 僅限 LLM。正整數，限制 judge 的輸出。 |
+| `classifier.response_format_type` | `json_schema` | 僅限 LLM。視 judge 支援而定，使用 `json_schema` 或 `json_object`。 |
+| `classifier.prompt` | Switchyard's built-in prompt | 僅限 LLM。覆寫 judge 提示的字串。 |
+| `classifier.cutoff` | `0.6` | 僅限 decision model。接受 `0` 至 `1`。當高能力模型的優勢機率超過此 cutoff 時，高能力模型勝出。 |
+| `classifier.instructions` | Switchyard's built-in instructions | 僅限 decision model。以字串或對應形式提供的自訂指示。 |
+| `classifier.evidence` | Empty mapping | 僅限 decision model。傳遞給分類器的證據對應。 |
+
+若 judge 失敗，Switchyard 會使用 picker 的預設值。若 LiteLLM 無法為 Switchyard 轉譯請求，或 Switchyard 無法回傳有效的路由目標，LiteLLM 會使用高能力群組。
 
 ## 預測求解器成功 {#forecast-solver-success}
 

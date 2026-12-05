@@ -17,6 +17,7 @@
 | 提供者 | Chat Completions API | Messages API | 備註 |
 |----------|---------------------|--------------|-------|
 | **Anthropic API** | ✅ | ✅ | 原生 — 在伺服器端執行 |
+| **Claude on Google Cloud (Anthropic managed)** | ✅ | ✅ | 原生，在伺服器端執行 <SinceVersion v="1.114.0" /> |
 | **OpenAI / Azure OpenAI** | ✅ | ✅ | LiteLLM 協調迴圈 |
 | **Amazon Bedrock** | ✅ | ✅ | LiteLLM 協調迴圈 |
 | **Google Vertex AI** | ✅ | ✅ | LiteLLM 協調迴圈 |

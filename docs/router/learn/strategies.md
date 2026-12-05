@@ -125,11 +125,11 @@ router_settings:
 
 ## 子路由器 {#sub-routers}
 
-auto router、complexity router、quality router 與 adaptive router 是子路由器，不是策略。它們在名稱
+語意 auto router、complexity router、quality router、adaptive router 與 Switchyard 是子路由器。它們在名稱
 被解析之前，先決定哪個模型群組應該服務請求。每一個都被設定為一個部署，其 `litellm_params.model` 以
-`auto_router/` 開頭。`auto_router/complexity_router...`、`auto_router/quality_router...` 與
-`auto_router/adaptive_router...` 會選到那三個 router，而 `auto_router/` 之下的任何其他名稱都是
-auto router。對該部署的 `model_name` 的請求會執行子路由器。
+`auto_router/` 開頭。`auto_router/complexity_router...`、`auto_router/quality_router...`、
+`auto_router/adaptive_router...` 與 `auto_router/switchyard...` 會選到那四個 router。`auto_router/` 之下的
+其他名稱會選到語意 auto router。對該部署的 `model_name` 的請求會執行子路由器。
 
 | 子路由器 | 依什麼選擇 |
 | --- | --- |
@@ -137,6 +137,7 @@ auto router。對該部署的 `model_name` 的請求會執行子路由器。
 | complexity router | prompt 看起來有多難，將簡單的 prompt 送到較便宜的群組 |
 | quality router | prompt 的複雜度對應到一個品質層級，然後是其路由偏好與該層級相符的模型 |
 | adaptive router | 請求的種類（程式碼、寫作、推理等等），以及一個從過去回應中學習哪個模型最能服務每一種、並與成本權衡的 bandit |
+| [Switchyard](../../auto_router/optimize_classifier.md#use-nvidia-nemo-switchyard) | 代理程式最近的工具呼叫與結果，對於不確定的回合可搭配選擇性的評判 |
 
 ![一個對 smart 的請求去到 auto router，它將 prompt 分類並回傳 gpt-4o-mini，而 router 在該群組內挑選](../img/strategies-4.svg)
 

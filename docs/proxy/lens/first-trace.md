@@ -22,7 +22,9 @@ import TabItem from '@theme/TabItem';
 | 連接到 LiteLLM | 登入 LiteLLM 並在側邊欄中選取 **Lens**。 |
 | 獨立 | 在 `/ui/` 開啟您的 Lens URL，並使用 `LENS_ADMIN_TOKEN` 登入。 |
 
-請開啟 **Agents > Connect agent**。如果 **Traces** 頁面是空的，您也可以在該處選取 **Connect agent**。Lens 會為您的設定選取連接路徑。
+在 **Company usage** 中，請依照您的代理程式遵循 [coding agent 指示](./coding-agents.md)，執行一項任務，然後[開啟工作階段](./company-usage.md#3-open-the-sessions)。
+
+在 **Agent development** 中，請開啟 **Agents > Connect agent**。如果 **Traces** 是空的，您也可以在該處選取 **Connect agent**。Lens 會為您的設定選取連接路徑。
 
 | 路徑 | 使用時機 | 代理程式使用的金鑰 |
 | --- | --- | --- |

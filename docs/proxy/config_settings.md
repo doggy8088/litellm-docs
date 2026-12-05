@@ -687,6 +687,9 @@ router_settings:
 | ANTHROPIC_AWS_API_KEY | Claude on AWS 的 API 金鑰。設定後，請求會攜帶此金鑰，而不是使用 AWS SigV4 簽章
 | ANTHROPIC_AWS_BASE_URL | Claude on AWS 的基礎 URL，於 `ANTHROPIC_AWS_API_BASE` 之前讀取。若兩者皆未設定，端點將從已解析的 AWS 區域推導
 | ANTHROPIC_AWS_WORKSPACE_ID | 隨 Claude on AWS 請求一併傳送的 Anthropic 工作區 ID，除非每個請求另行傳入工作區 ID。`ANTHROPIC_WORKSPACE_ID` 可作為備援
+| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.114.0" /> Claude on Google Cloud（Anthropic 代管）的完整 `.../invoke` 基礎 URL，適用於部署未設定 `api_base`、`vertex_project` 與 `workspace_id` 任一項的情況。它會取代 LiteLLM 根據專案與工作區所建構的 URL
+| ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.114.0" /> Claude on Google Cloud（Anthropic 代管）的 Google Cloud 專案，適用於部署未設定 `vertex_project` 的情況。若未設定，則使用憑證所屬的專案
+| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.114.0" /> Claude on Google Cloud（Anthropic 代管）的 Claude 工作區 ID，適用於部署未設定 `workspace_id` 的情況
 | ANTHROPIC_WORKSPACE_ID | `ANTHROPIC_AWS_WORKSPACE_ID` 的備援
 | ANYSCALE_API_BASE | Anyscale 的基礎 URL。預設為 https://api.endpoints.anyscale.com/v1
 | APISERPENT_API_BASE | APISerpent 搜尋提供者的基礎 URL

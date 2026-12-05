@@ -492,6 +492,7 @@ MCP 用戶端會將相同的搜尋作為虛擬工具取得。其 `object_permiss
 ```console title="agent_search over /mcp-rest" showLineNumbers
 $ curl -s -X POST http://localhost:4000/mcp-rest/tools/call \
     -H "Authorization: Bearer $KEY" \
+    -H "Content-Type: application/json" \
     -d '{"name":"agent_search","arguments":{"query":"check how many units are left in stock","top_k":1}}' \
   | jq -r '.content[0].text | fromjson'
 [

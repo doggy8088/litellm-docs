@@ -1,5 +1,5 @@
 ---
-title: "將 Lens 新增至 LiteLLM"
+title: "將 Lens 連接到您的閘道"
 description: "將執行中的 Lens 服務連接到您的閘道，並從 LiteLLM 側邊欄開啟它。"
 slug: "/proxy/lens/deployment/litellm"
 ---
@@ -7,13 +7,11 @@ slug: "/proxy/lens/deployment/litellm"
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# 將 Lens 新增至 LiteLLM {#add-lens-to-litellm}
+# 將 Lens 連接到您的閘道 {#add-lens-to-litellm}
 
-當您的應用程式或代理程式已設定 OpenTelemetry (OTel) 環境變數時，您透過閘道傳送的流量會以附帶成本的 trace 形式出現在 Lens 中。請依照 [應用程式追蹤](../first-trace.md) 或 [程式碼代理程式設定](../coding-agents.md)。Lens 也可以使用您的 LiteLLM 登入，從 LiteLLM 側邊欄開啟。
+請連接 Lens 一次，讓大家可以使用現有的登入與團隊權限，從 LiteLLM 側邊欄開啟它。當其應用程式或程式碼代理程式透過閘道傳送追蹤時，Lens 會將工作階段歸屬到金鑰上的使用者與團隊，並將模型呼叫與閘道支出記錄對應。[閘道權限](../rbac.md#gateway-permissions)
 
-在 LiteLLM 中已設定好的使用者、團隊、SSO 與權限，會在兩者連接後立即套用到 Lens。您不需要重新設定權限。請參閱[沿用的內容](../rbac.md#gateway-permissions)。
-
-您需要執行中的 Lens 服務，以及這兩處部署的設定存取權。閘道管理員會成為 Lens 管理員。若要在儀表板內以您的閘道工作階段開啟 Lens 0.8.0 UI，請使用具有內嵌工作階段支援的閘道版本，例如 [LiteLLM v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2)。LiteLLM v1.111.1 內嵌的是較舊的 Lens UI。您可以開啟獨立 Lens 位址，以使用已安裝 Lens 版本的功能。 {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
+您需要執行中的 Lens 服務，以及這兩處部署的設定存取權。閘道管理員會成為 Lens 管理員。對於儀表板中的公司用量工作區，Lens 0.10.0 可搭配 [LiteLLM v1.114.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.114.0-dev.1) 使用。LiteLLM v1.111.1 內嵌的是較舊的 Lens UI。您可以開啟獨立 Lens 位址，以使用已安裝 Lens 版本的功能。 {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. 取得 Lens 位址 {#1-get-the-lens-address}
 
@@ -203,9 +201,9 @@ docker compose up -d --no-deps litellm
 
 ## 5. 在閘道中開啟 Lens {#5-open-lens-in-the-gateway}
 
-以閘道管理員身分登入您的 LiteLLM 儀表板，並在側邊欄中選取 **Lens**。已連接的 Lens 工作區會在 **Traces** 上開啟。您不應該被要求提供獨立 Lens 管理員 token。
+以閘道管理員身分登入您的 LiteLLM 儀表板，並在側邊欄中選取 **Lens**。您的閘道工作階段會開啟 Lens。在新的工作區中，請選取 **I want to understand how my company uses AI.** 以開啟 **Overview**，或選擇 [agent development](../agent-development.md) 以檢查您自己的代理程式。
 
-如果服務已連接但沒有追蹤，請在 Lens 中選取 **Agents > Connect agent**，並從該處依照 [傳送您的第一個 trace](../first-trace.md)。在這裡建立追蹤金鑰會套用閘道使用者的存取範圍。連接閘道時，現有的獨立追蹤不會重新指派給不同的使用者或團隊。
+若要查看您的第一個工作階段，請 [連接程式碼代理程式](../coding-agents.md)，並使用其閘道金鑰執行一項任務。開啟 **Traces**，並將 **Demo data** 關閉。閘道會將新的追蹤歸屬到該金鑰的使用者與團隊。現有的獨立追蹤會保留其原始歸屬。
 
 ### 在 Lens 登入頁面提供「使用 LiteLLM 登入」 {#log-in-with-litellm}
 

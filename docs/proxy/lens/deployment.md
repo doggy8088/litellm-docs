@@ -1,14 +1,14 @@
 ---
 title: "設定 Lens"
-description: "在您的 LiteLLM 儀表板中使用 Lens，或將它部署為獨立應用程式。"
+description: "將 Lens 連接至您現有的 LiteLLM 閘道，或以 Docker 在本機試用 Lens。"
 slug: "/proxy/lens/deployment"
 ---
 
 # 設定 Lens {#set-up-lens}
 
-Lens 可讓您檢視代理程式 traces、調查失敗，並將有用的執行儲存為資料集。您可以在 LiteLLM 儀表板內開啟它，或將它作為獨立應用程式使用。
+請先[將 Lens 連接至您的閘道](./deployment/litellm.md)。之後您的團隊就能以既有權限，從 LiteLLM 儀表板[探索 AI 用量與效率](./company-usage.md)或[改善代理程式](./agent-development.md)
 
-在這兩種情況下，Lens 都以自己的服務執行，並將資料儲存在 ClickHouse 中。您的代理程式可以保留其既有的模型提供者。
+Lens 以自己的服務執行，並將資料儲存在 ClickHouse 中。您的代理程式可以保留其既有的模型提供者。
 
 ## 元件如何連接 {#architecture}
 
@@ -30,10 +30,10 @@ flowchart LR
 
 | 您的起點 | 請遵循此指南 |
 | --- | --- |
+| 搭配您的 LiteLLM 閘道使用 Lens | [將 Lens 連接至您的閘道](./deployment/litellm.md) |
 | 使用 Docker 在本機試用 Lens | [下載一個 Compose 檔案並執行它](./deployment/local.md) |
 | 在伺服器上使用 Docker | [使用 Docker Compose 與 HTTPS 部署](./deployment/server.md) |
 | Kubernetes | [安裝 Helm chart](./deployment/kubernetes.md) |
-| 加入現有的 LiteLLM 閘道 | [將 Lens 連接至 LiteLLM](./deployment/litellm.md) |
 
 Docker 與 Helm 安裝皆包含 ClickHouse。若要使用 ClickHouse Cloud 作為儲存，請依照 [Managed ClickHouse](./deployment/managed-clickhouse.md)。
 
@@ -43,7 +43,7 @@ Docker 與 Helm 安裝皆包含 ClickHouse。若要使用 ClickHouse Cloud 作�
 
 ## 記錄程式碼代理程式工作階段 {#record-coding-agent-sessions}
 
-請開啟 **Agents > Connect agent**，並選擇 [Claude Code、Codex 或 OpenCode](./coding-agents.md)。執行一項任務，然後開啟 **Traces** 以查看對話與工具呼叫。
+請依照 [Claude Code、Codex 或 OpenCode](./coding-agents.md) 的設定，使用閘道位址與代理程式用於模型呼叫的金鑰。執行一項任務，然後開啟 **Traces** 以查看對話與工具呼叫。
 
 ## 在 LiteLLM 內使用 Lens {#configure-an-existing-proxy}
 

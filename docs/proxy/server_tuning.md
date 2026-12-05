@@ -260,6 +260,12 @@ docker run docker.litellm.ai/berriai/litellm:latest \
 
 或將 `KEEPALIVE_TIMEOUT=95` 設為環境變數。
 
+## 管線化請求 {#pipelined-requests}
+
+若要記錄警告並允許管線化請求通過，請啟用 [`--log_pipelined_requests`](./cli#--log_pipelined_requests)。若要在請求於連線上重疊時重設連線，請啟用 [`--reset_pipelined_requests`](./cli#--reset_pipelined_requests)。這兩個選項預設皆為關閉。若兩者皆啟用，proxy 會重設連線。
+
+這兩個選項適用於 Uvicorn（h11 或 httptools）與 `--run_gunicorn`，包括搭配 `--max_requests_before_restart`。使用 `--run_hypercorn` 或 `--run_granian` 時，proxy 會直接忽略任一選項，並在您開啟其中任一選項時發出啟動警告。
+
 ## 從 S3 或 GCS 載入 config.yaml {#load-configyaml-from-s3-or-gcs}
 
 如果無法在部署服務（AWS Fargate、Railway 等）上掛載設定檔，請使用此方式。LiteLLM 會在啟動時從儲存貯體讀取 `config.yaml`。

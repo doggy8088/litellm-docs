@@ -41,6 +41,8 @@ import TabItem from '@theme/TabItem';
 
 ## Vertex AI - Anthropic (Claude) {#vertex-ai---anthropic-claude}
 
+這是由 Google 在 Vertex AI 上執行的 Claude。若是改由 Anthropic 執行、並透過 Google Cloud 以 `claude.googleapis.com` 計費的 Claude，請參閱 [Claude on Google Cloud (Anthropic managed)](./anthropic_google_cloud.md)。
+
 | 模型名稱       | 函式呼叫                        |
 |------------------|--------------------------------------|
 | claude-sonnet-4-5@20250929   | `completion('vertex_ai/claude-sonnet-4-5@20250929', messages)` |

@@ -11,14 +11,14 @@ import AgentPrompt from '@site/src/components/Conversion/AgentPrompt';
 
 您需要一個執行中的 Lens 安裝。如果您是從零開始，請遵循 [Lens 部署指南](./deployment/local.md)。
 
-請開啟 **Agents > Connect agent**。請為您的設定選擇位址與金鑰。
+在公司使用時，請直接前往 [Claude Code](#claude-code)、[Codex](#codex) 或 [OpenCode](#opencode) 的指示。請為您的設定選擇位址與金鑰。
 
 | 代理程式的連接方式 | 外掛程式使用的位址 | 外掛程式使用的金鑰 |
 | --- | --- | --- |
 | **透過 LiteLLM 閘道**：代理程式的模型呼叫已透過[已連接至 Lens](./deployment/litellm.md) 的閘道 | 您的閘道位址，例如 `http://localhost:4000` | 代理程式已用於模型呼叫的 LiteLLM 金鑰 |
 | **獨立 Lens**：代理程式未使用 LiteLLM | 您的 Lens 位址，例如 `http://localhost:4318` | 一把專用的 Lens 追蹤金鑰 |
 
-請選擇您的 coding agent 並複製其設定指示。將指示貼到該代理程式中，以設定追蹤並執行一項任務。在獨立路徑上，**Copy instructions with new key** 會為您建立追蹤金鑰。若要手動安裝外掛程式，請依照您代理程式的章節操作。
+在代理程式開發時，請開啟 **Agents > Connect agent**，選擇您的 coding agent 並複製其設定指示。將指示貼到該代理程式中，以設定追蹤並執行一項任務。在獨立路徑上，**Copy instructions with new key** 會為您建立追蹤金鑰。若要手動安裝外掛程式，請依照您代理程式的章節操作。
 
 透過閘道時，閘道會以金鑰的使用者與團隊為每個 trace 加上標記，再轉送至 Lens。追蹤金鑰上傳的是遙測資料。它不會呼叫模型，也不會讀取 trace。請妥善保管，不要公開。請將範例位址換成您自己的位址，並保留任何 `/lens-ingest` 前綴。
 

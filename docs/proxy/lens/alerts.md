@@ -30,6 +30,8 @@ slug: /proxy/lens/alerts
 
 模型訊號會將擷取的追蹤內容傳送至所選的評判，並產生提供者費用。它們在 Lens 中沒有獨立的支出上限，因此請使用您的提供者或閘道金鑰的預算控制項
 
+若要以過去的請求建立提示注入防護欄，請[標記 traces 並調整 Yes/No 訊號](./signal-to-guardrail.md#classify-traces)。
+
 ## 讀取結果 {#read-the-result}
 
 儀表板會顯示最近 24 小時的警示。選取警示類型以篩選動態，然後開啟某個警示並選擇 **Open trace**。模型訊號可以連結到追蹤 Steps 檢視中的 **Flagged excerpt**。醒目提示會標示要檢查的擷取證據；它本身並不能確定根本原因

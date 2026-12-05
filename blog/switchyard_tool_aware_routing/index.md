@@ -67,5 +67,5 @@ Switchyard 會維護工作階段的狀態。失敗訊號會在近期工具結果
 
 <div className="cost-launch-note">
 <p><strong>現已提供</strong></p>
-<p>Switchyard 現已作為 LiteLLM 的 auto-router 策略提供。請參閱 <a href="/docs/proxy/auto_routing">auto routing 文件</a> 開始使用。我們正與 Switchyard 團隊合作開發更多功能，請告訴我們您的代理程式接下來需要什麼。</p>
+<p>Switchyard 現已作為 LiteLLM 的 auto-router 策略提供。請參閱 <a href="/docs/auto_router/optimize_classifier#use-nvidia-nemo-switchyard">Switchyard 設定指南</a> 開始使用。我們正與 Switchyard 團隊合作開發更多功能，請告訴我們您的代理程式接下來需要什麼。</p>
 </div>

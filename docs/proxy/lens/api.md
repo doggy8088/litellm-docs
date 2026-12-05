@@ -214,6 +214,8 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 
 代理程式以下列兩種方式之一上傳其遙測資料。模型呼叫經過您的 LiteLLM 閘道的代理程式，會以其已在 `Authorization: Bearer <key>` 中使用的 LiteLLM 金鑰，將 OTLP 傳送至閘道的 `/v1/traces` 與 `/v1/logs`。閘道會檢查金鑰、記錄是哪個金鑰、使用者、團隊與組織傳送的資料，並將上傳轉送至 Lens。未使用 LiteLLM 的代理程式，則以專用的追蹤金鑰（在 `Authorization: Bearer <tracing-key>` 中）直接上傳至 Lens。
 
+當閘道的收集政策停用某個匯出時，閘道會確認收到該匯出，但不會將其轉送。請參閱[使用者收集隱私](./rbac.md#user-collection-privacy)以設定此政策，並透過閘道路由收集器。直接上傳至 Lens 的資料會繞過閘道收集政策。
+
 以 proxy 管理員身分在 LiteLLM 上以 `POST /lens/admin/tracing/keys` 產生追蹤金鑰，或開啟 Lens 中的 **Agents > Connect agent**，選取 **Standalone Lens**，再選取 **Set up manually**，然後選取 **Create tracing key**。LiteLLM 上的 `GET /lens/service` 會回傳公開的擷取基礎 URL 與連線狀態。
 
 若為直接上傳，請使用 Lens 基礎 URL（有 `/lens-ingest` 時請保留），後面接下方的路徑。儀表板的 **Traces endpoint** 已包含 `/v1/traces`。

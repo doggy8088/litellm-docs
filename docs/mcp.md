@@ -163,7 +163,7 @@ LiteLLM 預設會嘗試 [OAuth 2.0 Authorization Server Discovery](https://datat
 
 填入您的 AWS 區域、服務名稱（預設為 `bedrock-agentcore`），並可選擇填入您的 AWS access key 與 secret。若省略憑證，LiteLLM 會回退到 boto3 憑證鏈（IAM roles、環境變數等）。
 
-[**查看完整 SigV4 設定指南**](./mcp_aws_sigv4.md)
+[SigV4 設定與疑難排解](./mcp_aws_sigv4.md) · [將 GPU 支援的工具加入 LiteLLM MCP Gateway](./mcp_aws_sigv4.md#gpu-backed-tools)
 
 <br/>
 

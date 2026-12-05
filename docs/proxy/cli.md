@@ -80,6 +80,16 @@ displayed_sidebar: tutorialSidebar
     litellm
     ```
 
+### --log_pipelined_requests {#--log_pipelined_requests}
+
+此布林值預設為關閉。設定 `--log_pipelined_requests` 或 `LOG_PIPELINED_REQUESTS=True`，即可在新 HTTP/1.1 請求於前一個回應尚未完成前抵達連線時記錄一則警告。proxy 會保持連線開啟，並依序處理這些請求。若同時啟用記錄與重設，[`--reset_pipelined_requests`](#--reset_pipelined_requests) 優先。
+
+### --reset_pipelined_requests {#--reset_pipelined_requests}
+
+此布林值預設為關閉。設定 `--reset_pipelined_requests` 或 `RESET_PIPELINED_REQUESTS=True`，即可在新請求於前一個回應尚未完成前抵達時重設連線。proxy 會針對每次這類重設記錄一則帶有對端位址的警告。刻意以管線化方式傳送請求的用戶端也會收到重設。當然，用戶端在每次回應完成後仍可重複使用連線。
+
+支援的伺服器請參閱 [管線化請求](./server_tuning.md#pipelined-requests)。
+
 ### --max_request_header_size {#--max_request_header_size}
 
 預設為 `16384` 位元組（16 KiB）。接受正整數，可透過 `--max_request_header_size` 或 `MAX_REQUEST_HEADER_SIZE` 環境變數設定。明確指定的 CLI 值優先於環境變數。

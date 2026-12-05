@@ -240,6 +240,6 @@ Deepseek OCR 僅可在 global 區域使用。
 ## 支援的模型 {#supported-models}
 
 - `mistral-ocr-2505` - Vertex AI 上最新的 Mistral OCR 模型
-- `deepseek-ocr-maas` - Vertex AI 上最新的 Deepseek OCR 模型
+- `deepseek-ocr-maas` - Vertex AI 上最新的 DeepSeek OCR 模型
 
 使用 Vertex AI 提供者前綴：`vertex_ai/<model-name>`

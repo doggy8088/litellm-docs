@@ -29,7 +29,7 @@ LiteLLM 支援所有 anthropic 模型。
 | 屬性 | 詳細資訊 |
 |-------|-------|
 | 說明 | Claude 是由 Anthropic 建立的高效能、值得信賴且智慧的 AI 平台。Claude 在涉及語言、推理、分析、程式撰寫等任務上表現出色。亦可透過 Azure Foundry 使用。 |
-| LiteLLM 提供者路由 | `anthropic/`（將此前綴加到模型名稱前，即可將任何請求路由到 Anthropic - 例如 `anthropic/claude-3-5-sonnet-20240620`）。對於 Azure Foundry 部署，請使用 `azure_ai/claude-*`（請參閱 [Azure Anthropic 文件](../providers/azure/azure_anthropic)） |
+| LiteLLM 提供者路由 | `anthropic/`（將此前綴加到模型名稱前，即可將任何請求路由到 Anthropic - 例如 `anthropic/claude-3-5-sonnet-20240620`）。對於 Azure Foundry 部署，請使用 `azure_ai/claude-*`（請參閱 [Azure Anthropic 文件](../providers/azure/azure_anthropic)）。對於由 Anthropic 執行、並透過 Google Cloud 計費的 Claude，請使用 `anthropic_google_cloud/`（請參閱 [Claude on Google Cloud](../providers/anthropic_google_cloud)） |
 | 提供者文件 | [Anthropic ↗](https://docs.anthropic.com/en/docs/build-with-claude/overview), [Azure Foundry Claude ↗](https://learn.microsoft.com/en-us/azure/ai-services/foundry-models/claude) |
 | 提供者 API 端點 | https://api.anthropic.com Azure Foundry endpoint：`https://<resource-name>.services.ai.azure.com/anthropic`） |
 | 支援的端點 | `/chat/completions`, `/v1/messages`（passthrough） |

@@ -4,7 +4,7 @@ import Image from '@theme/IdealImage';
 
 # MCP - AWS SigV4 驗證 {#mcp---aws-sigv4-auth}
 
-使用 AWS SigV4 驗證將 LiteLLM 連線到託管於 [AWS Bedrock AgentCore](https://docs.aws.amazon.com/bedrock/latest/userguide/agentcore.html) 的 MCP 伺服器。
+使用 AWS SigV4 將 LiteLLM MCP 閘道連線到接受 AWS 簽署請求的 MCP 端點。用戶端使用虛擬金鑰向 LiteLLM 驗證。LiteLLM 會使用其 AWS 憑證，對送往上游 MCP 伺服器的每個請求進行簽署。
 
 ## 為什麼選用 SigV4？ {#why-sigv4}
 
@@ -13,6 +13,8 @@ AWS 服務使用 [簽章版本 4](https://docs.aws.amazon.com/general/latest/gr/
 LiteLLM 的 `aws_sigv4` 驗證類型會自動處理這件事：每個送出的 MCP 請求在傳送前都會使用您的 AWS 憑證進行簽署。
 
 ## 快速入門 {#quick-start}
+
+下方範例會連線到 Amazon Bedrock AgentCore Runtime 上的 MCP 伺服器。若要註冊現有的 GPU 工具端點，或公開以 GPU 支援的 Lambda 函式，請參閱[將 GPU 支援的工具加入 LiteLLM MCP 閘道](#gpu-backed-tools)。
 
 <Tabs>
 <TabItem value="ui" label="LiteLLM UI">
@@ -121,11 +123,72 @@ curl http://localhost:4000/mcp-rest/tools/call \
 
 請參閱 [MCP REST API](./mcp_rest_api.md) 以了解工具命名、`server_id` 格式，以及常見錯誤。
 
+## 將 GPU 支援的工具加入 LiteLLM MCP 閘道 {#gpu-backed-tools}
+
+註冊公開 GPU 工作負載的 MCP 伺服器。LiteLLM 會探索其工具、檢查每位呼叫者的存取權，並對送往該伺服器的請求進行簽署。上游處理常式會執行 GPU 運算。
+
+### 註冊 MCP 端點 {#register-the-mcp-endpoint}
+
+您需要該伺服器的 Streamable HTTP URL、其 AWS 簽署區域與服務名稱，以及一個可以呼叫該端點的 AWS 身分。如果您有 GPU Lambda 函式，但仍需要 MCP 端點，請依照 [AgentCore Gateway 範例](#gpu-lambda-endpoint)。
+
+在 **MCP Servers → Add New MCP Server** 中，將伺服器命名為 `gpu_tools`，貼上其端點 URL，並選取 **Streamable HTTP** 與 **AWS SigV4**。輸入簽署區域與服務名稱。對於 AgentCore，服務名稱為 `bedrock-agentcore`。
+
+若為檔案式部署，請在 proxy 環境中設定 `GPU_MCP_URL`、`GPU_MCP_REGION` 與 `GPU_MCP_SIGNING_SERVICE`，將此項目加入 `config.yaml`，然後重新啟動 proxy。LiteLLM 會使用 proxy 的 AWS 憑證鏈來簽署請求。
+
+```yaml
+mcp_servers:
+  gpu_tools:
+    url: os.environ/GPU_MCP_URL
+    transport: "http"
+    auth_type: "aws_sigv4"
+    aws_region_name: os.environ/GPU_MCP_REGION
+    aws_service_name: os.environ/GPU_MCP_SIGNING_SERVICE
+```
+
+### 授予存取權並呼叫工具 {#grant-access-and-call-a-tool}
+
+[將伺服器與工具授予虛擬金鑰或團隊](./mcp_grant_access.md)。將 `LITELLM_API_KEY` 設定為呼叫者的金鑰，並將 `LITELLM_URL` 設定為 proxy 的基底 URL（例如，`https://litellm.example.com`）。列出該金鑰可見的工具。
+
+```bash
+curl --fail-with-body "$LITELLM_URL/mcp-rest/tools/list?server_id=gpu_tools" \
+  -H "Authorization: Bearer $LITELLM_API_KEY"
+```
+
+從清單中複製工具的 `name`，並提供符合其 `inputSchema` 的引數。例如，如果清單包含 `histogram`，且其必填引數為 `asset_id`，請以處理常式可以讀取的資產呼叫它。
+
+```bash
+curl --fail-with-body "$LITELLM_URL/mcp-rest/tools/call" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"server_id":"gpu_tools","name":"histogram","arguments":{"asset_id":"sample"}}'
+```
+
+回應會包含上游工具的結果。若要從 MCP 用戶端使用該工具，請透過 Streamable HTTP 連線到 `$LITELLM_URL/mcp`，並帶上標頭 `x-litellm-api-key: Bearer <virtual-key>`。用戶端可以探索並呼叫同一個工具。[MCP 用戶端設定](./mcp_config_reference.md)
+
+### 透過 AgentCore Gateway 公開 GPU Lambda 函式 {#gpu-lambda-endpoint}
+
+對於 [Lambda 受管執行個體上的 GPU 加速事件函式](https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-gpu-getting-started.html)，請建立一個具有 IAM 入站授權（`AWS_IAM`）的 AgentCore Gateway。將該函式新增為 Lambda 目標，並設定與處理常式相符的工具名稱、描述與輸入結構描述。AgentCore 會在每個工具名稱前加上其目標名稱，因此 `textures` 目標上的 `histogram` 會顯示為 `textures___histogram`。[Lambda 目標設定與工具結構描述](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-add-target-lambda.html)
+
+| AWS 身分 | 權限 |
+| --- | --- |
+| LiteLLM 的簽署角色 | 閘道 ARN 上的 `bedrock-agentcore:InvokeGateway`。[閘道呼叫者政策](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-inbound-auth.html) |
+| AgentCore Gateway 服務角色 | 目標函式 ARN 上的 `lambda:InvokeFunction`。對於跨帳戶函式，也請在該函式的資源政策中授予此角色存取權。[Lambda 目標權限](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-prerequisites-permissions.html) |
+
+將 `GPU_MCP_REGION` 與 `GATEWAY_ID` 設定為您的 AgentCore Gateway 的區域與 ID。在 LiteLLM 中註冊時，請使用回傳的 `gatewayUrl`（包含 `/mcp`）作為伺服器 URL。[AWS CLI `get-gateway`](https://docs.aws.amazon.com/cli/latest/reference/bedrock-agentcore-control/get-gateway.html)
+
+```bash
+export GPU_MCP_SIGNING_SERVICE=bedrock-agentcore
+GPU_MCP_URL=$(aws bedrock-agentcore-control get-gateway \
+  --region "$GPU_MCP_REGION" --gateway-identifier "$GATEWAY_ID" \
+  --query gatewayUrl --output text)
+export GPU_MCP_URL
+```
+
 ## 設定參考 {#config-reference}
 
 | 欄位 | 必填 | 說明 |
 |-------|----------|-------------|
-| `url` | 是 | AgentCore MCP 伺服器 URL（含 URL 編碼的 ARN） |
+| `url` | 是 | 受 SigV4 保護的 MCP 端點。對於 AgentCore Runtime，請使用附帶 URL 編碼 runtime ARN 的叫用 URL。對於 AgentCore Gateway，請使用回傳的 `gatewayUrl`，包含 `/mcp`。 |
 | `transport` | 是 | 必須為 `"http"` |
 | `auth_type` | 是 | 必須為 `"aws_sigv4"` |
 | `aws_access_key_id` | 否 | AWS access key。支援 `os.environ/VAR_NAME`。若省略則回退至 boto3 憑證鏈 |

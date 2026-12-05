@@ -161,6 +161,7 @@ LiteLLM 支援的任何搜尋提供者都能執行 Claude Code 的網路搜尋�
 | [**Grounding with Bing**](../search/bing_grounding.md) | `bing_grounding` | `BING_GROUNDING_PROJECT_ENDPOINT`、`BING_GROUNDING_MODEL`、Azure 憑證或 `BING_GROUNDING_TOKEN` |
 | [**DeepSeek**](../search/deepseek.md) | `deepseek` | `DEEPSEEK_API_KEY` |
 | [**xAI X Search**](https://docs.x.ai/developers/tools/x-search)（自 v1.109.0 起） | `xai` | `XAI_API_KEY` |
+| [**Seltz**](../search/seltz.md) | `seltz` | `SELTZ_API_KEY` |
 
 請參閱[所有支援的搜尋提供者](../search/index.md)，以取得詳細的設定說明與各提供者專屬參數。
 

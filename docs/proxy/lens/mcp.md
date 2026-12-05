@@ -1,6 +1,6 @@
 ---
 title: "Lens MCP 伺服器"
-description: "將程式碼代理程式連接至唯讀的 Lens MCP 端點，以列出 trace、開啟附有步驟與費用的執行，並讀取其回合。"
+description: "將 MCP 用戶端連接至 Lens，以檢查代理程式追蹤；具備管理員存取權時，還能讀取發現、追蹤訊號與報告。"
 slug: "/proxy/lens/mcp"
 ---
 
@@ -8,52 +8,65 @@ slug: "/proxy/lens/mcp"
 
 {/* keep-version-note: The MCP endpoint ships with the Lens server, independent of a LiteLLM release. */}
 
-Lens 在 `/lens/mcp` 提供一個唯讀的 [MCP](https://modelcontextprotocol.io) 端點，讓程式碼代理程式可以查詢自己的執行：列出 trace、開啟附有步驟與費用的執行，並讀取其回合。它是 Lens 伺服器的一部分，因此不需要安裝任何東西，而且永遠與您的 Lens 版本一致。
+唯讀的 [Lens MCP 伺服器](https://modelcontextprotocol.io) 內建於 Lens。請使用它檢查代理程式執行、步驟、錯誤與已記錄的支出。Proxy 管理員與唯讀管理員檢視者在使用管理員憑證時，也能檢查發現、追蹤訊號與報告。
 
-## 連接您的程式碼代理程式 {#connect-your-coding-agent}
+## 標準 MCP 設定 {#standard-mcp-setup}
 
-開啟 **Connectors > Set up Lens MCP**。選擇用戶端應用程式、為連線命名，並選擇到期日。檢視者角色需要管理員建立連線
+請開啟 **Connectors > Set up Lens MCP**。選擇您的用戶端或 **Other**、為連線命名，並選擇到期日。建立完成後，請從 **Standard MCP setup** 複製 URL。請以 Streamable HTTP 設定用戶端，並加上 `Authorization: Bearer <credential>` 標頭。
 
-獨立 Lens 只會顯示一次專用的唯讀權杖。請將它儲存在您的 secret 存放處。透過已連接的閘道時，請使用屬於您已登入使用者的 LiteLLM 金鑰。追蹤金鑰無法讀取追蹤
+| 部署方式 | URL | 憑證 |
+| --- | --- | --- |
+| Lens through LiteLLM | `https://gateway.example.com/lens/mcp/<connection-id>` | 請使用您的 LiteLLM 金鑰，或為同一使用者建立一把具備 Lens 讀取權限的金鑰。 |
+| Standalone Lens | `https://lens.example.com/lens/mcp/<connection-id>` | 請使用建立時只顯示一次的專用 Lens MCP 權杖。請將它儲存在 secret 存放處。 |
 
-請設定 **Setup** 中顯示的環境變數，然後複製產生的用戶端設定。例如，獨立 Codex 連線使用：
+請使用 Setup 中顯示的確切 URL。追蹤金鑰可以傳送追蹤，但無法讀取追蹤。檢視者角色無法自行建立具名連線。
+
+## 用戶端專屬設定 {#client-specific-setup}
+
+請展開 **Client-specific setup**，查看 Codex、Claude Code 或 Cursor 的操作說明。請在啟動用戶端前，先設定 Setup 中顯示的憑證環境變數，再複製產生的設定。例如，Codex 中的閘道連線使用：
 
 ```sh
-export LENS_MCP_TOKEN='<your saved MCP token>'
-codex mcp add lens --url 'https://lens.example.com/lens/mcp/<connection-id>' \
-  --bearer-token-env-var LENS_MCP_TOKEN
+codex mcp add lens --url 'https://gateway.example.com/lens/mcp/<connection-id>' \
+  --bearer-token-env-var LITELLM_API_KEY
 ```
 
-請將位址與連線 ID 換成 Setup 中顯示的值。您的程式碼代理程式啟動時，必須能讀取該權杖環境變數
-
-請將入門提示詞複製到您的程式碼代理程式中。Lens 在所選時間範圍內記錄到一次成功的工具呼叫後，就會顯示 **Connected**。空白結果仍可能是成功的連線：請傳送一筆追蹤，或放寬代理程式與時間篩選條件
-
-![Lens MCP 簡介，顯示三個設定步驟與設定指南連結](/img/lens/connectors-demo.png)
-
-*示範模式會說明設定方式。請關閉 Demo data 以建立真正的連線*
+請試用 Setup 中的入門提示詞。Lens 在所選時間範圍內記錄到一次成功的工具呼叫後，就會顯示 **Connected**。如果呼叫成功卻找不到追蹤，請傳送一筆追蹤或放寬篩選條件。請關閉 Demo data 以建立真正的連線。
 
 ## 檢查存取權與用量 {#check-access-and-usage}
 
-**Access** 會列出連線擁有者、範圍、到期日與撤銷狀態。**Usage** 會顯示所選時間範圍內的工具呼叫、錯誤與上次使用時間。它只會記錄中繼資料，不會記錄工具引數、結果、提示詞或憑證
+**Access** 會列出連線擁有者、範圍、到期日與撤銷狀態。**Usage** 會記錄工具名稱、錯誤與上次使用時間，不會儲存引數、結果、提示詞或憑證。
 
-獨立權杖可以讀取所有追蹤，且僅限用於 MCP。閘道連線會強制執行目前呼叫者的使用者與團隊權限。其他使用者的金鑰無法使用您具名的連線
+專用的獨立 MCP 權杖可透過其具名端點讀取工作區的所有追蹤。它不會授予發現、訊號、報告或其他 Lens API 的存取權。閘道連線會強制執行呼叫者目前的 LiteLLM 使用者、團隊與角色權限。屬於其他使用者的金鑰無法使用具名連線。撤銷連線並不會撤銷 LiteLLM 金鑰或其其他權限。
 
-撤銷具名的閘道連線，並不會撤銷底層的 LiteLLM 金鑰或其其他存取權。若要完全移除，請在 LiteLLM 中管理該金鑰
+直接的 `/lens/mcp` 端點也接受透過已連接閘道的 LiteLLM 金鑰，以及 Lens 本身的獨立 Lens 管理員憑證。如果不需要具名連線，請使用該直接端點。在獨立部署中，請妥善保管管理員憑證；它在 MCP 之外也會授予管理員存取權。請參閱 [Lens 存取參考文件](./api.md#access)。
 
-## 現有用戶端 {#existing-clients}
+## 透過 LiteLLM MCP 閘道使用 Lens {#use-lens-through-the-litellm-mcp-gateway}
 
-原始的 `/lens/mcp` 端點仍接受獨立管理員權杖與閘道金鑰。為了到期日、撤銷與獨立的用量記錄，請優先使用 Setup 中的具名連線。驗證詳細資訊請參閱[存取參考文件](./api.md#access)
+在具備內建 Lens MCP 整合的 LiteLLM 版本中，已連接的 Lens 執行個體會以 `lens` 伺服器的形式出現，無需手動註冊。請將 MCP 用戶端的 Streamable HTTP URL 設為 `https://gateway.example.com/mcp`，並以 bearer 憑證傳送您自己的 LiteLLM 金鑰。金鑰與團隊需要與其他伺服器相同的 MCP 伺服器授權。對於一般使用者，即使由團隊提供伺服器授權，也請以 `user_id` 將金鑰指派給該使用者。LiteLLM 會以已驗證呼叫者的身分，將請求轉送至 Lens，而 Lens 會套用該呼叫者的追蹤範圍與管理員角色。不需要共用的 MCP 憑證或具名 Lens 連線。
+
+如果您已註冊過名為 `lens` 的伺服器，LiteLLM 會保留該註冊。若要使用內建伺服器，請重新命名現有項目並重新啟動閘道。
+
+在較舊的 LiteLLM 版本中，您可以使用直接的 `/lens/mcp` 端點，或手動註冊[遠端 Streamable HTTP 伺服器](/docs/mcp)。若要手動註冊，上游請求需要 Lens 在該 URL 接受的憑證。您可以為每位使用者註冊一個獨立的具名 Lens URL，並使用該使用者的憑證。請勿為這些項目設定共用的管理員憑證；Lens 會評估它收到的憑證。
 
 ## 工具 {#tools}
 
-| 工具 | 傳回的內容 |
-| --- | --- |
-| `list_agents` | 傳送 trace 的代理程式，附有執行與失敗次數 |
-| `list_traces` | 最新的 trace，最新者優先，附有輸入預覽、狀態、模型、token 數量與費用。使用 `agent` 篩選，以 `hours` 擴大時間範圍（預設為 24），並以 `cursor` 分頁 |
-| `get_trace` | 一個 trace：附有總費用的摘要、其代理程式，以及依序排列的 span。使用 `cursor` 與 `page_size` 分頁 |
-| `get_trace_conversation` | trace 所屬工作階段的較早回合：每次先前的使用者輸入及其代理程式的回答，最舊者優先。trace 本身的輸入與輸出位於 `get_trace` 與 `get_span` |
-| `get_span` | 一個 span，附有其完整的輸入、輸出與屬性。其費用位於 `get_trace` 中的該 span 上 |
+請使用 `tools/list` 查看您的 Lens 版本與憑證支援哪些工具。如果您的 Lens 版本只提供五個追蹤工具，它們仍可透過內建閘道運作。請升級 Lens，以取得管理員用的分析工具。
 
-費用是 `spend` 欄位，以美元計。當呼叫透過 LiteLLM 閘道時才會填入，因為價格是在該處得知。
+| 工具 | 傳回的內容 | 所需存取權 |
+| --- | --- | --- |
+| `list_agents` | 傳送追蹤的代理程式，附有執行與失敗次數。 | 追蹤讀取 |
+| `list_traces` | 最近的追蹤，附有狀態、模型、token、費用與輸入預覽。使用 `agent` 或 `hours` 篩選（預設為 24）；以 `cursor` 分頁。 | 追蹤讀取 |
+| `get_trace` | 一次執行的摘要、代理程式與 span。使用 `cursor` 與 `page_size` 分頁。 | 追蹤讀取 |
+| `get_trace_conversation` | 執行所屬工作階段中較早的使用者與代理程式回合，最舊者優先。 | 追蹤讀取 |
+| `get_span` | 給定 `trace_id` 與 `span_id` 的 span，附有其完整的輸入、輸出與屬性。 | 追蹤讀取 |
+| `list_findings` | 發現摘要，附有 ID、標題、優先順序與狀態。可選擇以 `investigation_id` 篩選。 | 管理員讀取 |
+| `get_finding` | 給定 `investigation_id` 與 `finding_id` 的發現，附有證據。 | 管理員讀取 |
+| `get_trace_signals` | 給定 `trace_id` 的已儲存訊號旗標與分類狀態。若 `list_traces` 有提供 `trace_ref`，請傳入它以讀取該次執行的分類。此工具不會執行訊號評估。 | 管理員讀取 |
+| `list_reports` | 已儲存的 Lens 報告摘要，最新者優先。 | 管理員讀取 |
+| `get_report` | 給定 `report_id` 的已儲存報告，附有其可用的結果與引用。 | 管理員讀取 |
 
-每個工具都是唯讀的。端點會以一個 JSON 回應回答每個請求，或每批最多 16 個請求。它不會在請求之間保留工作階段，也不會開啟事件串流，因此 `GET /lens/mcp` 會傳回 `405`。
+**追蹤讀取**僅限於該憑證可讀取的追蹤。每當追蹤清單提供 `trace_ref` 時，請傳入它，讓後續工具讀取同一筆執行。當 LiteLLM 閘道為呼叫計價時，`spend` 欄位以美元計。
+
+**管理員讀取**需要 proxy 管理員、唯讀管理員檢視者，或使用直接端點的獨立管理員。僅有追蹤存取權並不會授予發現、訊號或報告的存取權，即使它們引用了可讀取的追蹤。Lens 只會向符合資格的憑證公告分析工具，並拒絕未經授權的呼叫。
+
+端點接受 JSON-RPC POST，包括最多 16 個請求的批次。它不會保留 MCP 工作階段，也不提供 OAuth 或伺服器事件串流。對 MCP URL 發出 GET 會傳回 HTTP 405。這些工具無法變更發現、觸發評估或產生報告。
