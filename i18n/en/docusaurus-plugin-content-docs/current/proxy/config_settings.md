@@ -680,6 +680,9 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ANTHROPIC_AWS_API_KEY | API key for Claude on AWS. When it is set, requests carry the key instead of being signed with AWS SigV4
 | ANTHROPIC_AWS_BASE_URL | Base URL for Claude on AWS, read before `ANTHROPIC_AWS_API_BASE`. When neither is set the endpoint is derived from the resolved AWS region
 | ANTHROPIC_AWS_WORKSPACE_ID | Anthropic workspace ID sent with Claude on AWS requests, unless a workspace ID is passed per request. `ANTHROPIC_WORKSPACE_ID` is accepted as a fallback
+| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.114.0" /> Full `.../invoke` base URL for Claude on Google Cloud (Anthropic managed), used when a deployment sets none of `api_base`, `vertex_project` and `workspace_id`. It replaces the URL LiteLLM builds from the project and workspace
+| ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.114.0" /> Google Cloud project for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `vertex_project`. Without it, the project of the credentials is used
+| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.114.0" /> Claude workspace ID for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `workspace_id`
 | ANTHROPIC_WORKSPACE_ID | Fallback for `ANTHROPIC_AWS_WORKSPACE_ID`
 | ANYSCALE_API_BASE | Base URL for Anyscale. Default is https://api.endpoints.anyscale.com/v1
 | APISERPENT_API_BASE | Base URL for the APISerpent search provider
@@ -1484,7 +1487,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MAX_TOKEN_TRIMMING_ATTEMPTS | Maximum number of attempts to trim a token message. Default is 10
 | MAXIMUM_TRACEBACK_LINES_TO_LOG | Maximum number of lines to log in traceback in LiteLLM Logs UI. Default is 100
 | MAX_RETRY_DELAY | Maximum delay in seconds for retrying requests. Default is 8.0
-| MAX_LANGFUSE_INITIALIZED_CLIENTS | Maximum number of Langfuse clients to initialize on proxy. Default is 50. This is set since langfuse initializes 1 thread everytime a client is initialized. We've had an incident in the past where we reached 100% cpu utilization because Langfuse was initialized several times.
+| MAX_LANGFUSE_INITIALIZED_CLIENTS | Maximum number of Langfuse clients to initialize on proxy. Default is 50. This is set since langfuse initializes 1 thread every time a client is initialized. We've had an incident in the past where we reached 100% cpu utilization because Langfuse was initialized several times.
 | MAX_MCP_SEMANTIC_FILTER_TOOLS_HEADER_LENGTH | Maximum header length for MCP semantic filter tools. Default is 150
 | MAX_POLICY_ESTIMATE_IMPACT_ROWS | Maximum number of rows returned when estimating the impact of a policy. Default is 1000
 | MAX_PAYLOAD_SIZE_FOR_DEBUG_LOG | Maximum payload size in bytes for full DEBUG serialization. Payloads exceeding this will be truncated in logs. Default is 102400 (100 KB)
