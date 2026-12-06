@@ -28,4 +28,4 @@ description: 保護您的 LiteLLM 閘道、管理密鑰，並檢視網路與合�
 
 ## 身分與存取 {#identity-and-access}
 
-[驗證](../authentication.md)可識別呼叫者與登入管理介面的人員。[存取管理](../access_management/inheritance.md)控制他們可以使用與管理哪些模型、MCP 伺服器與代理程式。
+[驗證](../authentication.md)可識別呼叫者與登入管理介面的人員。[存取管理](../access_management/overview.md)控制他們可以使用與管理哪些模型、MCP 伺服器與代理程式。

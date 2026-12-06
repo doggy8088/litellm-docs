@@ -251,11 +251,11 @@ curl -sS http://localhost:4000/v1/responses \
 x-mcp-debug-inbound-auth: x-litellm-api-key=Bearer****1234
 x-mcp-debug-oauth2-token: (none)
 x-mcp-debug-auth-resolution: no-auth
-x-mcp-debug-outbound-url: https://mcp.deepwiki.com/mcp
+x-mcp-debug-outbound-url: https://mcp.deepwiki.com
 x-mcp-debug-server-auth-type: (none)
 ```
 
-`x-mcp-debug-auth-resolution` 會告訴您 LiteLLM 如何解析外送驗證：`oauth2-passthrough`、`m2m-client-credentials`、`per-request-header`、`static-token`，或 `no-auth`。`x-mcp-debug-outbound-url` 會確認 proxy 實際呼叫了哪個上游。值會被遮罩，因此這些標頭可安全地包含在支援套件中
+`x-mcp-debug-auth-resolution` 會告訴您 LiteLLM 如何解析外送驗證：`oauth2-passthrough`、`m2m-client-credentials`、`per-request-header`、`static-token`，或 `no-auth`。`x-mcp-debug-outbound-url` 會確認 proxy 呼叫了哪個上游主機。只顯示來源（通訊協定、主機、連接埠），不顯示路徑或查詢字串。值會被遮罩，因此這些標頭可安全地包含在支援套件中
 
 對於 Claude Code，請將除錯標頭加入您的 MCP 設定：
 

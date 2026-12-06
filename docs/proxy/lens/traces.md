@@ -8,7 +8,7 @@ slug: /proxy/lens/traces
 
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
-追蹤會記錄一次代理程式執行，包括其輸入、回應、模型呼叫與工具呼叫。兩個工作區使用相同的追蹤檢視器。若要調查支出，請從[用量總覽](./company-usage.md)或[機會](./opportunities.md)開啟一個工作階段。在[代理程式開發](./agent-development.md)中，請開啟 **Traces**，或在 **Agents** 中依代理程式瀏覽
+追蹤會記錄一次代理程式執行，包括其輸入、回應、模型呼叫與工具呼叫。兩個工作區使用相同的追蹤檢視器。若要調查支出，請從[用量總覽](./company-usage.md)或[洞察](./insights.md)開啟一個工作階段。在[代理程式開發](./agent-development.md)中，請開啟 **Traces**，或在 **Agents** 中依代理程式瀏覽。
 
 ## 檢查請求時間 {#check-request-timings}
 

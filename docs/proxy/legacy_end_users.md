@@ -19,12 +19,6 @@ import TabItem from '@theme/TabItem';
 
 請保留本參考文件以查閱 `/customer/*`、舊版身分欄位、預算、模型限制與物件權限。如需現有儀表板，請參閱[舊版客戶用量](./customer_usage.md)。
 
-:::info 客戶與內部使用者
-
-`user` 欄位以及 `x-litellm-customer-id` 與 `x-litellm-end-user-id` 標頭指稱的是您的應用程式所服務的客戶。在其中任何一處傳送內部使用者的 ID，不會讓請求以該 LiteLLM 使用者的身分通過驗證，也不會套用其個人預算。請求上的憑證會決定內部使用者與團隊，而客戶的上限會與適用於該憑證的上限一併檢查。請參閱[客戶與終端使用者](./multi_tenant_architecture.md#customers)與[哪些上限適用於請求](./access_management/inheritance.md#budgets)。若要設定預設的客戶預算，請使用 [`max_end_user_budget_id`](#default-budget-for-all-customers)；浮點數 `max_end_user_budget` 設定不會有任何作用。
-
-:::
-
 ## 追蹤客戶花費 + 權限 {#tracking-customer-spend--permissions}
 
 ### 1. 使用客戶 ID 發出 LLM API 請求 {#1-make-llm-api-call-w-customer-id}

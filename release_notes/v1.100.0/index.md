@@ -466,7 +466,7 @@ pip install litellm==1.100.0
 
 ## 支出追蹤、預算與速率限制 {#spend-tracking-budgets-and-rate-limiting}
 
-- **[預算與速率限制](../../docs/proxy/budgets)**
+- **[預算與速率限制](../../docs/proxy/users)**
     - 在新的 `LiteLLM_BudgetWindowSpend` 資料表中追蹤每個視窗的預算支出，並透過主鍵從中讀取強制執行，因此視窗預算檢查不再在大型資料表上彙總 `LiteLLM_SpendLogs` - [PR #35854](https://github.com/BerriAI/litellm/pull/35854), [PR #35887](https://github.com/BerriAI/litellm/pull/35887)
     - 新增可選加入的 `budget_rollover` 設定，將超出上限的支出帶到下一個視窗，而不是在重設時豁免，並在此輪替變更後讓 proxy 繼續以 Python 3.11 啟動 - [PR #38514](https://github.com/BerriAI/litellm/pull/38514), [PR #38687](https://github.com/BerriAI/litellm/pull/38687)
     - 在模型存取群組上強制共用預算：透過 `PUT /access_group/{group}/budget` 在群組上設定一個預算，而使用該群組的每個金鑰都從同一個資金池支取 - [PR #38784](https://github.com/BerriAI/litellm/pull/38784)

@@ -329,11 +329,11 @@ curl -X POST http://localhost:4000/a2a/my-agentcore-runtime/message/send \
 
 每個 AgentCore runtime 工作階段都是自己的 microVM：重複使用相同的 `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id` 會保留對話內容，而將兩個呼叫者混入同一個工作階段會導致彼此之間的內容外洩。LiteLLM 依下列順序選取該工作階段 id：
 
-1. **`params.message.contextId`**，位於 A2A 請求中，並以呼叫的 API 金鑰為範圍，因此兩個金鑰永遠不會在同一個 `contextId` 上衝突。這是每個對話隔離工作階段的建議方式。
+1. **`params.message.contextId`**，位於 A2A 請求中，以呼叫的 API 金鑰為範圍。當 `custom_auth` 回傳已驗證的 `user_id` 時，LiteLLM 也會將工作階段限定於該使用者。這可隔離共用閘道金鑰背後不同使用者的工作階段。
 2. 代理程式的 `litellm_params` 中的 **`runtimeSessionId`**（請參閱 [Available Parameters](#available-parameters)），僅在請求未帶有 `contextId` 時使用。省略 `contextId` 的每個呼叫者都會共用這一個工作階段。
 3. 當以上皆未設定時，會產生一個新的 id。每個請求都會取得自己的工作階段，因此不會保留多輪對話內容。
 
-若要在多輪之間維持對話，請在該對話的每次 `message/send` 或 `message/stream` 呼叫中傳送相同的 `contextId`，並為每個新對話或最終使用者使用不同的 `contextId`：
+若要在多輪之間維持對話，請在該對話的每次 `message/send` 或 `message/stream` 呼叫中傳送相同的 `contextId`，並為每個新對話使用不同的 `contextId`：
 
 ```bash showLineNumbers
 curl -X POST http://localhost:4000/a2a/my-agentcore-runtime/message/send \
@@ -354,7 +354,9 @@ curl -X POST http://localhost:4000/a2a/my-agentcore-runtime/message/send \
   }'
 ```
 
-AWS 要求 runtime 工作階段 id 為 33-256 個字元。LiteLLM 會在檢查前，先在 `contextId` 前加上呼叫金鑰的 16 字元雜湊，因此 `contextId` 本身至少需要 16 個字元；UUID（36 個字元）則很充裕。超出該範圍的 `contextId`（或已設定的 `runtimeSessionId`）會在任何請求送達 AWS 之前，以 HTTP 400 和 JSON-RPC `-32602` 錯誤遭到拒絕，而不是無聲地退回共用工作階段。
+AWS 要求 runtime 工作階段 id 為 33-256 個字元。對於以金鑰為範圍的工作階段，LiteLLM 會在檢查長度前先加上一組 16 字元雜湊與分隔符號。請使用 16–239 個字元的 `contextId`。對於回傳已驗證使用者 ID、但沒有 API 金鑰的自訂驗證，LiteLLM 接受 33–256 個字元的 `contextId`，並以雜湊讓 runtime 工作階段 ID 維持在 AWS 的限制內。UUID 同時符合兩個範圍。超出該範圍的 `contextId`（或已設定的 `runtimeSessionId`）會在任何請求送達 AWS 之前，以 HTTP 400 和 JSON-RPC `-32602` 錯誤遭到拒絕，而不是無聲地退回共用工作階段。
+
+升級為以使用者為範圍的 AgentCore 工作階段後，現有以 `custom_auth` 驗證（附已驗證使用者 ID）且帶有對話內容的對話，將開始一個新的 runtime 工作階段。
 
 ### 驗證 {#a2a-gateway-authentication}
 

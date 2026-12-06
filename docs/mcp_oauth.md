@@ -556,7 +556,7 @@ curl -X POST http://localhost:4000/atlassian_mcp/mcp \
 | `x-mcp-debug-inbound-auth` | 顯示有哪些傳入的驗證標頭存在。 |
 | `x-mcp-debug-oauth2-token` | OAuth2 權杖（已遮罩）。如果 LiteLLM 金鑰外洩，會顯示 `SAME_AS_LITELLM_KEY`。 |
 | `x-mcp-debug-auth-resolution` | 使用了哪種驗證方法：`oauth2-passthrough`、`m2m-client-credentials`、`per-request-header`、`static-token`，或 `no-auth`。 |
-| `x-mcp-debug-outbound-url` | 上游 MCP 伺服器 URL。 |
+| `x-mcp-debug-outbound-url` | 上游 MCP 伺服器 URL 的來源（通訊協定、主機、連接埠）。不顯示路徑與查詢字串。 |
 | `x-mcp-debug-server-auth-type` | 伺服器上設定的 `auth_type`。 |
 
 **範例，健康的 OAuth2 passthrough：**
@@ -565,7 +565,7 @@ curl -X POST http://localhost:4000/atlassian_mcp/mcp \
 x-mcp-debug-inbound-auth: x-litellm-api-key=Bearer****1234; authorization=Bearer****ef01
 x-mcp-debug-oauth2-token: Bearer****ef01
 x-mcp-debug-auth-resolution: oauth2-passthrough
-x-mcp-debug-outbound-url: https://mcp.atlassian.com/v1/mcp
+x-mcp-debug-outbound-url: https://mcp.atlassian.com
 x-mcp-debug-server-auth-type: oauth2
 ```
 
@@ -575,7 +575,7 @@ x-mcp-debug-server-auth-type: oauth2
 x-mcp-debug-inbound-auth: authorization=Bearer****1234
 x-mcp-debug-oauth2-token: Bearer****1234 (SAME_AS_LITELLM_KEY - likely misconfigured)
 x-mcp-debug-auth-resolution: oauth2-passthrough
-x-mcp-debug-outbound-url: https://mcp.atlassian.com/v1/mcp
+x-mcp-debug-outbound-url: https://mcp.atlassian.com
 x-mcp-debug-server-auth-type: oauth2
 ```
 

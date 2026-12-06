@@ -203,4 +203,4 @@ LiteLLM Logs 為平台、安全與 FinOps 團隊提供共享代理程式活動�
 
 其結果是一個具有清楚安全與財務邊界的共用代理程式平台：使用者可存取其已核准的工具與資料，支出會歸屬至正確的業務單位，而每個單位則透過單一共用代理程式部署獨立治理。
 
-請探索 [Agent Gateway](../../docs/a2a)、[MCP Gateway](../../docs/mcp) 與 [預算及速率限制控制](../../docs/proxy/budgets)，以在您的 LiteLLM 部署中建構此模式。
+請探索 [Agent Gateway](../../docs/a2a)、[MCP Gateway](../../docs/mcp) 與 [預算及速率限制控制](../../docs/proxy/users)，以在您的 LiteLLM 部署中建構此模式。

@@ -9,7 +9,7 @@ import Image from '@theme/IdealImage';
 ## 必要條件 {#prerequisites}
 
 - Claude Code 已設定為使用 LiteLLM
-- Claude Code 虛擬金鑰屬於具有 [`max_budget`](../proxy/internal_user_budgets.md) 的使用者
+- Claude Code 虛擬金鑰屬於具有 [`max_budget`](../proxy/users.md#internal-user) 的使用者
 - 已安裝 `curl` 和 `jq`
 
 請使用使用者虛擬金鑰，而不是 proxy master key。未提供 `user_id` 就呼叫 `/user/info` 時，會回傳與已驗證金鑰關聯的使用者。

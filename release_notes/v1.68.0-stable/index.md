@@ -83,7 +83,7 @@ LiteLLM v1.68.0-stable 即將上線。以下是此版本的重點摘要：
 export LITELLM_RATE_LIMIT_ACCURACY=true
 ```
 
-[在此閱讀更多](/docs/proxy/rate_limits#multi-instance-rate-limiting)
+[在此閱讀更多](/docs/proxy/users#multi-instance-rate-limiting)
 
 ## 新模型 / 更新模型 {#new-models--updated-models}
 - **Gemini（[VertexAI](https://docs.litellm.ai/docs/providers/vertex#usage-with-litellm-proxy-server) + [Google AI Studio](https://docs.litellm.ai/docs/providers/gemini)）**
@@ -129,8 +129,8 @@ export LITELLM_RATE_LIMIT_ACCURACY=true
     - [computer-use-preview](../../docs/providers/openai/responses_api#computer-use) 成本追蹤 / 定價 [PR](https://github.com/BerriAI/litellm/pull/10422)
     - [gpt-4o-mini-tts](../../docs/providers/openai/text_to_speech) 輸入成本追蹤 - [PR](https://github.com/BerriAI/litellm/pull/10462)
 - **[Fireworks AI](../../docs/providers/fireworks_ai)** - 定價更新 - 新的 `0-4b` 模型定價級距 + llama4 模型定價
-- **[預算](../../docs/proxy/budgets)**
-    - [預算重設](../../docs/proxy/budget_reset_and_tz) 現在會在日／週／月開始時發生 - [PR](https://github.com/BerriAI/litellm/pull/10333)
+- **[預算](../../docs/proxy/users#set-budgets)**
+    - [預算重設](../../docs/proxy/users#reset-budgets) 現在會在日／週／月開始時發生 - [PR](https://github.com/BerriAI/litellm/pull/10333)
     - 在 Key 超過門檻時觸發 [Soft Budget Alerts](../../docs/proxy/alerting#soft-budget-alerts-for-virtual-keys) - [PR](https://github.com/BerriAI/litellm/pull/10491)
 - **[Token 計數](../../docs/completion/token_usage#3-token_counter)**
     - 重寫 token_counter() 函式以防止 token 計數不足 - [PR](https://github.com/BerriAI/litellm/pull/10409)
@@ -156,8 +156,8 @@ export LITELLM_RATE_LIMIT_ACCURACY=true
 ## 效能 / 負載平衡 / 可靠性改進 {#performance--loadbalancing--reliability-improvements}
 - **[Redis](../../docs/proxy/caching)**
     - 確保所有 redis 佇列都會定期清空，這修正了在使用請求標籤時 redis 佇列大小會無限成長的問題 - [PR](https://github.com/BerriAI/litellm/pull/10393)
-- **[速率限制](/docs/proxy/rate_limits)**
-    - [多執行個體速率限制](/docs/proxy/rate_limits#multi-instance-rate-limiting) 支援跨 keys/teams/users/customers - [PR](https://github.com/BerriAI/litellm/pull/10458), [PR](https://github.com/BerriAI/litellm/pull/10497), [PR](https://github.com/BerriAI/litellm/pull/10500)
+- **[速率限制](/docs/proxy/users#set-rate-limits)**
+    - [多執行個體速率限制](/docs/proxy/users#multi-instance-rate-limiting) 支援跨 keys/teams/users/customers - [PR](https://github.com/BerriAI/litellm/pull/10458), [PR](https://github.com/BerriAI/litellm/pull/10497), [PR](https://github.com/BerriAI/litellm/pull/10500)
 - **[Azure OpenAI OIDC](../../docs/providers/azure#entra-id---use-azure_ad_token)**
     - 允許在 [OIDC Auth](../../docs/providers/azure#entra-id---use-azure_ad_token) 中使用 litellm 定義的參數 - [PR](https://github.com/BerriAI/litellm/pull/10394)
 

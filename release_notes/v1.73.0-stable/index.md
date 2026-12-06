@@ -237,7 +237,7 @@ v1.73.0 新增了將新使用者指派給預設團隊的能力。這讓在貴公
     - 正確回傳使用者電子郵件 - [PR](https://github.com/BerriAI/litellm/pull/11783)
 - **[模型管理](../../docs/proxy/model_management)**
     - 允許編輯既有 model 的 model access group - [PR](https://github.com/BerriAI/litellm/pull/11783)
-- **[團隊管理](/docs/proxy/multi_tenant_architecture)**
+- **[團隊管理](/docs/proxy/user_management_heirarchy)**
     - 允許為新使用者設定預設 team - [PR](https://github.com/BerriAI/litellm/pull/11874), [PR](https://github.com/BerriAI/litellm/pull/11877)
     - 修正預設 team 設定 - [PR](https://github.com/BerriAI/litellm/pull/11887)
 - **[SCIM](/docs/tutorials/scim_litellm)**

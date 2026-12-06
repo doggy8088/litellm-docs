@@ -43,7 +43,7 @@ sequenceDiagram
 
 ## 必要條件 {#prerequisites}
 
-您需要一個由資料庫支援的 LiteLLM proxy（SCIM 與 `auto_register` 都會寫入其中）、Enterprise 授權（SCIM 與 JWT 驗證皆為 Enterprise 功能）、您的 proxy `master_key`，以及一個支援 JWT 的 OIDC 與支援 SCIM 2.0 佈建的身分提供者（Okta、Entra ID、OneLogin、Keycloak、Auth0、Google Workspace）。若您的身分提供者無法連到 proxy 以推送 SCIM，請跳過步驟 2，並參閱[私人網路或沒有 SCIM](#no-scim)。
+您需要一個由資料庫支援的 LiteLLM proxy（SCIM 與 `auto_register` 都會寫入其中）、Enterprise 授權（SCIM 與 JWT 驗證皆為 Enterprise 功能）、您的 proxy `master_key`，以及一個支援 JWT 的 OIDC 與支援 SCIM 2.0 佈建的身分提供者（Okta、Entra ID、OneLogin、Keycloak、Auth0、Google Workspace）。
 
 ---
 
@@ -162,78 +162,6 @@ curl 'https://your-litellm-proxy:4000/jwt/key/mapping/list?page=1&size=50' \
 若要將自動註冊的金鑰與正確的 SCIM provisioned 使用者關聯，請在 SCIM 與 JWT claims 之間設定一致的身分值。LiteLLM 會將 SCIM `userName` 儲存為 `user_id`，並將 `emails[0].value` 儲存為 `user_email`。`externalId` 屬性會在 `PUT` 和 `PATCH` 請求中儲存為 `sso_user_id`，但在初始 `POST` 期間不會；因此，在使用者更新之前，`sso_user_id` 可能會保持空白。請參閱 [屬性對應表](../tutorials/scim_litellm.md#user-attribute-mapping)。
 
 設定 `user_id_jwt_field` 以參照包含與 SCIM `userName` 所提供相同值的 JWT claim。當 `emails[0].value` 與由 `user_email_jwt_field` 設定的 JWT claim 相符時，LiteLLM 也可以透過電子郵件比對既有使用者。將 `virtual_key_claim_field` 設為全域唯一值，例如電子郵件地址或穩定的 subject 識別碼，以避免多個使用者共用相同的金鑰對應。
-
----
-
-## 私人網路或沒有 SCIM {#no-scim}
-
-<EnterpriseFeature feature="JWT auth" />
-
-SCIM 需要您的身分提供者能連到 proxy 的 `/scim/v2` 端點。當 proxy 位於身分提供者無法連到的私人網路，或身分提供者沒有 SCIM 連接器時，請改以 token 進行佈建。LiteLLM 會在使用者第一次發出請求時，根據該請求 JWT 中的 claims 建立使用者及其團隊成員資格。
-
-```yaml title="config.yaml"
-general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  enable_jwt_auth: True
-  litellm_jwtauth:
-    user_id_jwt_field: "sub"
-    user_email_jwt_field: "email"
-    team_ids_jwt_field: "groups"
-    user_id_upsert: true
-```
-
-`user_id_upsert: true` 會在 token 首次帶有 proxy 尚未儲存的使用者 ID 時建立 LiteLLM 使用者。新使用者會從 `litellm_settings.default_internal_user_params` 取得初始值，包括 `max_budget`、`budget_duration` 與 `user_role`。若未設定 `user_id_upsert` 且未使用 SCIM，token 帶有 proxy 尚未儲存的使用者 ID 的請求會以 `User doesn't exist in db` 失敗。
-
-`team_ids_jwt_field` 指定列出使用者團隊的 claim，可以是陣列或單一字串。LiteLLM 會將每個值與團隊的 `team_id` 進行比對，並略過沒有相符團隊的值，因此 `groups` claim 也可以帶有與 LiteLLM 無關的群組。若沒有任何值與團隊相符，模型請求會被拒絕，除非 `litellm_jwtauth` 中已啟用 `team_claim_fallback`，此時會改以使用者的唯一團隊為準。當有多個值相符時，請求會以團隊 ID 順序代表第一個可以呼叫所請求模型的團隊。用戶端可以用 `x-litellm-team-id` 標頭挑選 token 中的其中一個團隊。Microsoft Entra ID 在為應用程式註冊啟用群組聲明後，會在其 `groups` claim 中傳送群組物件 ID，因此請建立 LiteLLM 團隊時將其 `team_id` 設為該群組的物件 ID。[Entra 群組同步](../tutorials/msft_sso.md#2-sync-entra-id-team-memberships)為其建立的團隊使用的也是這個 ID。
-
-當 token 中的使用者對應到一個其尚未加入的團隊時，LiteLLM 會在 token 通過 JWT 授權後、預算檢查執行之前，以 `user` 成員的身分將其加入該團隊。此加入操作的行為與 `/team/member_add` 相同，並將該成員連結至團隊的預設成員預算。此操作需要已儲存的使用者，因此仰賴 `user_id_upsert` 或以其他方式建立的使用者。
-
-在此路徑上，每個用戶端的虛擬金鑰為選用。以下預算會附加到使用者及其團隊成員資格上，因此僅以 JWT 即可運作。若要同時為每個用戶端提供自己的金鑰，請如[步驟 3](#step-3-turn-on-virtual-key-auto-registration)所述加入 `virtual_key_claim_field` 與 `unregistered_jwt_client_behavior: "auto_register"`。`auto_register` 是 `unregistered_jwt_client_behavior` 的其中一個值，因此要放在該鍵底下。
-
-### 分層 SSO 預算 {#tiered-sso-budgets}
-
-假設大多數人每月可使用 $120，而用量較大的使用者可使用 $240 或 $1,000。設定方式有兩種，正確的選擇取決於請求是否帶有團隊。使用者、團隊與團隊成員之間的關係請參閱[身分](./multi_tenant_architecture.md#identities)。每個適用的上限仍須通過，因此提高某人的額度永遠無法讓其越過已用盡的團隊上限；請參閱[預算優先順序](./access_management/inheritance.md#budgets)。
-
-**將身分提供者群組對應到層級團隊。**當請求帶有團隊（來自 `team_ids_jwt_field`，或使用者在登入時挑選的團隊）時，請使用此模式。為每個層級建立一個團隊，並為其設定預設成員預算：
-
-```bash
-curl -X POST 'https://your-litellm-proxy:4000/team/new' \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "team_id": "<entra-group-object-id>",
-    "team_alias": "llm-tier-120",
-    "team_member_budget": 120,
-    "team_member_budget_duration": "1mo"
-  }'
-```
-
-請為 $240 與 $1,000 群組重複此操作。成員會在第一次請求時透過 JWT 團隊聲明加入，或在登入 Admin UI 時透過 [Entra 群組同步](../tutorials/msft_sso.md#2-sync-entra-id-team-memberships)加入，兩種路徑都會將其連結至團隊的預設成員預算。由於成員共用該預設值，以 `/team/update` 變更 `team_member_budget` 會影響所有沒有自己預算的成員。若要為層級內的個別成員設定一次性例外，請以 `/team/member_update` 設定 `max_budget_in_team`，為該成員提供自己的預算；請參閱[團隊成員預算](./team_member_budgets.md)。只有在該層級也需要總計上限時，才設定團隊的 `max_budget`。請將每位使用者放入一個層級群組，因為與多個層級團隊相符的 token 會以團隊 ID 順序代表第一個團隊。團隊範圍內的請求會跳過使用者的個人 `max_budget`，除非 `general_settings.apply_user_budget_to_team_keys` 為 `true`。
-
-**設定個別使用者預算。**當 OIDC 用戶端不傳遞團隊範圍時，請使用此模式；此時請求會以沒有團隊的使用者身分執行，而使用者的個人 `max_budget` 就是適用的上限。請為新使用者一次設定好預設值：
-
-```yaml title="config.yaml"
-litellm_settings:
-  default_internal_user_params:
-    user_role: internal_user
-    max_budget: 120
-    budget_duration: "1mo"
-```
-
-`default_internal_user_params` 會在建立新使用者的路徑上提供初始值，包括非管理員角色的 `/user/new`、SSO 登入、SCIM、將新使用者加入團隊，以及 JWT `user_id_upsert`。`litellm_settings` 中的 `max_internal_user_budget` 與 `internal_user_budget_duration` 也會為 `/user/new`、Admin UI 或 `lite login` 登入所建立的內部使用者設定起始預算，但 JWT 驗證以 `user_id_upsert` 建立的使用者只會讀取 `default_internal_user_params`。兩者都設定時，以 `default_internal_user_params` 中的值為準。若您的身分提供者不傳送角色，請保留 `user_role: internal_user`，否則 SSO 登入會將帳號建立為 `internal_user_viewer`。這些預設值僅在 LiteLLM 建立帳號時套用，現有使用者請自行更新。
-
-例外情況請以 `/user/update` 或 `/user/bulk_update` 設定，或在 Admin UI 的 Internal Users 頁面上設定：
-
-```bash
-curl -X POST 'https://your-litellm-proxy:4000/user/update' \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"user_id": "<user-id>", "max_budget": 240, "budget_duration": "1mo"}'
-```
-
-個人預算以美元金額表示，因為使用者沒有可以指向共用預算列的 `budget_id`。沒有團隊聲明的請求在使用者僅屬於一個 LiteLLM 團隊時仍會成為團隊範圍內的請求，或在啟用 `fallback_to_db_teams` 時屬於任一團隊，此時團隊與成員上限會取代個人上限而適用。
-
-[原生 Claude Code SSO](../tutorials/claude_code_gateway.md#gateway-setup)會以 session token 為使用者登入，且不會建立虛擬金鑰。使用者沒有團隊時，session 就沒有團隊；使用者只有一個團隊時，session 就使用該團隊。屬於多個團隊的成員會在登入時挑選一個 <SinceVersion v="1.109.0" />，自 `v1.109.0-rc.1` 起提供；較舊的版本會使用 proxy 找到的第一個團隊。在個人額度與團隊成員額度之間選擇之前，請先確認 session 帶有哪個團隊。
 
 ---
 

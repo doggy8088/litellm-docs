@@ -1,4 +1,6 @@
 
+import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
+
 # 以角色為基礎的存取控制（RBAC） {#role-based-access-controls-rbac}
 
 以角色為基礎的存取控制（RBAC）是建立在 Organizations、Teams 和 Internal User Roles 之上
@@ -7,7 +9,29 @@
 
 <iframe width="100%" height="415" src="https://www.loom.com/embed/a980e25027ad4ecc9e8db1af2777b2a2" frameBorder="0" allowFullScreen></iframe>
 
-角色適用於[身分](./multi_tenant_architecture.md#identities)中所說明的組織、團隊、內部使用者與虛擬金鑰，該頁也說明了應使用哪種金鑰。[存取繼承](./access_management/inheritance.md)說明團隊、使用者與金鑰權限如何結合。將使用者從團隊中移除時，會刪除其在該團隊中持有的金鑰，而這些金鑰會出現在[已刪除金鑰](./deleted_keys_teams.md)中。刪除使用者會刪除其所有金鑰。[服務帳號金鑰](./service_accounts.md)屬於團隊，在上述兩種情況下都會保留。
+<TenancyDiagram />
+
+
+- `Organizations` 是包含團隊的最上層實體。
+- `Team`：一個團隊由多位 `Internal Users` 組成。
+- `Internal Users`：可以建立金鑰、發出 LLM API 請求、在 LiteLLM 上檢視使用情況的使用者。使用者可以屬於多個團隊。
+- `Virtual Keys`：用於向 LiteLLM API 進行身分驗證的金鑰。每把金鑰可以選擇性地關聯 `user_id`、`team_id`，或兩者：
+  - **僅限使用者金鑰**：有 `user_id`，沒有 `team_id`。個別追蹤，使用者刪除時一併刪除。
+  - **團隊金鑰（服務帳號）**：有 `team_id`，沒有 `user_id`。由團隊共用，使用者移除時不會刪除。[深入了解服務帳號金鑰](https://docs.litellm.ai/docs/proxy/virtual_keys#service-account-keys)。
+  - **使用者＋團隊金鑰**：同時有 `user_id` 與 `team_id`。屬於團隊情境中的特定使用者。使用者從該團隊移除或被刪除時一併刪除。被移除的金鑰會出現在[已刪除金鑰](./deleted_keys_teams.md)稽核記錄中。
+
+### 何時使用每種金鑰類型 {#when-to-use-each-key-type}
+
+| 金鑰類型 | 使用情境 | 花費追蹤 | 生命週期 |
+|----------|----------|----------------|-----------|
+| **僅限使用者** | 個別開發者的個人 API 金鑰 | 追蹤至使用者 | 使用者刪除時一併刪除 |
+| **團隊（服務帳號）** | 正式環境應用程式、CI/CD 管線、共用服務 | 僅追蹤至團隊 | 團隊成員離開後仍保留 |
+| **使用者＋團隊** | 在團隊情境中工作的使用者 | 同時追蹤至使用者與團隊 | 使用者從團隊移除或被刪除時一併刪除 |
+
+**範例情境：**
+- 本機測試的開發者請使用**僅限使用者的金鑰**
+- 員工離職時不應中斷的正式環境應用程式請使用**團隊服務帳號金鑰**
+- 想在團隊預算內區分個人責任時請使用**使用者＋團隊金鑰**
 
 ---
 
@@ -172,11 +196,11 @@ Team admin 管理特定的 Team。他們就像 Team lead，可以新增人員、
 
 **他們不能做的事：**
 - 建立新團隊
-- 提高團隊的 `max_budget`（除非 proxy 管理員已啟用 `raise_max_budget`），或移除預算上限（`max_budget: null`），後者只有 proxy 管理員可以做，組織管理員則僅能對其組織內的團隊這麼做
+- 提高團隊的 `max_budget`（除非 proxy 管理員已啟用 `raise_max_budget`），或移除預算上限（`max_budget: null`），後者只有 proxy 管理員可以做
 - 將全域 proxy 模型新增至其團隊或從中移除
 
 :::info[團隊預算提高]
-在 `/team/update` 上，團隊管理員只能變更 proxy 管理員在[團隊管理員可編輯的欄位](#choosing-what-team-admins-can-edit)下啟用的欄位。啟用 `max_budget` 後，他們可以維持或降低它；提高它還需要 `raise_max_budget` 條目，且在組織範圍內的團隊上受組織 `max_budget` 的上限約束。清除上限仍屬於 proxy 管理員的權限，組織管理員則僅能對其組織內的團隊這麼做。
+在 `/team/update` 上，團隊管理員只能變更 proxy 管理員在[團隊管理員可編輯的欄位](#choosing-what-team-admins-can-edit)下啟用的欄位。啟用 `max_budget` 後，他們可以維持或降低它；提高它還需要 `raise_max_budget` 條目，且在組織範圍內的團隊上受組織 `max_budget` 的上限約束。清除上限仍屬於 proxy 管理員的權限。
 :::
 
 **誰應該擔任團隊管理員：** 需要管理其團隊 API 存取權、但不想麻煩 IT 的團隊負責人。
@@ -212,7 +236,7 @@ curl -X PATCH 'http://localhost:4000/update/ui_settings' \
 | `tpm_limit` | 在 `/team/update` 上變更團隊的每分鐘 token 限制 |
 | `rpm_limit` | 在 `/team/update` 上變更團隊的每分鐘請求限制 |
 | `max_budget` | 在 `/team/update` 上維持或降低團隊的 `max_budget`。提高或移除它仍會傳回 403 |
-| `raise_max_budget` | 也可以提高 `max_budget`。只能與 `max_budget` 一起使用：若單獨啟用，API 會傳回 400，且 UI 中的核取方塊位於 Max Budget 底下，在 Max Budget 被勾選前保持停用。移除預算（`max_budget: null`）永遠屬於 proxy 管理員的權限，組織管理員則僅能對其組織內的團隊這麼做 |
+| `raise_max_budget` | 也可以提高 `max_budget`。只能與 `max_budget` 一起使用：若單獨啟用，API 會傳回 400，且 UI 中的核取方塊位於 Max Budget 底下，在 Max Budget 被勾選前保持停用。移除預算（`max_budget: null`）永遠屬於 proxy 管理員的權限 |
 | `soft_budget` | 在 `/team/update` 上變更或清除團隊的 `soft_budget`。它必須低於團隊的 `max_budget`，與 proxy 管理員遵循的規則相同 |
 | `projects` | 為這些團隊建立與更新專案（`/project/new`、`/project/update`） |
 | `member_key_budgets` | 更新這些團隊其他成員所擁有金鑰的預算欄位（`/key/update`） |
@@ -335,16 +359,16 @@ curl --location 'http://0.0.0.0:4000/team/update' \
 
 | 動作 | Proxy 管理員 | Proxy 管理員檢視者 | 內部使用者 | 內部使用者檢視者（已棄用） |
 |--------|-------------|-------------------|---------------|-------------------------------------|
-| 建立組織 | 是 | 否 | 否 | 否 |
-| 建立團隊 | 是 | 否 | 否 | 否 |
-| 管理所有團隊 | 是 | 否 | 否 | 否 |
-| 建立/刪除任何金鑰 | 是 | 否 | 否 | 否 |
-| 建立/刪除自己的金鑰 | 是 | 否 | 是 | 否 |
-| 檢視所有平台支出 | 是 | 是 | 否 | 否 |
-| 檢視自己的支出 | 是 | 是 | 是 | 是 |
-| 檢視所有金鑰 | 是 | 是 | 否 | 否 |
-| 檢視自己的金鑰 | 是 | 是 | 是 | 是 |
-| 新增/移除使用者 | 是 | 否 | 否 | 否 |
+| 建立組織 | ✅ | ❌ | ❌ | ❌ |
+| 建立團隊 | ✅ | ❌ | ❌ | ❌ |
+| 管理所有團隊 | ✅ | ❌ | ❌ | ❌ |
+| 建立/刪除任何金鑰 | ✅ | ❌ | ❌ | ❌ |
+| 建立/刪除自己的金鑰 | ✅ | ❌ | ✅ | ❌ |
+| 檢視所有平台支出 | ✅ | ✅ | ❌ | ❌ |
+| 檢視自己的支出 | ✅ | ✅ | ✅ | ✅ |
+| 檢視所有金鑰 | ✅ | ✅ | ❌ | ❌ |
+| 檢視自己的金鑰 | ✅ | ✅ | ✅ | ✅ |
+| 新增/移除使用者 | ✅ | ❌ | ❌ | ❌ |
 
 > **附註：** `internal_user_viewer` 角色已棄用。請使用團隊/組織特定角色，以獲得更細緻的存取控制。
 
@@ -352,18 +376,18 @@ curl --location 'http://0.0.0.0:4000/team/update' \
 
 | 動作 | 組織管理員 | 團隊管理員 |
 |--------|-----------|------------|
-| 建立團隊（在其組織內） | 是 | 否 |
-| 管理其組織內的團隊 | 是 | 否 |
-| 管理其特定團隊 | 是 | 是 |
-| 新增/移除團隊成員 | 是（在其組織內） | 是（僅其團隊） |
-| 維持 / 降低團隊 `max_budget` | 是（在其組織內） | 是（僅其團隊，當 `max_budget` 已[啟用](#choosing-what-team-admins-can-edit)時） |
-| 提高團隊 `max_budget` | 是 在組織限制內（組織範圍）；獨立部署則由 proxy 管理員處理 | 是（僅其團隊，當 `raise_max_budget` 已啟用時；受組織預算上限約束） |
-| 更新團隊速率限制 | 是（在其組織內） | 是（僅其團隊，當 `tpm_limit` / `rpm_limit` 已啟用時） |
-| 為團隊成員建立金鑰 | 是（在其組織內） | 是（僅其團隊） |
-| 檢視組織支出 | 是（其組織） | 否 |
-| 檢視團隊支出 | 是（在其組織內） | 是（其團隊） |
-| 建立組織 | 否 | 否 |
-| 檢視所有平台支出 | 否 | 否 |
+| 建立團隊（在其組織內） | ✅ | ❌ |
+| 管理其組織內的團隊 | ✅ | ❌ |
+| 管理其特定團隊 | ✅ | ✅ |
+| 新增/移除團隊成員 | ✅（在其組織內） | ✅（僅其團隊） |
+| 維持 / 降低團隊 `max_budget` | ✅（在其組織內） | ✅（僅其團隊，當 `max_budget` 已[啟用](#choosing-what-team-admins-can-edit)時） |
+| 提高團隊 `max_budget` | ✅ 在組織限制內（組織範圍）；獨立部署則由 proxy 管理員處理 | ✅（僅其團隊，當 `raise_max_budget` 已啟用時；受組織預算上限約束） |
+| 更新團隊速率限制 | ✅（在其組織內） | ✅（僅其團隊，當 `tpm_limit` / `rpm_limit` 已啟用時） |
+| 為團隊成員建立金鑰 | ✅（在其組織內） | ✅（僅其團隊） |
+| 檢視組織支出 | ✅（其組織） | ❌ |
+| 檢視團隊支出 | ✅（在其組織內） | ✅（其團隊） |
+| 建立組織 | ❌ | ❌ |
+| 檢視所有平台支出 | ❌ | ❌ |
 
 ## 組織導入  {#onboarding-organizations}
 

@@ -30,7 +30,7 @@ description: 在 LiteLLM Admin UI 中設定模型、憑證、虛擬金鑰、預�
 | 編輯模型、變更定價或測試其連線 | [模型管理](../model_management.md#inspect-and-edit-a-model) |
 | 在模型之間重複使用提供者憑證 | [可重複使用的提供者憑證](../model_management.md#reusable-provider-credentials) |
 | 為應用程式建立虛擬金鑰 | [建立虛擬金鑰](../docker_quick_start.md#5-create-a-virtual-key) |
-| 設定團隊的預算 | [團隊預算](../team_budgets.md#add-budgets-to-teams) |
+| 設定團隊的預算 | [團隊預算](../team_budgets.md#setting-monthly-team-budgets) |
 | 為金鑰或團隊設定備援、重試與逾時 | [金鑰與團隊路由器設定](../keys_teams_router_settings.md) |
 | 查看閘道設定的意義與預設值 | [設定參考](../config_settings.md) |
 

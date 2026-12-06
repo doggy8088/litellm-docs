@@ -80,7 +80,7 @@ Token 型態從前一個字元不是單字字元的位置開始，或緊接在 J
 {
   "type": "tool_result",
   "tool_use_id": "toolu_1",
-  "content": "GITHUB_TOKEN=ghp_a1B2c3D4e5a1B2c3D4e5a1B2c3D4e5F6g7H8\ndone"
+  "content": "GITHUB_TOKEN=ghp_<example-github-pat>\ndone"
 }
 ```
 

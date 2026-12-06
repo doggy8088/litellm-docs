@@ -43,7 +43,7 @@ curl -X POST http://localhost:4000/key/generate \
 
 一旦開發者在一天內把 Opus 花了 $20，後續的 Opus 請求就會悄悄重新路由到 Sonnet；如果 Sonnet 也用完了，Haiku 會接手。沒有 `model_max_budget` 條目的備援模型會被視為無上限。
 
-深入了解：[預算視窗](../proxy/budget_windows) 與 [預算備援](../proxy/budget_fallbacks)。
+深入了解：[預算視窗](../proxy/users#set-multiple-budget-windows-on-a-key) 與 [預算備援](../proxy/budget_fallbacks)。
 
 ## 2. 自動提示快取 {#2-automatic-prompt-caching}
 

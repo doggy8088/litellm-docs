@@ -30,6 +30,8 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 選擇一種工作類型，開啟其對應的 **Traces**。Lens 會保留相同的團隊與日期範圍。開啟一個工作階段，檢查其訊息、模型呼叫、工具呼叫與已記錄的成本。針對某個特別昂貴的工作階段，**Overview > Highest-spend sessions** 可以直接開啟它。[閱讀追蹤記錄](./traces.md#inspect-a-run)
 
-[機會](./opportunities.md)會列出所選範圍與期間的預估節省金額。展開一項建議，選擇 **View supporting traces**，查看哪些工作階段促成了這項預估
+[洞察](./insights.md)會列出所選範圍與期間的預估節省金額。展開一項建議，選擇 **View supporting traces**，查看哪些工作階段促成了這項預估。
+
+若要重複使用跨工作階段反覆出現的工作流程，請在[潛在技能](./potential-skills.md)中查看建議的技能及其佐證追蹤。
 
 若要追蹤跨工作階段反覆出現的行為，請開啟 [Signals](./signals.md)，在某個信號旁選擇 **View traces**。管理員可以 [將決策信號轉為防護欄](./signal-to-guardrail.md)

@@ -46,7 +46,7 @@ Admin UI、虛擬金鑰、MCP 與代理程式註冊表以及預算追蹤的資�
 
 ### 6. 在邀請團隊之前先設定預算 {#6-set-budgets-before-you-invite-the-teams}
 
-為每個團隊設定預算，並設定軟性預算警示，讓團隊在達到上限前收到電子郵件。請參閱[預算與速率限制](../proxy/budgets.md)、[團隊預算](../proxy/team_budgets.md)與[軟性預算警示](../proxy/ui_team_soft_budget_alerts.md)。
+為每個團隊設定預算，並設定軟性預算警示，讓團隊在達到上限前收到電子郵件。請參閱[預算與速率限制](../proxy/users.md)、[團隊預算](../proxy/team_budgets.md)與[軟性預算警示](../proxy/ui_team_soft_budget_alerts.md)。
 
 ## 後續步驟 {#next-steps}
 

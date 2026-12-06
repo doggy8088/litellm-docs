@@ -53,7 +53,7 @@ Enterprise 是套用在您可能已經在執行的同一個 Gateway 映像上的
 - **[多租戶架構](./proxy/multi_tenant_architecture.md)**。組織、團隊、專案與金鑰
 - **[專案管理](./proxy/project_management.md)**。依應用程式或使用案例將金鑰分組，並設定預算、擁有者、速率限制、模型允許清單與獨立的支出檢視。請參閱 [UI 導覽](./proxy/ui_project_management.md)
 - **[以標籤為基礎的預算](./proxy/provider_budget_routing.md)**。依自訂標籤設定預算與追蹤支出
-- **[虛擬金鑰的模型專屬預算](./proxy/budgets.md)**。每個金鑰對不同模型設定不同上限
+- **[虛擬金鑰的模型專屬預算](./proxy/users.md)**。每個金鑰對不同模型設定不同上限
 - **[暫時提高預算](./proxy/temporary_budget_increase.md)**。限時提高支出額度，無需永久變更
 - **[軟性預算電子郵件警示](./proxy/ui_team_soft_budget_alerts.md)**。在團隊達到硬性上限前先提出警告
 - **[產生支出報表](./proxy/cost_tracking.md#-enterprise-generate-spend-reports)**。以程式方式依金鑰、團隊、標籤或模型存取支出

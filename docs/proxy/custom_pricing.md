@@ -9,7 +9,7 @@ LiteLLM 為所有 LLM 提供者提供彈性的成本追蹤與定價自訂功能�
 - **自訂定價** - 覆寫預設模型成本或為自訂模型設定定價
 - **每 token 成本** - 根據輸入/輸出 token 追蹤成本（最常見）
 - **每秒成本** - 根據執行時間追蹤成本（例如，Sagemaker）
-- **[零成本模型](./free_model_budgets.md)** - 透過將成本設為 0，讓免費或內部部署模型略過大部分預算檢查
+- **零成本模型** - 透過將成本設為 0，讓免費或內部部署模型略過預算檢查
 - **[提供者折扣](./provider_discounts.md)** - 對特定提供者套用百分比折扣
 - **[提供者毛利](./provider_margins.md)** - 為 LLM 成本加上費用/毛利，用於內部計費
 - **基礎模型對應** - 確保 Azure 部署的成本追蹤準確
@@ -130,7 +130,48 @@ model_list:
 
 ## 零成本模型（略過預算檢查） {#zero-cost-models-bypass-budget-checks}
 
-請在內部部署或免費模型上，將 `input_cost_per_token` 和 `output_cost_per_token` 都明確設為 `0`，如此一來，對該模型的請求會略過大部分預算檢查，超出預算的呼叫者仍可使用該模型，而付費模型仍會遭到封鎖。`null` 或缺少價格不算在內。客戶管理預算、`tag_budget_config` 中的標籤預算，以及代理程式工作階段預算仍會套用。哪些預算會被略過、混合價格的模型群組如何處理，請參閱[免費模型與預算](./free_model_budgets.md)。
+**使用情境**：您有內部部署或免費模型，即使使用者超出預算上限，也應該可以存取。
+
+**解決方案** ✅：將 `input_cost_per_token` 與 `output_cost_per_token` 都設為 `0`（明確設定），即可略過該模型的所有預算檢查。
+
+:::info
+
+當模型設定為零成本時，LiteLLM 會自動略過該模型請求的所有預算檢查（使用者、團隊、團隊成員、終端使用者、組織，以及全域 Proxy 預算）。
+
+**重要**：兩項成本都必須**明確設為 0**。如果成本為 `null` 或未定義，模型將被視為有成本，預算檢查仍會套用。
+
+:::
+
+### 設定範例 {#configuration-example}
+
+```yaml
+model_list:
+  # On-premises model - free to use
+  - model_name: on-prem-llama
+    litellm_params:
+      model: ollama/llama3
+      api_base: http://localhost:11434
+    model_info:
+      input_cost_per_token: 0   # Explicitly set to 0
+      output_cost_per_token: 0  # Explicitly set to 0
+  
+  # Paid cloud model - budget checks apply
+  - model_name: {{openai_large}}
+    litellm_params:
+      model: {{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+    # No model_info - uses default pricing from cost map
+```
+
+### 行為 {#behavior}
+
+使用上述設定時：
+
+- **使用者超出預算** → 仍可使用 `on-prem-llama` ✅，但無法使用 `{{openai_large}}` ❌
+- **團隊超出預算** → 仍可使用 `on-prem-llama` ✅，但無法使用 `{{openai_large}}` ❌
+- **終端使用者超出預算** → 仍可使用 `on-prem-llama` ✅，但無法使用 `{{openai_large}}` ❌
+
+如此可確保您的免費／內部部署模型不受預算限制影響、始終可以存取，同時付費模型仍受到適當管控。
 
 ## 設定 'base_model' 以進行成本追蹤（例如：Azure deployments） {#set-base_model-for-cost-tracking-eg-azure-deployments}
 

@@ -249,7 +249,7 @@ curl -s http://localhost:4000/claude_code_gateway/managed/settings \
 
 ## 部署拓撲 {#deployment-topologies}
 
-**Claude Code 到 LiteLLM。** 本頁的設定：開發者透過 LiteLLM 登入，LiteLLM 持有提供者憑證，proxy 的[模型存取權](../proxy/virtual_keys)、[預算](../proxy/budgets)、[速率限制](../proxy/budgets)與[記錄](../proxy/logging)按使用者與團隊套用。當 LiteLLM 已經是您其他用戶端的閘道時，應選擇此拓撲
+**Claude Code 到 LiteLLM。** 本頁的設定：開發者透過 LiteLLM 登入，LiteLLM 持有提供者憑證，proxy 的[模型存取權](../proxy/virtual_keys)、[預算](../proxy/users)、[速率限制](../proxy/users)與[記錄](../proxy/logging)按使用者與團隊套用。當 LiteLLM 已經是您其他用戶端的閘道時，應選擇此拓撲
 
 **Claude Code 到負載平衡器後面的 LiteLLM。** 相同的設定，但有多個 replica：`PROXY_BASE_URL` 指名平衡器的來源，讓探索文件與瀏覽器 URL 將開發者指向他們能連接的位址，TLS 在平衡器上以私人主機名稱終結，並設定 Redis，讓裝置流程能在任何 replica 上完成。不需要黏性工作階段
 

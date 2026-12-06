@@ -13,7 +13,7 @@ import { IngressArchitecture } from '@site/src/components/IngressArchitecture';
 
 身分感知 proxy 在將請求轉送給 LiteLLM 之前先驗證呼叫者。它以簽署的 token 或受信任的標頭送出已驗證的身分。LiteLLM 讀取該身分並套用使用者與團隊權限。
 
-這些範例使用 LiteLLM Enterprise 與既有的資料庫。透過[存取管理](../../access_management/inheritance.md) 設定您的使用者、團隊與模型存取。
+這些範例使用 LiteLLM Enterprise 與既有的資料庫。透過[存取管理](../../access_management/overview.md) 設定您的使用者、團隊與模型存取。
 
 一般設定請參閱[驗證](../../authentication.md)。
 
