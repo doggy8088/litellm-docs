@@ -976,6 +976,7 @@ router_settings:
 | SERPER_API_BASE | Serper 搜尋提供者的基礎 URL
 | SONIOX_API_BASE | Soniox 的基礎 URL。預設為 https://api.soniox.com
 | SONIOX_API_KEY | Soniox 的 API 金鑰
+| SONIOX_REALTIME_API_BASE | <SinceVersion v="1.115.0" /> 原生 `/soniox` 路由的上游 WebSocket URL。預設為 `wss://stt-rt.soniox.com/transcribe-websocket`。必須是受信任的端點，因為 proxy 會在設定影格中傳送 `SONIOX_API_KEY`。
 | SPACE_ID | watsonx 部署空間 ID 可接受名稱中的第四個，也是最後一個名稱，前面依序為 `WATSONX_DEPLOYMENT_SPACE_ID`、`WATSONX_SPACE_ID` 和 `WX_SPACE_ID`
 | STABILITY_API_BASE | Stability AI 影像生成與編輯的基礎 URL
 | STRANDS_DECIDER_API_BASE | Strands Decider 伺服器的基礎 URL，不含 `/v1/systemone`，供 `strands_decider/*` [決策模型](/docs/providers/strands_decider) 使用。沒有預設主機，因此部署需要此值或其自己的 `api_base`
@@ -1358,6 +1359,7 @@ router_settings:
 | LITELLM_BLOG_POSTS_URL | 用於擷取 LiteLLM 部落格文章 JSON 的自訂 URL。預設為 GitHub main 分支 URL
 | LITELLM_CLI_DISABLE_KEYRING | 在執行 `lite` CLI 的機器上設為 `1`、`true`、`yes` 或 `on`，可讓 CLI 不使用作業系統金鑰圈，因此來自 `lite login` 的憑證會保留在 `~/.litellm/token.json`（`0600`）中。預設為未設定，這會在可存取金鑰圈時將憑證儲存在金鑰圈中
 | LITELLM_CLI_JWT_EXPIRATION_HOURS | CLI 產生的 JWT 權杖到期時間（小時）。預設為 24 小時
+| LITELLM_ENABLE_CLI_LOCAL_PROXY | <SinceVersion v="1.115.0" /> 在支援 `lite local-proxy` 的閘道上，設為 `true` 以允許該命令使用 PKCE 登入，並更新其僅供推論使用的閘道憑證。預設為停用。需要 [使用 PKCE 的 CLI 瀏覽器登入](./cli_sso.md#browser-sign-in-with-pkce) |
 | LITELLM_PROXY_API_OAUTH_REDIRECT_URIS | 以逗號分隔、完全相符且受信任的 HTTPS 回呼，用於代管的 `proxy:read` 授權，允許模型清單與彙總使用量報告。預設為空。不允許管理操作或模型呼叫。請參閱 [代管應用程式登入](./cli_sso.md#hosted-app-sign-in)
 | LITELLM_PROXY_API_OAUTH_ADMIN_REDIRECT_URIS | 以逗號分隔、完全相符且受信任的 HTTPS 回呼，用於要求代管的 `proxy:admin` 授權。需要目前 `proxy_admin` 的明確同意；閘道在使用時會重新檢查角色與既有政策。預設為空。列出的應用程式也可以要求 `proxy:read`。請參閱 [代管應用程式登入](./cli_sso.md#hosted-app-sign-in)
 | LITELLM_CLI_SSO_CLAIM_MAP | `CLI_SSO_CLAIM_MAP` 的別名 — CLI SSO 歸因中繼資料的允許清單 OIDC claim

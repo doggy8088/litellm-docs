@@ -79,6 +79,8 @@ Projects 會出現在管理員 UI 側邊欄的 Access Control 下，供 Proxy �
 
 將專案指派給不同的成本中心或團隊。追蹤每個專案的支出，並將成本回分配給負責的團隊或業務單位。
 
+對於使用工作負載 JWT 的用戶端，[在沒有專案標頭的情況下要求專案歸屬](./jwt_key_mapping.md#guarantee-project-level-cost-attribution-for-workload-jwts)。
+
 ### 功能逐步推出 {#feature-rollout}
 
 為新功能或實驗性使用案例建立專用專案。在測試期間控制可用模型並設定保守的速率限制。

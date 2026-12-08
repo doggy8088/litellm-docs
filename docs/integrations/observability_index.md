@@ -12,7 +12,21 @@ export const Logo = ({ src }) => (
   <img src={src} alt="" />
 );
 
-## 可觀測性整合 {#observability-integrations}
+## 推薦的可觀測性方案 {#recommended-observability}
+
+<NavigationCards
+columns={1}
+items={[
+  {
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
+    title: "LiteLLM Lens (Native)",
+    description: "追蹤 AI 工作階段、調查失敗原因，並依使用者與團隊追蹤支出。",
+    to: "/docs/proxy/lens",
+  },
+]}
+/>
+
+## 其他可觀測性選項 {#observability-integrations}
 
 <NavigationCards
 columns={3}

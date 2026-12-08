@@ -23,6 +23,7 @@ import Image from '@theme/IdealImage';
 | Claude | Code | [SSO](../../tutorials/claude_code_gateway.md) | [Virtual keys](./claude_code.md) |
 | Codex | Desktop | [SSO](./codex_chatgpt_desktop_sso.md) | [Virtual keys](./codex_chatgpt_desktop.md) |
 | Codex | CLI | [SSO](./codex_cli_sso.md) | [Virtual keys](./codex_cli.md) |
+| Antigravity | CLI | [Google 訂閱](../../integrations/antigravity_subscription.md) 或 [隨用隨付閘道](../../integrations/antigravity_gateway.md) | [Virtual keys](../../integrations/antigravity_gateway.md#use-a-virtual-key) |
 | Hermes | CLI | [SSO](./hermes_sso.md) | [Virtual keys](./hermes.md) |
 
 **Desktop & Cowork** 指南使用一份共用的閘道設定，包括 Code 工作階段，以及啟用時的 Chat。請參閱 [Claude 官方部署總覽](https://claude.com/docs/third-party/claude-desktop/overview)。其他執行環境的下拉選單會連結到各自的設定指南：[Cursor](../../tutorials/cursor_integration.md)、[Gemini CLI](../../tutorials/litellm_gemini_cli.md)、[GitHub Copilot](../../tutorials/github_copilot_integration.md)、[OpenClaw](../../tutorials/openclaw_integration.md)、[OpenCode](../../tutorials/opencode_integration.md) 與 [Qwen Code](../../tutorials/litellm_qwen_code_cli.md)。

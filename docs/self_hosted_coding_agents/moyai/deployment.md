@@ -52,6 +52,8 @@ kubectl get pods --namespace moyai
 
 pod 就緒後，開啟已設定的來源並[執行檔案任務](./setup.md#check-the-model-connection)。若要在 EKS 上執行**沙箱本身**，請使用較新的[簽署 Helm chart 與 EKS 預設配置](./aws.md#eks-with-kubernetes-computers)，它們會釘選應用程式與工作區映像。該路徑需要 EKS 1.36+、Auto Mode 與強制執行的 network policy。上述較舊的安裝指令不會選取它。
 
+若要跨兩個可用區執行 Moyai 應用程式複本，請參閱[為高可用性部署 Moyai](./high_availability.md)，了解所需的 chart 以及切換您 release 的步驟。
+
 ## 備份與升級 {#backups-and-upgrades}
 
 請備份此安裝的簽章與加密金鑰，並搭配 PostgreSQL、所參照的物件與檢查點，以及 Temporal 持續性資料。登入、開啟已儲存的檔案並繼續其對話，以測試還原。

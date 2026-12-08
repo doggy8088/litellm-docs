@@ -959,6 +959,8 @@ callback_settings:
 
 `gen_ai.token.type` 絕不會被過濾掉。它是在 filter 執行後標記到 `gen_ai.client.token.usage` 上，因此輸入/輸出拆分會保留，不受您設定的清單影響，而在 `include_list` 或 `exclude_list` 中提及它都會被拒絕。
 
+v2 不支援 metadata 欄位內的路徑，例如 `metadata.requester_metadata.component`，而 [v1 在 `include_list` 中接受這種寫法](./opentelemetry_integration#emit-one-value-from-a-metadata-field)。v2 會記錄一則警告、忽略該路徑，並在不含該路徑的情況下發出指標。
+
 ## 追蹤哪些路由 {#which-routes-are-traced}
 
 高頻率、非 LLM 路由**預設會排除**，以免它們淹沒您的 traces：健康檢查（`/health*`）、Prometheus scrape（`/metrics`），以及靜態 UI/文件資產（`/ui`、`/docs`、`/scalar`、`/_next`、`/openapi.json`、favicon，…）。

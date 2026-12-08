@@ -99,6 +99,38 @@ curl 'http://localhost:4000/v1/chat/completions' \
 
 該請求使用連結金鑰的現有權限。在儀表板或透過 `/key/info` 檢視其用量。
 
+## 保證工作負載 JWT 的專案層級成本歸屬 {#guarantee-project-level-cost-attribution-for-workload-jwts}
+
+建立一個[有預算的專案](./ui_project_management.md)，然後使用該專案的 `project_id` 建立虛擬金鑰。挑選一個可識別該工作負載的穩定 JWT claim。設定 proxy 拒絕 claim 缺失或未對應的 token，讓請求無法退回僅歸屬團隊的模式。
+
+```yaml
+general_settings:
+  enable_jwt_auth: true
+  litellm_jwtauth:
+    virtual_key_claim_field: <workload-claim-name>
+    unregistered_jwt_client_behavior: reject
+    issuers:
+      - issuer: <jwt-issuer>
+        jwks_url: <issuer-jwks-url>
+        audience: <jwt-audience>
+```
+
+將發行者與 claim 值登記到綁定專案的金鑰上。
+
+```bash
+curl -X POST '<proxy-url>/jwt/key/mapping/new' \
+  -H 'Authorization: Bearer <proxy-admin-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "jwt_issuer": "<jwt-issuer>",
+    "jwt_claim_name": "<workload-claim-name>",
+    "jwt_claim_value": "<workload-claim-value>",
+    "key": "<project-bound-virtual-key>"
+  }'
+```
+
+工作負載只傳送其 JWT 作為 bearer token。LiteLLM 會在沒有專案標頭的情況下，將支出計入對應金鑰上的專案。請讓每個工作負載對應都指向綁定專案的金鑰。claim 缺失或未對應的 JWT 會收到 HTTP 403。
+
 ## 設定參考 {#configuration-reference}
 
 ### 對應 claim 與快取 {#mapping-claim-and-cache}

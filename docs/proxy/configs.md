@@ -734,6 +734,10 @@ NO_DOCS="True"
 
 ，並重新啟動 proxy。
 
+在 LiteLLM v1.111.1 上，proxy 會在 `/` 提供 Swagger UI。若要停用它，請取消設定 `DOCS_URL`、設定 `NO_DOCS=true`，並重新啟動 proxy。自訂的 `DOCS_URL` 優先於 `NO_DOCS`。
+
+若要在該版本也停用 ReDoc（`/redoc`）與原始 schema（`/openapi.json`），請在重新啟動前取消設定 `REDOC_URL` 與 `OPENAPI_URL`，並設定 `NO_REDOC=true` 與 `NO_OPENAPI=true`。
+
 ### 停用 OpenAPI schema {#disable-openapi-schema}
 
 若要停用原始 OpenAPI schema（預設為 `<your-proxy-url>/openapi.json`），請設定 

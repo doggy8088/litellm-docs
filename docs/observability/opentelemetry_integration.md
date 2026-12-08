@@ -400,9 +400,29 @@ callback_settings:
 
 `gen_ai.token.type` 無法被過濾。它是於過濾後加到 input 與 output token series 上的結構性區分器，讓兩者保持不同；若將它列入 `include_list` 或 `exclude_list`，會在啟動時遭拒絕，而不是靜默忽略。
 
+### 從 metadata 欄位輸出單一值 {#emit-one-value-from-a-metadata-field}
+
+有些 `metadata.*` 欄位，例如 `metadata.requester_metadata`，包含許多值，其中有些值每次請求都會改變。若要只保留這類欄位內的單一值，請將其點路徑加入 `include_list`：
+
+```yaml
+callback_settings:
+  otel:
+    attributes:
+      include_list:
+        - gen_ai.request.model
+        - metadata.requester_metadata.component
+        - metadata.requester_metadata.context.platform
+```
+
+使用此設定時，傳送 `"metadata": {"component": "batch", "context": {"platform": "aws"}}` 的請求會產生帶有 `metadata.requester_metadata.component="batch"` 與 `metadata.requester_metadata.context.platform="aws"` 的 metrics，且不包含該欄位的其他內容。
+
+路徑以以下列出的 `metadata.*` 名稱之一開頭，後續接上其內部的 keys，以點分隔。該值會以字串形式輸出。若請求不包含該路徑，或該路徑指向物件或清單，該請求的 metrics 會省略該屬性。路徑僅適用於 `include_list`；`exclude_list` 會拒絕路徑，因此請改在該處排除整個欄位。
+
+每個不同的值都會建立自己的 time series，因此請挑選來自小型固定集合的值，例如 component 或 region 名稱。`metadata.requester_metadata` 底下的值來自呼叫端的請求，若某個值每次請求都會改變，例如 request ID，就會讓每個請求各自產生一條 series。
+
 ### 有效的屬性名稱 {#valid-attribute-names}
 
-這兩個清單都會在啟動時依下列集合驗證。未知名稱會引發設定錯誤，因此拼字錯誤絕不會悄悄回退為輸出所有屬性。有效名稱包括 `gen_ai.*` core attributes、`hidden_params`，以及 `metadata.*` keys：
+這兩個清單都會在啟動時依下列集合驗證，`include_list` 另外也接受 [metadata 欄位內的路徑](#emit-one-value-from-a-metadata-field)。未知名稱會引發設定錯誤，因此拼字錯誤絕不會悄悄回退為輸出所有屬性。有效名稱包括 `gen_ai.*` core attributes、`hidden_params`，以及 `metadata.*` keys：
 
 - `gen_ai.operation.name`
 - `gen_ai.system`

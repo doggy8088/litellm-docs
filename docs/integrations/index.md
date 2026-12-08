@@ -13,9 +13,101 @@ export const Logo = ({ src }) => (
 
 ---
 
+## AI 程式撰寫工具 {#ai-tools}
+
+將程式撰寫工具與 AI 應用程式連接到 LiteLLM Gateway。
+
+<NavigationCards
+columns={3}
+items={[
+  {
+    icon: <Logo src="/img/integrations/anthropic.png" />,
+    title: "Claude Code",
+    description: "將 LiteLLM 與 Claude Code 搭配使用。",
+    to: "/docs/integrations/coding_tools/claude_code",
+  },
+  {
+    icon: <Logo src="/img/cloud-agent-workshop/codex.svg" />,
+    title: "Codex",
+    description: "將 Codex CLI 連接到 LiteLLM。",
+    to: "/docs/integrations/coding_tools/codex",
+  },
+  {
+    icon: <Logo src="/img/integrations/opencode.png" />,
+    title: "OpenCode",
+    description: "開源程式撰寫助理。",
+    to: "/docs/integrations/coding_tools/opencode",
+  },
+  {
+    icon: <Logo src="/img/integrations/github-copilot.png" />,
+    title: "GitHub Copilot",
+    description: "GitHub Copilot 整合。",
+    to: "/docs/integrations/coding_tools/github_copilot",
+  },
+  {
+    icon: <Logo src="/img/integrations/cursor.png" />,
+    title: "Cursor",
+    description: "AI 程式碼編輯器整合。",
+    to: "/docs/integrations/coding_tools/cursor",
+  },
+  {
+    icon: <Logo src="/img/integrations/openwebui.png" />,
+    title: "OpenWebUI",
+    description: "將您自架設的聊天介面連接到 LiteLLM。",
+    to: "/docs/integrations/coding_tools/openwebui",
+  },
+  {
+    icon: <Logo src="/img/integrations/anthropic.png" />,
+    title: "Claude Desktop & Cowork",
+    description: "將 Claude Desktop 與 Cowork 連接到您的閘道。",
+    to: "/docs/integrations/coding_tools/claude_desktop_cowork",
+  },
+  {
+    icon: <Logo src="/img/integrations/openclaw.png" />,
+    title: "OpenClaw",
+    description: "將您的 OpenClaw 助理連接到 LiteLLM。",
+    to: "/docs/integrations/coding_tools/openclaw",
+  },
+  {
+    icon: <Logo src="/img/integrations/google.png" />,
+    title: "Gemini CLI",
+    description: "將 Gemini CLI 連接到 LiteLLM。",
+    to: "/docs/integrations/coding_tools/gemini_cli",
+  },
+  {
+    icon: <Logo src="/img/integrations/qwen.png" />,
+    title: "Qwen Code CLI",
+    description: "將 Qwen Code CLI 連接到 LiteLLM。",
+    to: "/docs/integrations/coding_tools/qwen_code_cli",
+  },
+  {
+    icon: <Logo src="/img/integrations/retool.png" />,
+    title: "Retool Assist",
+    description: "將 Retool Assist 連接到 LiteLLM。",
+    to: "/docs/integrations/coding_tools/retool_assist",
+  },
+]}
+/>
+
+---
+
 ## 可觀測性 {#observability}
 
 使用可觀測性平台追蹤、除錯並分析 LLM 請求。
+
+<NavigationCards
+columns={1}
+items={[
+  {
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
+    title: "LiteLLM Lens (Native)",
+    description: "推薦用於追蹤 AI 工作階段、調查失敗原因，並依使用者與團隊追蹤支出。",
+    to: "/docs/proxy/lens",
+  },
+]}
+/>
+
+### 其他可觀測性選項 {#other-observability-options}
 
 <NavigationCards
 columns={3}
@@ -161,7 +253,7 @@ items={[
     to: "/docs/proxy/guardrails/openai_moderation",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Secret Detection",
     description: "防止憑證外洩。",
     to: "/docs/proxy/guardrails/secret_detection",
@@ -187,75 +279,25 @@ items={[
 columns={3}
 items={[
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Guardrail Policies",
     description: "以政策為基礎的 guardrail 規則。",
     to: "/docs/proxy/guardrails/guardrail_policies",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Policy Flow Builder",
     description: "視覺化政策設定。",
     to: "/docs/proxy/guardrails/policy_flow_builder",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Policy Templates",
     description: "預先建立的政策範本。",
     to: "/docs/proxy/guardrails/policy_templates",
   },
 ]}
 />
-
----
-
-## AI 工具 {#ai-tools}
-
-將 LiteLLM 連接到 AI 驅動的程式碼與生產力工具。
-
-<NavigationCards
-columns={3}
-items={[
-  {
-    icon: <Logo src="/img/integrations/openwebui.png" />,
-    title: "OpenWebUI",
-    description: "自架設的 ChatGPT 風格介面。",
-    to: "/docs/tutorials/openweb_ui",
-  },
-  {
-    icon: <Logo src="/img/integrations/anthropic.png" />,
-    title: "Claude Code",
-    description: "將 LiteLLM 與 Claude Code 搭配使用。",
-    to: "/docs/tutorials/claude_responses_api",
-  },
-  {
-    icon: <Logo src="/img/integrations/cursor.png" />,
-    title: "Cursor",
-    description: "AI 程式碼編輯器整合。",
-    to: "/docs/tutorials/cursor_integration",
-  },
-  {
-    icon: <Logo src="/img/integrations/github-copilot.png" />,
-    title: "GitHub Copilot",
-    description: "GitHub Copilot 整合。",
-    to: "/docs/tutorials/github_copilot_integration",
-  },
-  {
-    icon: <Logo src="/img/integrations/opencode.png" />,
-    title: "OpenCode",
-    description: "開源程式撰寫助理。",
-    to: "/docs/tutorials/opencode_integration",
-  },
-  {
-    icon: <Logo src="/img/integrations/retool.png" />,
-    title: "Retool Assist",
-    description: "Retool AI 助理。",
-    to: "/docs/tutorials/retool_assist",
-  },
-]}
-/>
-
----
 
 ## 代理程式 SDK {#agent-sdks}
 
@@ -313,13 +355,13 @@ items={[
 columns={3}
 items={[
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "LiteLLM Prompt Management",
     description: "內建提示管理。",
     to: "/docs/proxy/litellm_prompt_management",
   },
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "Custom Prompt Management",
     description: "使用您自己的提示儲存庫。",
     to: "/docs/proxy/custom_prompt_management",
@@ -343,7 +385,7 @@ items={[
 columns={1}
 items={[
   {
-    icon: <Logo src="/img/integrations/litellm.png" />,
+    icon: <Logo src="/img/brand/litellm-monogram-blue.svg" />,
     title: "LiteLLM Skills",
     description: "透過 Claude Code 管理 LiteLLM：使用自然語言指令建立金鑰、團隊、模型等。",
     to: "/docs/tutorials/claude_code_skills",

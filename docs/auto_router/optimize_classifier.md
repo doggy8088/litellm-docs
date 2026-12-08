@@ -690,7 +690,7 @@ UI 會從 `/public/complexity_router/fuse_presets` 載入預設集，並顯示�
 | `tier_model_configs` | 空白；儲存每個層級、每個模型的 `litellm_params`。YAML 也可以在 `tiers` 中使用結構化模型項目。 |
 | `tier_labels` | 空的部分對應表。會在 UI/記錄與 LLM 評分準則中重新命名內建層級，但不會重新命名 YAML 鍵。 |
 | 新增 non-reasoning 層級 / `enable_non_reasoning_tier` | `false`。在 `SIMPLE` 之下新增 `NON_REASONING`；需要一個已對應的模型，以及 plain LLM、OSS 或自訂 classifier。heuristics/chains/forecasts 無法產生它。 |
-| 編輯層級 / `tier_definitions` | 未設定。2-8 個層級的有序自訂分類法；自訂名稱需要描述，且必須與 `tiers` 完全相符。需要 LLM、OSS 或自訂 classifier。 |
+| 編輯層級 / `tier_definitions` | 未設定。2-32 個層級的有序自訂分類法；自訂名稱需要描述，且必須與 `tiers` 完全相符。需要 LLM、OSS 或自訂 classifier。 |
 | 備援層級 / `fallback_tier` | 自訂分類法時必填；必須指定其層級之一。取代 heuristic/default-model classifier 的復原。 |
 
 自訂分類法不能與評分準則預設集、完整系統提示取代、層級標籤、自適應路由、session affinity、非空的升級關鍵字、停滯任務升級或路由外掛組合使用。請使用層級層級的指示/範例與備援層級。
