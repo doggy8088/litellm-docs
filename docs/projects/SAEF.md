@@ -2,7 +2,7 @@
 description: SAEF 會根據 token 數量、模型與雲端區域，估算每次 LiteLLM 呼叫的 CO2e 與用水量。
 ---
 
-# SAEF（碳與用水量估算）{#saef-carbon-and-water-estimates} {#saef-carbon-and-water-estimates}
+# SAEF（碳與用水量估算） {#saef-carbon-and-water-estimates}
 
 {/* keep-version-note */}
 
