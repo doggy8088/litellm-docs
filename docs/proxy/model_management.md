@@ -1,3 +1,7 @@
+---
+keywords: [將模型新增至閘道, 管理閘道模型, 模型導入]
+---
+
 import Image from '@theme/IdealImage';
 
 # 模型管理 {#model-management}

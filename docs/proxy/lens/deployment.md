@@ -17,14 +17,14 @@ flowchart LR
   agent["您的代理程式"] -- "以追蹤金鑰傳送的 OTLP traces" --> lens
   agent -- "以 LiteLLM 金鑰傳送的 OTLP traces" --> litellm
   subgraph infra["您的基礎設施"]
-    lens["Lens<br/>UI、API 與調查 worker"] <--> clickhouse[("ClickHouse")]
-    litellm["LiteLLM proxy 與儀表板"] -- "讀取、調查與支出記錄" --> lens
+    lens["Lens<br/>UI、API 與背景 worker"] <--> clickhouse[("ClickHouse")]
+    litellm["LiteLLM proxy 與儀表板"] -- "轉送的 traces、讀取與支出記錄" --> lens
   end
   user["儀表板使用者"] --> litellm
   lens -- "選取的 trace 內容" --> provider["分析模型提供者"]
 ```
 
-代理程式可以直接以追蹤金鑰將 traces 傳送至 Lens，也可以透過已連接的 LiteLLM 閘道以 LiteLLM 金鑰傳送。調查會將選取的 trace 內容傳送至您的分析模型。Compose 檔案、發行套件與 Helm chart 各自都包含 Lens 與 ClickHouse。
+代理程式可以直接以追蹤金鑰將 traces 傳送至 Lens，也可以透過已連接的 LiteLLM 閘道以 LiteLLM 金鑰傳送。當您設定分析模型時，Lens 會將選取的 trace 內容傳送至這些模型。Compose 檔案、發行套件與 Helm chart 各自都包含 Lens 與 ClickHouse。
 
 ## 選擇您的起點 {#new-deployment}
 
@@ -53,7 +53,7 @@ Docker 與 Helm 安裝皆包含 ClickHouse。若要使用 ClickHouse Cloud 作�
 
 下載 [Lens Compose 檔案](https://github.com/BerriAI/lens/blob/main/deploy/lens/compose.yaml) 並執行 `docker compose up --wait`。它會從已發佈的映像啟動 Lens 與 ClickHouse。請以產生的管理員 token 登入。不需要 LiteLLM 閘道與 PostgreSQL。
 
-請遵循[快速入門](./deployment/local.md)。您不需要分析模型也可以檢視 traces。當您想執行調查時，再加入[分析模型](https://github.com/BerriAI/lens/blob/main/docs/analysis.md)。
+請遵循[快速入門](./deployment/local.md)。您不需要分析模型也可以檢視 traces。當您想讓 Lens 以模型分析 traces 時，再加入[分析模型](https://github.com/BerriAI/lens/blob/main/docs/analysis.md)。
 
 ## 檢查您的第一個結果 {#check-the-installation}
 

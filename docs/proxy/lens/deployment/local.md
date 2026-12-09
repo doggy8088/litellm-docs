@@ -26,13 +26,13 @@ credentials-1  | Open http://localhost:4318/ui/ and paste this setup token: <you
 
 ## 查看追蹤 {#see-traces}
 
-在右上角開啟 **Demo data**。Lens 會開啟 **Traces**，顯示範例執行以供查看。若要記錄您自己的代理程式，請依照 [傳送您的第一個 trace](../first-trace.md)。
+在右上角開啟 **Demo data**，然後在旁邊的檢視切換器中選取 **Developer**。Lens 會開啟 **Traces**，顯示範例執行以供查看。新的安裝會從 **Executive** 檢視開始，在開啟 **Demo data** 時顯示範例公司用量。若要記錄您自己的代理程式，請依照 [傳送您的第一個 trace](../first-trace.md)。
 
-![Lens Traces 頁面，已開啟 Demo data，列出範例支援代理程式執行。](/img/lens/quickstart-demo-traces.webp)
+![Developer 檢視中的 Lens Traces 頁面，已開啟 Demo data，列出範例代理程式執行。](/img/lens/traces-list-demo.png)
 
-選取一個執行，以查看其步驟、輸入和輸出。
+選取一個執行，以查看其對話。**Steps** 會顯示每個模型與工具呼叫及其輸入和輸出。
 
-![在 Lens 中開啟的範例執行，顯示其步驟、使用者輸入和助理輸出。](/img/lens/quickstart-demo-trace.webp)
+![在 Traces 清單旁開啟的範例執行，以 Thread 檢視顯示使用者的問題與代理程式的回答。](/img/lens/quickstart-demo-trace.png)
 
 使用 `docker compose down` 停止 Lens。您的資料會保留；加入 `--volumes` 會將它刪除。
 

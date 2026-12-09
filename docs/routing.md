@@ -1212,7 +1212,7 @@ model_list:
 **行為**
 
 - 只有在 `routing_strategy="simple-shuffle"`（預設值）時才會啟用。
-- 在可重試失敗時，會排除失敗的部署 ID，並從同一模型群組中剩餘的同儕重新挑選新的部署，遵循 `weight` / `rpm` / `tpm`。
+- 在提供者呼叫失敗時，會排除失敗的部署 ID，並從同一模型群組中剩餘的同儕重新挑選新的部署，遵循 `weight` / `rpm` / `tpm`。
 - 排除會在多次跳轉間累積：每次重試都會將前一次失敗加入排除集合，因此剛失敗的部署在同一請求鏈中不會再被選到。
 - 上限為 `max_fallbacks`（預設 `5`）。
 - 不會對 `ContextWindowExceededError` 或 `ContentPolicyViolationError` 觸發，這些仍保有各自專用的備援路徑。
@@ -1221,7 +1221,7 @@ model_list:
 
 **順序與權重**
 
-如果同一群組也使用 `order`，順序篩選會在加權挑選**之前**執行。因此，加權故障轉移只會在目前最低順序層級中的部署之間重新挑選。晉升到下一個順序層級會透過既有的基於順序的備援路徑發生。
+如果同一群組也使用 `order`，失敗的請求會直接前往下一個順序層級，不會嘗試其自身層級的其他部署。只有在沒有後續順序層級、也沒有 `fallbacks` 時，加權備援才會執行，屆時它會從最低順序層級挑選，因此該層級中已經失敗的部署可能會再次被呼叫。
 
 **設定**
 
@@ -1613,6 +1613,10 @@ LiteLLM 負責重試，並將提供者用戶端固定為 `max_retries: 0`，因�
 - 使用 `AllowedFailsPolicy` 來在冷卻部署前設定自訂的每分鐘 `allowed_fails` 數量
 
 `RetryPolicy` 每種錯誤類型都有一個欄位（`AuthenticationErrorRetries`、`TimeoutErrorRetries`、`RateLimitErrorRetries`、`ContentPolicyViolationErrorRetries`、`BadRequestErrorRetries`、`NotFoundErrorRetries`、`InternalServerErrorRetries`、`ServiceUnavailableErrorRetries`），另外還有 `DefaultRetries`，適用於上述都未涵蓋的每種錯誤。最具體的欄位優先生效：`NotFoundErrorRetries` 會管理任何 404 回應，不論提供者錯誤內容對應到哪個 exception 類別，`BadRequestErrorRetries` 接著涵蓋提供者回報為無效請求的 4xx，而 `DefaultRetries` 最後套用。未設定的欄位會交由下一個欄位處理，因此只設定 `DefaultRetries` 的政策也會重試 404；請設定 `NotFoundErrorRetries: 0` 以略過它們。
+
+在 `/images/generations` 或 `/images/edits` 上（無論是透過 Gemini 或 Vertex AI 呼叫）的 Gemini 影像請求若遭拒絕，會以 400 `ContentPolicyViolationError` 回傳；若回傳時沒有影像，則會以 422 `UnprocessableEntityError` 回傳 <SinceVersion v="1.113.0" />。這兩種錯誤都不會在 `num_retries` 下重試，`RetryPolicy` 也不再重試它們（無論它設定的次數為何）<SinceVersion v="1.115.0" />，因為每次重試都是另一次提供者通常會收費的呼叫。在沒有 `order` 層級、沒有加權備援、也沒有備援的群組中，請求會為它要求的每張影像各發出一次呼叫並回傳錯誤。在 1.108.x LTS 線上，同樣的兩種錯誤會在 `v1.108.19` 起的版本中引發，但 `RetryPolicy` 仍會重試它們。
+
+其他路由當然會繼續處理該請求，而每個階段都是另一次上游呼叫。沒有影像的回應會略過其 [`order`](#deployment-ordering-priority) 層級的其他部署，前往下一個層級，然後前往 `fallbacks`。啟用[加權備援](#weighted-failover)時，在沒有 `order` 層級的群組中，它最多會前往群組中 `max_fallbacks` 個其他部署（即使 `num_retries` 與 `RetryPolicy` 不會重試它）。有 `order` 層級時，加權備援只會在最後才介入，如該節所述。拒絕會略過加權備援，直接前往 [`content_policy_fallbacks`](./proxy/reliability.md#content-policy-violation-fallback)（若群組有設定），否則前往下一個 `order` 層級，然後是 `fallbacks`。透過 `/chat/completions`，只回傳文字的 Gemini 影像模型會回傳正常回應。
 
 [**查看所有 Exception 類型**](https://github.com/BerriAI/litellm/blob/ccda616f2f881375d4e8586c76fe4662909a7d22/litellm/types/router.py#L436)
 

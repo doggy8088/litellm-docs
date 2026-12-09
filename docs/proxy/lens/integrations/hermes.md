@@ -23,4 +23,4 @@ backends:
     logs: false
 ```
 
-啟動新的 Hermes 工作階段並提出一個問題。已設定的名稱 **research_agent** 會顯示在 Lens 中。Hermes 內建的診斷遙測本身不包含調查所需的對話內容。
+啟動新的 Hermes 工作階段並提出一個問題。已設定的名稱 **research_agent** 會顯示在 Lens 中。Hermes 內建的診斷遙測本身不包含對話內容。

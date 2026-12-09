@@ -62,4 +62,4 @@ adminTokenSecret:
 
 在 `adminTokenSecret`、`clickhouseSecret` 和選擇性的閘道設定中參考現有的密鑰，而不是提交明文值。獨立於閘道選取並固定映像或 chart 成品。讓每個資源保持一個版本或應用程式擁有者
 
-對於現有的安裝，在變更控制器之前，請先依照 [寫入者遷移](https://github.com/BerriAI/lens/blob/main/docs/migration.md) 和 [資源擁有權轉移](https://github.com/BerriAI/lens/blob/main/helm/lens/README.md#select-versions-independently)。在交接後驗證已儲存的追蹤、資料集和調查
+對於現有的安裝，在變更控制器之前，請先依照 [寫入者遷移](https://github.com/BerriAI/lens/blob/main/docs/migration.md) 和 [資源擁有權轉移](https://github.com/BerriAI/lens/blob/main/helm/lens/README.md#select-versions-independently)。在交接後驗證已儲存的追蹤和資料集。若要確認 Lens UI 已不再顯示的已儲存調查，請以管理員 token 作為 bearer credential 呼叫 `GET /lens`，並檢查回傳的 `lenses`

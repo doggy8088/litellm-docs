@@ -11,7 +11,7 @@
 
 這兩種模式在探索時都會原樣回傳上游的受保護資源中繼資料，因此用戶端一律會對真正的上游發行者進行授權。
 
-兩者也都會完全按呼叫者送出的內容轉送 token。LiteLLM 不會解碼、不會檢查其 audience 或 scope，也不會交換它；驗證它的唯一一方是上游 MCP 伺服器。如果呼叫者的 token 是為了其他資源所鑄造，這兩種模式都無法讓它可用，此時您應改用 [`oauth2_token_exchange`](#audience-locked-tokens-passthrough-or-token-exchange)。
+預設情況下，這兩種模式都會按呼叫者送出的內容轉送 token，不解碼也不交換，並將驗證留給上游 MCP 伺服器。若要在轉送前於閘道強制執行 JWT 簽章、發行者、到期時間、受眾與範圍檢查，請設定選用的[每伺服器 token 聲明檢查](#validating-forwarded-token-audiences-and-scopes)。如果呼叫者的 token 是為了其他資源所鑄造，這兩種模式都無法讓它可用，此時您應改用 [`oauth2_token_exchange`](#audience-locked-tokens-passthrough-or-token-exchange)。
 
 兩者還會另外採用一個互不相干的 `dcr_bridge` 旗標，來變更僅支援 OAuth 的用戶端發現其授權伺服器的位置。對於無法自行向上游 IdP 註冊或無法送出兩組獨立憑證的用戶端，請將其開啟，例如 OpenCode、Claude Code、Cursor 和 Claude Desktop。請參閱 [閘道代管登入（DCR 橋接）](#gateway-hosted-sign-in-dcr-bridge)。
 
@@ -171,6 +171,46 @@ Client->>LiteLLM: MCP 請求 + x-litellm-api-key（無上游 token）
 在請求時：接受在 `x-litellm-api-key` 中，上游 token 在 `Authorization: Bearer <upstream-token>` 中（或在聚合請求中，特定伺服器的 `x-mcp-<alias>-authorization` 中）。
 
 因為接受流程會執行，所以完整的 LiteLLM 權限模型會套用在上游所強制執行的任何規則之上：[每個 key 與每個團隊的工具權限](./mcp_control.md#per-entity-tool-level-permissions)、伺服器層級的 `allowed_tools` 清單、每個 key 的 rate limit，以及在被接受的身分下對每次工具呼叫進行花費記錄。
+
+## 驗證轉送 token 的受眾與範圍 {#validating-forwarded-token-audiences-and-scopes}
+
+預設情況下，`true_passthrough` 與 `oauth_delegate` 會轉送不透明與 JWT bearer token，而不檢查它們。若要在呼叫上游 MCP 伺服器前，於 LiteLLM proxy 驗證轉送的 JWT，請在 `config.yaml` 的伺服器上設定 `accepted_audiences`（以及選用的範圍檢查），並在 proxy 環境中設定 `JWT_PUBLIC_KEY_URL` 與 `JWT_ISSUER`。
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  billing:
+    url: "https://mcp.example.com/billing"
+    auth_type: true_passthrough
+    accepted_audiences:
+      - "api://billing-mcp"
+    accepted_scopes:
+      - "Billing.Read"
+      - "Billing.Write"
+    required_scopes:
+      - "Billing.Read"
+    # Optional: override the default scope/scp claim lookup (for example, Entra app roles)
+    scopes_jwt_field: "roles"
+```
+
+| 欄位 | 必填 | 說明 |
+|-------|----------|-------------|
+| `accepted_audiences` | 啟用檢查時必填 | 允許的 `aud` 值清單。LiteLLM 會透過 `JWT_PUBLIC_KEY_URL` 與 `JWT_ISSUER` 驗證 JWT 簽章、`iss`、`exp` 與 `aud`。 |
+| `accepted_scopes` | 否 | 任一符合的範圍檢查；token 必須至少帶有一個列出的範圍。需要 `accepted_audiences`。 |
+| `required_scopes` | 否 | 全部符合的範圍檢查；token 必須帶有每一個列出的範圍。需要 `accepted_audiences`。 |
+| `scopes_jwt_field` | 否 | 範圍查詢的自訂聲明名稱或點分隔路徑（例如 `roles` 或 `https://example.com/roles`）。預設為 `scope` 與 `scp`。 |
+
+當伺服器設定了檢查時，LiteLLM 會以 HTTP `401` 拒絕缺失、格式錯誤、已過期或受眾錯誤的 token，並以 HTTP `403` 拒絕缺少必要或可接受範圍的 token（包含 `WWW-Authenticate: Bearer error="insufficient_scope"``），且不呼叫上游伺服器。省略 `accepted_audiences` 的伺服器會保留既有的不透明 token 透傳行為。
+
+## 透傳伺服器上的團隊歸屬 {#team-attribution-on-passthrough-servers}
+
+設定 `general_settings.mcp_passthrough_trust_team_header: true`，即可在 `true_passthrough` 與 `oauth_delegate` MCP 請求的花費記錄中，記錄呼叫者提供的 `x-litellm-team-id` 標頭。
+
+```yaml title="config.yaml" showLineNumbers
+general_settings:
+  mcp_passthrough_trust_team_header: true
+```
+
+啟用時，LiteLLM 會接受符合 `^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$` 的 `x-litellm-team-id` 值（1 到 255 個 ASCII 字元；不符合該格式的值會被忽略），並將該值寫入花費歸屬中繼資料（`user_api_key_team_id`）。它不會覆寫已驗證的 LiteLLM `team_id`，不會執行資料庫團隊成員資格檢查或授予團隊權限，並會原封不動轉送呼叫者的上游 bearer token。僅在呼叫者或上游閘道可受信任、能自行宣稱團隊 ID 的環境中啟用此旗標。
 
 ## 多伺服器聚合請求 {#multi-server-aggregate-requests}
 

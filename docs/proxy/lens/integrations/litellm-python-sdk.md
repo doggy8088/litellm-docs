@@ -6,9 +6,11 @@ slug: "/proxy/lens/integrations/litellm-python-sdk"
 
 # LiteLLM Python SDK {#litellm-python-sdk}
 
-此回呼需要含有 [Lens 回呼與代理程式追蹤支援](https://github.com/BerriAI/litellm/commit/501367e4c8c445f9c82987731c6f6383018b31f9) 的 LiteLLM 原始碼版本。若要使用已發佈的 LiteLLM wheel 追蹤應用程式，請依照 [OpenTelemetry 指南](../imported/integrations/opentelemetry.md)。
+<SinceVersion v="1.113.0" />
 
-在具有該原始碼版本的環境中，請檢查代理程式追蹤 API 並安裝匯出器：
+`lens` 回呼與 `trace_agent` 隨已發佈的 LiteLLM 套件提供。若要追蹤使用較舊 LiteLLM 的應用程式，請依照 [OpenTelemetry 指南](../imported/integrations/opentelemetry.md)。
+
+請檢查代理程式追蹤 API 並安裝匯出器：
 
 ```sh
 python -c "from litellm import trace_agent"

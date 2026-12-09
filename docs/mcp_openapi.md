@@ -55,18 +55,17 @@ mcp_servers:
 - 規格 URL 使用 `https://api.example.com/...`，但您網路內的 DNS 回傳私有 IP。請將 `api.example.com` 加入允許清單（如果您固定連接埠，則加入 `api.example.com:443`）。
 - 規格 URL 是 `http://127.0.0.1:8080/openapi.json`。請新增 `127.0.0.1` 或 `127.0.0.1:8080`。
 
-請在您的 proxy `litellm_settings` 中的 **`config.yaml`** 下進行設定（這 **不是** 從 `general_settings` 讀取）：
+將受信任主機加入 proxy `config.yaml` 的 `general_settings.user_url_allowed_hosts`。此清單會取代 `litellm_settings` 中的整個清單。如果您要搬移既有清單，請複製您仍需要的每個主機。
 
 ```yaml title="config.yaml" showLineNumbers
-litellm_settings:
-  user_url_validation: true # default; set false only if you fully trust URL sources
+general_settings:
   user_url_allowed_hosts:
     - "api.example.com"
     - "127.0.0.1"
     - "127.0.0.1:8080"
 ```
 
-如需這些欄位的完整參考，請參閱 [config settings: `litellm_settings`](./proxy/config_settings.md#litellm_settings---reference)。
+如需主機比對與優先順序的詳細資訊，請參閱 [config settings](./proxy/config_settings.md#litellm_settings---reference)。
 
 工具載入完成後，您會在工具設定區段看到它們：
 

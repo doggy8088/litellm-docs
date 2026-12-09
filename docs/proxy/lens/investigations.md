@@ -6,6 +6,10 @@ slug: "/proxy/lens/investigations"
 
 # 調查 {#investigations}
 
+:::warning Lens 0.13.0 已移除
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) 已從 Developer 檢視移除 **Investigations**，指向它的連結會開啟 **Traces**。本頁適用於 Lens 0.12.0 與更早版本。
+:::
+
 調查會檢閱所選的追蹤、將相關觀察結果分組，並儲存附有佐證的[發現](./findings.md)。請透過 **Findings > View all investigations** 開啟調查，或在所選代理程式的排程列中選擇 **History**。
 
 Lens 會為每個尚未涵蓋的代理程式建立每日調查。第一次執行會等待 10 筆符合條件的正式環境追蹤。請使用 Findings 中的 **Settings** 調整該檢閱，或在調查清單中使用 **New investigation** 提出自訂問題。

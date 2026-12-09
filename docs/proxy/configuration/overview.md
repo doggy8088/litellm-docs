@@ -1,5 +1,6 @@
 ---
 title: 設定
+keywords: [gateway configuration, proxy configuration overview]
 sidebar_label: 概覽
 toc_max_heading_level: 2
 description: 選擇 YAML、Admin UI、Management API 或 Terraform 來設定 LiteLLM 並管理模型、團隊與虛擬金鑰。

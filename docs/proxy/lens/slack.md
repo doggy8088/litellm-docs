@@ -24,11 +24,11 @@ Lens 會將 webhook 加密儲存。連接它並不會開啟通知。儲存後，
 
 ## 選擇要傳送的內容 {#choose-what-to-send}
 
-**Configure findings** 會開啟新發現的開關。它涵蓋此 Lens 部署中所有代理程式與團隊的未解決問題發現。請使用已授權該範圍的頻道。訊息包含問題標題、代理程式、支援執行數量與 Lens 連結；擷取的提示詞與回應會留在 Lens 中。啟用時不會傳送現有的發現
+**Configure findings** 會開啟新發現的開關。它涵蓋此 Lens 部署中所有代理程式與團隊的未解決問題發現。請使用已授權該範圍的頻道。訊息包含問題標題、代理程式、支援執行數量與 Lens 連結；擷取的提示詞與回應會留在 Lens 中。啟用時不會傳送現有的發現。Lens 0.13.0 仍會傳送現有調查的新發現，但不再顯示 Findings 頁面。如果連結沒有開啟相關追蹤，請開啟 **Traces**，並搜尋訊息中提到的代理程式。
 
-**Configure alerts** 會開啟警示傳送設定。選擇要傳送哪些模型訊號並啟用通知。已啟用的規則使用相同的連線。請透過[警示](./alerts.md)設定底層的規則或模型訊號
+**Configure alerts** 會開啟 **Signals** 與 **Slack notifications** 面板。選擇要傳送哪些模型訊號並啟用通知。已啟用的規則使用相同的連線。請在 [Signals](./alerts.md) 的 **Configure alerts** 下設定規則與模型訊號
 
-每個選擇都是獨立的。變更警示傳送方式不會開啟或關閉發現。若要變更目的頻道，請選擇 **Change connection** 並儲存取代用的 webhook
+每個選擇都是獨立的。變更警示傳送方式不會開啟或關閉發現。只有當 **Settings > Background analysis > Run analysis for** 設為 **Agent development only** 或 **Both experiences** 時，Lens 才會傳送兩者。若要變更目的頻道，請選擇 **Change connection** 並儲存取代用的 webhook
 
 ## 檢查傳送狀態 {#check-delivery}
 

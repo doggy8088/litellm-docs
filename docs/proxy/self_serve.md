@@ -1,3 +1,7 @@
+---
+keywords: [自助式虛擬金鑰, 自助式金鑰]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

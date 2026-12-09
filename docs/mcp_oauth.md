@@ -1,3 +1,7 @@
+---
+keywords: [oauth mcp servers, mcp oauth]
+---
+
 # MCP OAuth {#mcp-oauth}
 
 LiteLLM 支援 MCP 伺服器的幾種 OAuth 2.0 模式。每個 `auth_type: oauth2` 伺服器在 `config.yaml` 中都必須透過 `oauth2_flow` 宣告其流程；轉送模式本身是各自的 `auth_type` 值，詳見 [MCP OAuth 轉送](./mcp_oauth_passthrough.md)：

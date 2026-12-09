@@ -6,6 +6,10 @@ slug: /proxy/lens/profiles/token-flow
 
 # 權杖流向 {#token-flow}
 
+:::warning 在 Lens 0.13.0 中移除
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) 已從 **Developer** 檢視中移除包含 Token flow 的 **Profiles**，指向它的連結會開啟 **Traces**。本頁適用於 Lens 0.12.0 與更早版本。
+:::
+
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
 權杖流向為代理程式回答一個問題：權杖都用到哪裡去了。它由左至右呈現用量：從總量出發，經過每個請求所屬的工作類型與提供服務的模型部署，最後是請求已完成或發生錯誤。本頁將說明如何開啟此功能、如何閱讀圖表，以及如何深入查看背後的執行紀錄。

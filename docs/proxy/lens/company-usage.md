@@ -14,15 +14,15 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 ## 1. 選擇要探索誰的使用情形 {#1-choose-whose-usage-to-explore}
 
-開啟 **Overview**。儀表板一開始顯示過去 30 天，並呈現已記錄的支出、工作階段、token 與快取輸入占比。使用日期選擇器變更期間。閘道管理員與管理員檢視者可以開啟 **All users**，選擇團隊或人員。其他使用者只能看到自己的使用情形。
+在 **Executive** 檢視中開啟 **Overview**。儀表板一開始顯示過去 7 天，並呈現已記錄的支出、工作階段、token 與快取輸入占比。使用日期選擇器變更期間。閘道管理員與管理員檢視者可以開啟 **All users**，選擇團隊或人員。其他使用者只能看到自己的使用情形。
 
 <LensScreenshot src="/img/lens/company-usage-demo.png" alt="公司 Overview 顯示已記錄的支出、依團隊區分的使用情形，以及背後的工作類型，已開啟 Demo data。" maxWidth="min(100%, 960px)" />
 
-若要查看您自己的數字，請關閉 **Demo data**，並 [將 Lens 連接到您的閘道](./deployment/litellm.md)。若要記錄程式撰寫工作階段，請依照 [Codex](./coding-agents.md#codex)、[Claude Code](./coding-agents.md#claude-code) 或 [OpenCode](./coding-agents.md#opencode) 的設定步驟操作。
+若要查看您自己的數字，請關閉 **Demo data**，並 [將 Lens 連接到您的閘道](./deployment/litellm.md)。**Overview** 會列出最近的 traces，直到管理員選取 **Set up models** 並選擇四個分析模型為止。在此之前，**Work**、**Insights** 與 **Potential Skills** 會保持鎖定。若要記錄程式撰寫工作階段，請依照 [Codex](./coding-agents.md#codex)、[Claude Code](./coding-agents.md#claude-code) 或 [OpenCode](./coding-agents.md#opencode) 的設定步驟操作。
 
 ## 2. 找出支出背後的工作 {#2-find-the-work-behind-the-spend}
 
-開啟 **Work**，選擇 **Work type** 與 **Spend**。第一列是您所選範圍中最大的類別。切換到 **Tokens** 或 **Sessions**，查看同一類別是否也占了大部分使用量。選擇 **Model** 比較各模型。
+開啟 **Work**，選擇 **Work type** 與 **Spend**。各列會依所選的量測排序，最大者排在最前面。切換到 **Tokens** 或 **Sessions**，查看同一類別是否也占了大部分使用量。選擇 **Model** 比較各模型。
 
 例如，一個團隊可能在技術文件上花費最多，但執行的分類工作階段卻更多。[查看工作細分並選擇類別](./work.md)
 

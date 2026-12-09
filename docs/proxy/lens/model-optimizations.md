@@ -8,7 +8,7 @@ slug: /proxy/lens/model-optimizations
 
 {/* keep-version-note: This Lens source walkthrough covers three comparison workflows, independent of a LiteLLM release. */}
 
-在變更代理程式的預設模型之前，先在您代理程式的工作上比較模型。在 **Lens > Model optimizations** 中，您可以比較答案品質、成本與延遲，然後開啟個別答案及其來源 trace
+在變更代理程式的預設模型之前，先在您代理程式的工作上比較模型。在 Lens 的 **Developer** 檢視中，開啟 **Model optimizations** 以比較答案品質、成本與延遲，然後開啟個別答案及其來源 trace
 
 ![模型比較結果，顯示每個候選模型的品質、成本、延遲與節省金額](/img/lens/optimizations-demo.png)
 
@@ -28,9 +28,11 @@ slug: /proxy/lens/model-optimizations
 
 使用連接至 LiteLLM 閘道的 [Lens 部署](./deployment/litellm.md)，讓代理程式 trace 傳送至 Lens，並透過該閘道提供模型。使用代理程式管理員帳戶開啟 Lens，以建立與控制比較。管理員檢視者可以讀取結果
 
+只有當 **Settings > Background analysis > Run analysis for** 設定為 **Agent development only** 或 **Both experiences** 時，比較才會執行。請參閱[背景分析](./index.md#background-analysis)
+
 在執行您自己的比較時，請將 **Demo data** 保持關閉。如要使用範例流量探索畫面，請使用[示範演練](./model-optimizations-demo.md)
 
-對於以下可執行的範例，請使用 Python 3.11 或更新版本。複製 Lens 並安裝 SDK 與範例相依性： {/* keep-python-version: This is the lens-evals SDK requirement. */}
+對於以下可執行的範例，請使用 Python 3.11 或更新版本，以及 Rust 1.99.0。SDK 會從原始碼安裝並編譯其 Rust 擴充功能。複製 Lens 並安裝 SDK 與範例相依性： {/* keep-python-version: This is the lens-evals SDK requirement. */}
 
 ```sh
 git clone https://github.com/BerriAI/lens.git
@@ -43,10 +45,10 @@ python -m pip install './src/sdk[examples]'
 | 變數 | 值 |
 | --- | --- |
 | `LENS_BASE_URL` | 可從您的代理程式連線的閘道來源，例如 `https://gateway.example.com` |
-| `LENS_API_KEY` | 執行比較的帳戶所用的閘道金鑰 |
-| `LITELLM_PROXY_API_BASE` | 閘道模型 API 基礎位址，例如 `https://gateway.example.com/v1` |
+| `LENS_API_KEY` | SDK 用來呼叫 Lens 的閘道金鑰。Live 指派接受 proxy 管理員金鑰或團隊金鑰。完整代理程式執行器需要 proxy 管理員金鑰 |
+| `LITELLM_PROXY_API_BASE` | 閘道根位址，例如 `https://gateway.example.com` |
 | `LITELLM_PROXY_API_KEY` | 模型呼叫所用的閘道金鑰 |
-| `LENS_TRACE_ENDPOINT` | 來自 Lens 追蹤設定的完整 OTLP HTTP trace 端點，以 `/v1/traces` 結尾 |
+| `LENS_TRACE_ENDPOINT` | 來自 Lens 中 **Agents > Connect agent** 的完整 OTLP HTTP trace 端點，以 `/v1/traces` 結尾 |
 | `LENS_TRACE_API_KEY` | 在 Lens 中建立的追蹤金鑰 |
 | `LENS_OPTIMIZATION_AGENT` | 要記錄的代理程式名稱，例如 `model-comparison-example` |
 | `LENS_OPTIMIZATION_BASELINE` | 您閘道目錄中目前模型的確切名稱 |
@@ -71,7 +73,7 @@ python src/sdk/examples/optimizations.py shadow --question 'What is 3 times 6?'
 
 1. 開啟 **Model optimizations > New optimization > Live**
 2. 選擇您的代理程式與 **Current model**。設定 **Traffic**，然後在 **Models** 下選取候選模型
-3. 在 **Quality** 下選擇 **LLM judge** 與 **Judge model**。開啟 **Advanced** 以設定 **Quality rubric** 與評判取樣百分比
+3. 在 **Quality** 下選擇 **LLM judge** 與 **Judge model**。開啟 **Advanced** 以設定 **Quality rubric** 與評判取樣百分比。如果您代理程式的閘道金鑰屬於某個團隊，請在 **Team ID** 中輸入該團隊。對於沒有團隊的金鑰，請將它留空。來自其他團隊的金鑰會取得基準模型
 4. 選擇 **Start live test**，然後執行：
 
 ```sh
@@ -101,14 +103,14 @@ result = await agent.run(input, model=assignment.model, trace_id=trace_id)
 
 ## Shadow {#shadow}
 
-在傳入流量旁比較候選答案。在取樣的 trace 完成後，Lens 會將其最終記錄的模型請求傳送給候選模型，並根據原始答案為其答案評分。您的使用者仍會收到原始回應
+在傳入流量旁比較候選答案。在取樣的 trace 完成後，Lens 會將其最終記錄的模型請求傳送給候選模型，然後以相同的評判與評分標準，為原始答案與每個候選答案評分。您的使用者仍會收到原始回應
 
 Shadow 衡量最終呼叫的成本與品質。使用它來比較代理程式的答案步驟，同時保留已記錄的對話與工具結果
 
 ### Shadow 範例 {#shadow-example}
 
 1. 開啟 **Model optimizations > New optimization > Shadow**
-2. 選擇代理程式、目前模型、候選模型與評判。將 **Traffic** 設定為要取樣的已完成 trace 占比
+2. 選擇代理程式、目前模型、候選模型與評判。將 **Traffic** 設定為要取樣的已完成 trace 占比。當代理程式的 trace 屬於某個團隊時，請在 **Advanced** 下設定 **Team ID**
 3. 選擇 **Start shadow test**，然後傳送一次有追蹤的基準執行：
 
 ```sh
@@ -127,7 +129,7 @@ python src/sdk/examples/optimizations.py shadow --question 'What is 3 times 6?'
 
 ### Offline 範例 {#offline-example}
 
-1. 開啟一筆 trace 並選擇 **Add to dataset**。將其對話儲存為案例，然後開啟資料集
+1. 開啟一筆 trace，開啟 **Copy for agent** 旁的選單，然後選擇 **Add run to dataset**。將其對話儲存為案例，然後開啟資料集
 2. 檢閱納入的案例及其 **Expected** 答案。將您的編輯儲存為修訂版本
 3. 選擇 **Optimize models**，保留 **Final model call**，並選取目前模型、候選模型與評判
 4. 選擇 **Run comparison**

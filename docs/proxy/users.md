@@ -1,3 +1,7 @@
+---
+keywords: [預算, 花費上限, 設定花費上限, 花費額度上限]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

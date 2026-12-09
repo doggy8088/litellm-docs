@@ -1,4 +1,5 @@
 ---
+keywords: [LiteLLM Python 程式庫, Python SDK]
 id: python_sdk
 title: LiteLLM Python SDK
 sidebar_label: 總覽

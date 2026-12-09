@@ -1,3 +1,7 @@
+---
+keywords: [閘道健康端點, 健康檢查]
+---
+
 import Image from '@theme/IdealImage';
 
 # 健康檢查 {#health-checks}

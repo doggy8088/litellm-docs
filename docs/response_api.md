@@ -1,3 +1,7 @@
+---
+keywords: [Responses API, OpenAI Responses API]
+---
+
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 

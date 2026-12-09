@@ -1,4 +1,5 @@
 ---
+keywords: [opentelemetry, otel observability, gateway otel tracing]
 title: "LiteLLM AI Gateway 的 OpenTelemetry v2 追蹤"
 sidebar_label: "OpenTelemetry v2"
 description: "透過 OpenTelemetry v2，從 LiteLLM AI Gateway 為每個請求取得一條 trace：HTTP、auth、防護欄與 LLM spans，傳送至任何 OTLP collector。"

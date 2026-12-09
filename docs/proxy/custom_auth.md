@@ -1,3 +1,7 @@
+---
+keywords: [自訂驗證 hook, 自訂驗證函式]
+---
+
 # 自訂驗證 {#custom-auth}
 
 使用 Python handler 驗證 API 請求，該 handler 會驗證您應用程式的憑證，並傳回呼叫者的 LiteLLM 身分。

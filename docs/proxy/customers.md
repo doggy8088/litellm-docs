@@ -2,7 +2,7 @@
 title: 客戶管理與終端使用者追蹤
 sidebar_label: 快速入門
 description: 追蹤客戶與終端使用者的花費、設定預算，並依組織、團隊與成員查看用量。自 LiteLLM v1.111 起提供。
-keywords: [客戶管理, 客戶追蹤, 終端使用者追蹤, 終端使用者追蹤, end_user, enduser, 客戶用量, 客戶花費, 客戶預算, 每位使用者預算]
+keywords: [客戶管理, 客戶追蹤, 終端使用者追蹤, 終端使用者追蹤, end_user, enduser, 客戶用量, 客戶花費, 客戶預算, 每位使用者預算, 客戶, 客戶花費追蹤]
 ---
 
 # 客戶管理 {#customer-management}

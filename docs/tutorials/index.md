@@ -1,4 +1,5 @@
 ---
+keywords: [litellm 學習路徑, litellm 教學, litellm 食譜]
 title: 食譜集
 sidebar_label: 所有食譜
 ---

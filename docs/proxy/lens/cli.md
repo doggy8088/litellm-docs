@@ -32,7 +32,7 @@ codex --version
 
 下載 <a href="/examples/lens-cli/evals.py" download>evals.py</a> 與 <a href="/examples/lens-cli/tasks.csv" download>tasks.csv</a> 到同一個目錄。此設定包含真實的模型呼叫、明確的通過檢查，以及自訂的 `EvalAgent`
 
-設定您的閘道根網址（不含 `/v1`），並將 `model-a` 與 `model-b` 換成您閘道 **Models** 頁面上的確切 **Model Name** 值。在 Bash 或 Zsh 中，輸入有權呼叫這些模型的虛擬金鑰：
+設定您的閘道根網址（不含 `/v1`），並將 `model-a` 與 `model-b` 換成您閘道 **Model Management** 頁面上的確切 **Public Model Name** 值。在 Bash 或 Zsh 中，輸入有權呼叫這些模型的虛擬金鑰：
 
 ```bash
 export LITELLM_PROXY_API_BASE="https://gateway.example.com"
@@ -45,11 +45,13 @@ export LENS_MODEL_B="litellm_proxy/model-b"
 此設定會透過 Tool Loop 與 Codex 比較兩個模型，並加上您的自訂代理程式：
 
 ```python
-models = [os.environ["LENS_MODEL_A"], os.environ["LENS_MODEL_B"]]
-
-targets = [EvalTarget(Harness.TOOL_LOOP, model) for model in models]
-targets += [EvalTarget(Harness.CODEX, model) for model in models]
-targets += [MyAgent("my-agent")]
+targets = [
+    EvalTarget(Harness.TOOL_LOOP, MODEL_A, label="fast/tool_loop"),
+    EvalTarget(Harness.CODEX, MODEL_A, label="fast/codex"),
+    EvalTarget(Harness.TOOL_LOOP, MODEL_B, label="accurate/tool_loop"),
+    EvalTarget(Harness.CODEX, MODEL_B, label="accurate/codex"),
+    MyAgent("my-agent"),
+]
 ```
 
 將下載檔案中的 `MyAgent.run` 換成您代理程式的執行程式碼。請將每次嘗試的狀態保留在 `run` 內，因為嘗試可能會同時執行。當閘道別名沒有本機價格對應時，自訂代理程式會保留其答案與用量，並將成本回報為未知。其他[支援的 harness](/docs/harness)包括 Claude Code、OpenCode、Pi 與 Deep Agents，各有自己的執行階段相依性
@@ -80,13 +82,13 @@ lens run tasks.csv --config evals.py --trials 2
 
 請將比較經由支援 Lens 的閘道進行路由，以擷取模型呼叫，然後開啟 **Lens > Traces**，檢查最近的請求、提示、回應與花費。完整的代理程式與工具軌跡需要[設定代理程式追蹤](./first-trace.md)；CLI 會將報告保留在 `.lens/runs` 中，而不會上傳
 
-![Lens Traces 介面範例，用於開啟一次執行並檢查其詳細資訊](/img/lens/overview-traces.webp)
+![Lens Traces 介面範例，用於開啟一次執行並檢查其詳細資訊](/img/lens/traces-list-demo.png)
 
 Lens UI 範例，並非上述比較的追蹤記錄
 
 ### 將您的閘道資料集帶入下一次執行 {#bring-your-gateway-datasets-into-the-next-run}
 
-在 **Lens > Datasets** 中開啟您的資料集，選取一個固定版本，然後點選 **Export JSONL**。將其儲存為 `dataset.jsonl`，放在範例檔案旁邊
+在 Lens **Developer** 檢視中，開啟 **Datasets** 與您的資料集，選取一個固定版本，然後點選 **Export JSONL**。將其儲存為 `dataset.jsonl`，放在範例檔案旁邊
 
 下載 <a href="/examples/lens-cli/dataset_to_csv.py" download>dataset_to_csv.py</a>，然後執行：
 

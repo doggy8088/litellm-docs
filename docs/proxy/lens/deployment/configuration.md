@@ -19,7 +19,7 @@ slug: "/proxy/lens/deployment/configuration"
 | 閘道服務與簽署憑證 | 驗證選用的內部連線與委派身分 |
 | LiteLLM 使用者或模型金鑰 | 依其現有的驗證與模型規則存取閘道 |
 
-獨立啟動器會在 `deploy/lens/.env` 中建立其管理員 token 與資料庫密碼。[快速入門](./local.md) 會將它們寫入下載的 `compose.yaml` 旁的 `.env`。獨立的追蹤安裝需要這些憑證與一把追蹤金鑰。調查、Signals 與評估評判需要各自對應的提供者設定。只有在連接 LiteLLM 時才需要閘道連線密鑰
+獨立啟動器會在 `deploy/lens/.env` 中建立其管理員 token 與資料庫密碼。[快速入門](./local.md) 會將它們寫入下載的 `compose.yaml` 旁的 `.env`。獨立的追蹤安裝需要這些憑證與一把追蹤金鑰。背景分析、Signals 與評估評判需要各自對應的模型或提供者設定。只有在連接 LiteLLM 時才需要閘道連線密鑰
 
 請將部署密鑰保持私密，並與您的復原資料一起保存。閘道保留其自身的資料庫與加密金鑰；這些與 Lens 的 ClickHouse 儲存是分開的
 
@@ -29,7 +29,7 @@ slug: "/proxy/lens/deployment/configuration"
 
 選用的獨立擷取位址在 Lens 上使用 `LITELLM_LENS_PUBLIC_URL`，或在其 Helm chart 中使用 `ingestionUrl`。它預設為 Lens 公開 URL。保留現有的路徑前綴（例如 `/lens-ingest`），並省略 `/v1/traces`；設定會加上該後綴
 
-閘道另外使用 `LITELLM_LENS_URL` 作為其私有連線，並使用 `LITELLM_LENS_PUBLIC_URL` 作為顯示給使用者的追蹤位址。請從實際的閘道、瀏覽器與代理程式網路驗證可達性
+閘道另外使用 `LITELLM_LENS_URL` 作為其私有連線，並使用 `LITELLM_LENS_PUBLIC_URL` 作為瀏覽器與代理程式使用的 Lens 位址。請從實際的閘道、瀏覽器與代理程式網路驗證可達性
 
 對於 Kubernetes，請為 Lens 的 `publicUrl` 與閘道的 `lens.publicUrl` 使用可達的 HTTPS 來源，並設定好 ingress、DNS 與 TLS。閘道的 `lens.url` 會跨命名空間使用私有的 Lens Service 位址。Port-forward 僅是初步的健康檢查，不是已發佈的端點
 
@@ -57,7 +57,7 @@ docker inspect "<your-litellm-container>" --format '{{json .NetworkSettings.Netw
 | --- | --- | --- |
 | `LENS_ADMIN_TOKEN` | Lens | 獨立管理員憑證 |
 | `LENS_PUBLIC_URL` | Lens | 瀏覽器來源與預設擷取位址 |
-| `LITELLM_LENS_PUBLIC_URL` | Lens 與閘道 | 供代理程式擷取的公開位址 |
+| `LITELLM_LENS_PUBLIC_URL` | Lens 與閘道 | 在 Lens 上，為供代理程式擷取而公布的位址。在閘道上，為瀏覽器與代理程式使用的 Lens 位址 |
 | `LITELLM_LENS_URL` | 閘道 | 私有 Lens API 基礎位址 |
 | `LITELLM_LENS_SERVICE_TOKEN` | Lens 與閘道 | 共用的內部服務憑證 |
 | `LENS_GATEWAY_SECRET` | Lens 與閘道 | 共用的委派身分簽署憑證 |
@@ -79,13 +79,13 @@ docker inspect "<your-litellm-container>" --format '{{json .NetworkSettings.Netw
 
 在受管理的容器平台上，請執行[發行版本與映像](./releases.md#container-images) 中的已發佈映像，並透過平台的私密設定提供 `LENS_ADMIN_TOKEN`、`LENS_PUBLIC_URL` 與 [ClickHouse 連線](./storage.md#external-clickhouse)。請以該發行版本的 [Compose 設定](https://github.com/BerriAI/lens/blob/main/deploy/lens/compose.yaml) 作為資源與沙箱設定的參考
 
-請保留映像的非 root 使用者、唯讀檔案系統、有上限的暫存空間、已捨棄的 capabilities 與沙箱設定。調查需要原生 Linux，並具備[計算沙箱](https://github.com/BerriAI/lens/blob/main/docs/sandbox.md) 的 capabilities
+請保留映像的非 root 使用者、唯讀檔案系統、有上限的暫存空間、已捨棄的 capabilities 與沙箱設定。伺服器的分析執行階段需要原生 Linux，並具備[計算沙箱](https://github.com/BerriAI/lens/blob/main/docs/sandbox.md) 的 capabilities
 
 Lens 會在連接埠 4318 上監聽。請使用 `/health/live` 檢查處理程序健康狀態，並使用 `/health/ready` 檢查就緒狀態
 
 ## 疑難排解 {#troubleshooting}
 
-在全新的 Helm 安裝上，ClickHouse 啟動期間出現幾次帶有 `Error: Storage(Storage(Transport))` 的 Lens 重新啟動是預期的。如果 ClickHouse 進入 Ready 狀態後仍持續發生，請檢查其 Service、憑證與記錄。如果 ClickHouse 持續處於 Pending，請使用 `kubectl --namespace "$LENS_NAMESPACE" describe pvc` 檢查其 PVC 與 StorageClass，並使用 Helm 設定中的命名空間。請勿將持續的失敗視為正常的啟動過程
+在搭配內建 ClickHouse 的全新 Helm 安裝上，Lens pod 會停留在 `Init`，直到 ClickHouse 回應為止。若使用您自己的 ClickHouse，Lens 會以 `Error: Storage(Storage(Transport))` 重新啟動，直到能連線為止。如果 ClickHouse 進入 Ready 狀態後任一狀態仍持續，請檢查其 Service、憑證與記錄。如果內建的 ClickHouse 持續處於 Pending，請使用 `kubectl --namespace lens describe pvc` 檢查其 PVC 與 StorageClass，並將 `lens` 換成您的命名空間。請勿將持續的失敗視為正常的啟動過程
 
 如果啟動失敗，請檢查 Docker 與服務記錄。在[快速入門](./local.md)之後，請從存放下載的 `compose.yaml` 的資料夾執行以下命令。最後一個命令會檢查就緒狀態：
 
@@ -109,7 +109,7 @@ docker compose -f deploy/lens/compose.yaml logs --tail=100 lens clickhouse
 | 閘道回報 Lens 無法使用 | 私有 API URL、相符的服務與簽署憑證、相容的合約與 Lens 就緒狀態 |
 | 代理程式無法上傳 | 可達的擷取位址、保留的前綴與有效的追蹤金鑰 |
 | 透過 HTTPS 的獨立登入失敗 | 正確的 `LENS_PUBLIC_URL`、轉送的 HTTPS 資訊與保留的管理員 token |
-| 未設定分析提供者 | 套用分析模型設定及其伺服器端憑證，重新啟動並檢查 **Settings > Analysis** |
+| 未設定分析提供者 | 套用分析模型設定及其伺服器端憑證，重新啟動並在 Developer 檢視中檢查 **Settings > Models & analysis** |
 | 更換後某個已儲存的 trace 遺失 | 驗證原始資料庫、持久磁碟區與目前使用者的範圍 |
 
 解決連線後，請完成[第一個 trace 檢查](../deployment.md#check-the-installation)。健康回應並不驗證已儲存的資料或提供者存取

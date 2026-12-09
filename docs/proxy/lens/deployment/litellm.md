@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 請連接 Lens 一次，讓大家可以使用現有的登入與團隊權限，從 LiteLLM 側邊欄開啟它。當其應用程式或程式碼代理程式透過閘道傳送追蹤時，Lens 會將工作階段歸屬到金鑰上的使用者與團隊，並將模型呼叫與閘道支出記錄對應。[閘道權限](../rbac.md#gateway-permissions)
 
-您需要執行中的 Lens 服務，以及這兩處部署的設定存取權。閘道管理員會成為 Lens 管理員。對於儀表板中的公司用量工作區，Lens 0.10.0 可搭配 [LiteLLM v1.114.0-dev.1](https://github.com/BerriAI/litellm/releases/tag/v1.114.0-dev.1) 使用。LiteLLM v1.111.1 內嵌的是較舊的 Lens UI。您可以開啟獨立 Lens 位址，以使用已安裝 Lens 版本的功能。 {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
+您需要執行中的 Lens 服務，以及這兩處部署的設定存取權。閘道管理員會成為 Lens 管理員。若要在儀表板中開啟 Developer 與 Executive 檢視，請搭配使用 Lens 0.13.0 與 [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0)，後者會從您的 Lens 服務載入 UI。LiteLLM v1.111.1 內嵌的是較舊的 Lens UI。您可以開啟獨立 Lens 位址，以使用已安裝 Lens 版本的功能。 {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. 取得 Lens 位址 {#1-get-the-lens-address}
 
@@ -72,7 +72,7 @@ LENS_GATEWAY_SECRET=YOUR_SIGNING_SECRET
 docker compose up -d --wait
 ```
 
-如果您執行的是 [發行套件](./server.md)，請改為將它們新增至 `deploy/lens/.env`。從 `lens-0.8.0` 目錄套用它們：
+如果您執行的是 [發行套件](./server.md)，請改為將它們新增至 `deploy/lens/.env`。從 `lens-0.13.0` 目錄套用它們：
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait
@@ -123,7 +123,7 @@ LENS_GATEWAY_SECRET=YOUR_SIGNING_SECRET
 
 使用您的 Lens URL 和步驟 2 中的同一組密鑰。兩個 URL 都不以 `/ui/` 或 `/v1/traces` 結尾。
 
-`LITELLM_LENS_URL` 是閘道呼叫的位址。`LITELLM_LENS_PUBLIC_URL` 是顯示給代理程式匯出器的位址。它們可以是同一個 HTTPS URL。如果您為第一個值使用私密位址，第二個值仍必須可供您的代理程式連線。
+`LITELLM_LENS_URL` 是閘道呼叫的位址。`LITELLM_LENS_PUBLIC_URL` 是瀏覽器與代理程式匯出器使用的 Lens 位址。它們可以是同一個 HTTPS URL。如果您為第一個值使用私密位址，第二個值仍必須可供瀏覽器與代理程式連線。
 
 對於 Kubernetes，請為閘道連線使用私密的 Lens Service 位址，並為匯出器使用可連線的 HTTPS 來源
 
@@ -201,7 +201,7 @@ docker compose up -d --no-deps litellm
 
 ## 5. 在閘道中開啟 Lens {#5-open-lens-in-the-gateway}
 
-以閘道管理員身分登入您的 LiteLLM 儀表板，並在側邊欄中選取 **Lens**。您的閘道工作階段會開啟 Lens。在新的工作區中，請選取 **I want to understand how my company uses AI.** 以開啟 **Overview**，或選擇 [agent development](../agent-development.md) 以檢查您自己的代理程式。
+以閘道管理員身分登入您的 LiteLLM 儀表板，並在側邊欄中選取 **Lens**。您的閘道工作階段會開啟 Lens。新的工作區會在 Executive 檢視中開啟 **Overview**。請在頂部列選取 **Developer**，並透過 [Developer 檢視指南](../agent-development.md) 檢查您自己的代理程式。
 
 若要查看您的第一個工作階段，請 [連接程式碼代理程式](../coding-agents.md)，並使用其閘道金鑰執行一項任務。開啟 **Traces**，並將 **Demo data** 關閉。閘道會將新的追蹤歸屬到該金鑰的使用者與團隊。現有的獨立追蹤會保留其原始歸屬。
 
@@ -213,7 +213,7 @@ docker compose up -d --no-deps litellm
 LENS_GATEWAY_PUBLIC_URL=https://litellm.example.com
 ```
 
-在 Lens Helm chart 上，請透過 `extraEnv` 設定它。閘道的 `LITELLM_LENS_PUBLIC_URL` 必須是瀏覽器用來存取 Lens 的位址，因為閘道會在登入後將瀏覽器送回該處。Lens 登入頁面接著會顯示 **Log in with LiteLLM**。請使用具有 Lens 瀏覽器登入支援的閘道版本，例如 [v1.113.0-dev.2](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2)。 {/* keep-version-note: The gateway build must implement the Lens sign-in flow. */}
+在 Lens Helm chart 上，請透過 `extraEnv` 設定它。閘道的 `LITELLM_LENS_PUBLIC_URL` 必須是瀏覽器用來存取 Lens 的位址，因為閘道會在登入後將瀏覽器送回該處。Lens 登入頁面上的 **Log in with LiteLLM** 接著會將使用者送往閘道登入。請使用具有 Lens 瀏覽器登入支援的閘道版本，例如 [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0)。 {/* keep-version-note: The gateway build must implement the Lens sign-in flow. */}
 
 透過您的閘道發出一個一般的模型請求，檢查其現有的模型連線是否仍可運作。Lens 設定不需要變更您的代理程式使用的模型端點或模型金鑰。
 
@@ -223,7 +223,7 @@ LENS_GATEWAY_PUBLIC_URL=https://litellm.example.com
 | --- | --- |
 | Lens 仍顯示安裝說明 | 確認所有四個閘道變數都已傳達到執行中的服務，然後檢查其版本。 |
 | Lens 已設定但無法使用 | 檢查 `/health/ready`、閘道到 Lens 的網路存取，以及這兩個密鑰是否相符。 |
-| 您可以開啟 Lens 但無法傳送追蹤 | 檢查公開的接收 URL，並使用代理程式追蹤金鑰，而不是任何一個連線密鑰。 |
+| 您可以開啟 Lens，但新的追蹤未出現 | 如果代理程式透過閘道傳送遙測，請檢查其 OTLP 端點是否為閘道位址，且它是否傳送其 LiteLLM 金鑰。如果它直接傳送至 Lens，請檢查公開的接收 URL，並使用追蹤金鑰。任一連線密鑰都無法用於上傳。 |
 | 某位使用者看不到現有的追蹤 | 檢查追蹤金鑰的使用者和團隊範圍。使用管理員帳戶檢查工作區。 |
 
 對於 API 連線檢查，請使用 LiteLLM 管理員憑證在閘道上呼叫 `GET /lens/service`。就緒的連線會回報 `connected: true`、`status.storage_ready: true`、`status.credentials_ready: true` 和 `status.public_contract: 1`。讓該憑證保持私密。在 LiteLLM Helm chart 上，請透過 Ingress 或向後端 Service 傳送此請求；閘道 Service 會對此路徑回傳 404。

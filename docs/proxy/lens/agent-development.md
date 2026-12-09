@@ -1,22 +1,24 @@
 ---
-title: 代理程式開發
-description: 在 Lens 代理程式開發工作區中，檢查代理程式執行、調查反覆出現的問題，並以已儲存的追蹤記錄測試變更。
+title: Developer 檢視
+description: 在 Lens Developer 檢視中，檢查代理程式執行、以信號標記執行，並以已儲存的追蹤記錄測試變更。
 slug: /proxy/lens/agent-development
 ---
 
 import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensReports';
 
-# 代理程式開發 {#agent-development}
+# Developer 檢視 {#developer-view}
 
 {/* keep-version-note: This overview links existing Lens features that ship independently of the LiteLLM gateway. */}
 
-開啟 **Traces**，選擇一個代理程式，然後開啟一次執行。查看訊息、工具呼叫、延遲與成本，了解發生了什麼事。如果清單是空的，請開啟 **Demo data** 探索範例，或 [傳送您的第一筆追蹤記錄](./first-trace.md)。
+在頂部列選取 **Developer**，然後開啟 **Traces**。在下拉選單中選擇一個代理程式，然後開啟一次執行。查看訊息、工具呼叫、延遲與成本，了解發生了什麼事。如果清單是空的，請開啟 **Demo data** 探索範例，或 [傳送您的第一筆追蹤記錄](./first-trace.md)。
 
-## 調查失敗 {#investigate-a-failure}
+<LensScreenshot src="/img/lens/traces-demo.png" alt="Thread 檢視中擷取的支援對話，並有 Steps 可供詳細檢查。" caption="已開啟 Demo data 的支援代理程式執行。" maxWidth="min(94%, 800px)" />
 
-[執行調查](./investigations.md)，找出反覆出現的問題。開啟一則 [發現](./findings.md)，查看它發生的頻率、建議的修正方式，以及支持它的追蹤記錄。
+所有有權存取 Lens 的人都能看到 **Traces** 與 **Agents**。**Signals**、**Datasets**、**Evals** 與 **Model optimizations** 需要 proxy 管理員或管理員檢視者角色，變更它們則需要 proxy 管理員。它們只有在 [**Run analysis for**](./index.md#background-analysis) 設定為 **Agent development only** 或 **Both experiences** 時才會儲存與執行。
 
-<LensScreenshot src="/img/lens/findings-demo.png" alt="一則 Lens 發現顯示重複的訂單查詢、建議的修正方式，以及受影響的執行。" caption="已開啟 Demo data 的代理程式發現。" maxWidth="min(94%, 800px)" />
+## 標記要查看的執行 {#flag-the-runs-to-look-at}
+
+開啟 **Signals**，選擇 **Configure alerts**。規則會標記超過某個持續時間、或有模型呼叫失敗的執行。模型信號會檢查擷取的內容是否符合您描述的條件，例如提示詞注入。開啟一個相符項目，選擇 **Open trace**，查看其背後的執行。[設定您的第一個警示](./alerts.md#set-up-your-first-alert)
 
 ## 測試修正 {#test-a-fix}
 
@@ -24,6 +26,6 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 | 您想… | 開啟 |
 | --- | --- |
-| 了解一次緩慢的請求 | [報告](./reports.mdx#trace-a-slow-developer-request) |
-| 在執行失敗或變慢時收到通知 | [快訊](./alerts.md) |
+| 找出一次緩慢的請求把時間花在哪裡 | [Traces](./traces.md#check-request-timings) |
+| 將相符的執行傳送至 Slack 頻道 | [Slack 通知](./slack.md) |
 | 比較各模型間的品質、成本與延遲 | [模型最佳化](./model-optimizations.md) |

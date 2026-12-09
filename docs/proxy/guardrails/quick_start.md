@@ -1,4 +1,5 @@
 ---
+keywords: [防護欄, 設定防護欄, 防護欄設定]
 title: "LiteLLM AI 閘道上的 LLM 防護欄：快速入門"
 sidebar_label: "防護欄 - 快速入門"
 description: "為 LiteLLM AI 閘道加入提示詞注入偵測與 PII 遮罩：在 config.yaml 中定義防護欄、選擇模式，並設定預設開啟規則。"

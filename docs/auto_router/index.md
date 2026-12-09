@@ -1,7 +1,7 @@
 ---
 title: Auto Router [附加元件]
 sidebar_label: 總覽
-keywords: [autorouter, auto router]
+keywords: [autorouter, auto router, automatic model routing, llm auto router]
 description: 使用 prompt 複雜度或您自己的規則，為每個請求選擇模型。在 Python 中開始，或在 LiteLLM gateway 中設定 Auto Router。
 ---
 

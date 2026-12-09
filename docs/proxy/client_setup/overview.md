@@ -1,4 +1,5 @@
 ---
+keywords: [connect clients to gateway, gateway client setup]
 title: 用戶端設定
 sidebar_label: 總覽
 ---

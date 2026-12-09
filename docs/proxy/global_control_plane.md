@@ -8,6 +8,12 @@ description: 透過單一 API 管理彼此獨立的 LiteLLM 部署、比較跨�
 
 {/* keep-version-note */}
 
+:::tip[TL;DR]
+
+**當您想跨多個資料平面控制設定時，請使用此功能。**透過單一 API 管理彼此獨立的 LiteLLM 部署的金鑰、團隊與預算。
+
+:::
+
 全域控制平面提供單一 API，用於管理跨區域與跨雲端的彼此獨立 LiteLLM 部署。每個部署都是一個**資料平面**，負責提供推論請求服務，並保有自己的金鑰、團隊、預算、PostgreSQL 資料庫與 Redis。
 
 <EnterpriseFeature />
@@ -24,6 +30,16 @@ description: 透過單一 API 管理彼此獨立的 LiteLLM 部署、比較跨�
 ## 運作方式 {#how-it-works}
 
 操作人員或內部入口網站將經驗證的請求送至控制平面。控制平面檢查呼叫者的角色與資料平面存取權限，取得所選資料平面的憑證，並透過 HTTPS 呼叫其管理 API。資料平面會在回傳結果前檢查自身的權限。
+
+```mermaid
+flowchart TD
+    accTitle: 一個全域控制平面管理多個區域資料平面
+    accDescr: 操作人員使用單一 API。全域控制平面透過 HTTPS 將管理請求傳送至美國、歐洲或亞太地區所選的 LiteLLM 資料平面。
+    Operator[操作人員或內部入口網站] -->|管理請求| Control[全域控制平面]
+    Control -->|HTTPS| US[美國資料平面]
+    Control -->|HTTPS| Europe[歐洲資料平面]
+    Control -->|HTTPS| APAC[亞太資料平面]
+```
 
 應用程式將推論請求直接送至其區域資料平面。控制平面中斷會使中央管理與報表停止。資料平面會繼續使用自身的組態與相依性提供推論服務。
 

@@ -6,12 +6,12 @@ slug: "/proxy/lens/deployment/server"
 
 # 伺服器上的 Docker Compose {#docker-compose-on-a-server}
 
-安裝具備 Compose v2 的 Docker，然後在您的伺服器上執行 [v0.8.0 發行套件](https://github.com/BerriAI/lens/releases/tag/v0.8.0)。它不需要 Git，會依摘要拉取已發佈的映像，且可以在執行之前先 [驗證](./releases.md#verify-a-release)：
+安裝 Docker 與 Docker Compose 2.24 或更新版本，然後在您的伺服器上執行 [v0.13.0 發行套件](https://github.com/BerriAI/lens/releases/tag/v0.13.0)。它不需要 Git，會依摘要拉取已發佈的映像，且可以在執行之前先 [驗證](./releases.md#verify-a-release)：
 
 ```sh
-curl -fLO https://github.com/BerriAI/lens/releases/download/v0.8.0/lens-install-0.8.0.tar.gz
-tar xzf lens-install-0.8.0.tar.gz
-cd lens-0.8.0
+curl -fLO https://github.com/BerriAI/lens/releases/download/v0.13.0/lens-install-0.13.0.tar.gz
+tar xzf lens-install-0.13.0.tar.gz
+cd lens-0.13.0
 ./start
 ```
 
@@ -31,7 +31,7 @@ LENS_PUBLIC_URL=https://lens.example.com
 
 ## 套用設定 {#2-start-the-services}
 
-從解壓縮的 `lens-0.8.0` 目錄：
+從解壓縮的 `lens-0.13.0` 目錄：
 
 ```sh
 docker compose -f deploy/lens/compose.yaml up -d --wait
@@ -82,6 +82,6 @@ sudo haproxy -c -f /etc/haproxy/haproxy.cfg && sudo systemctl reload haproxy
 
 ## 檢查安裝 {#4-check-the-installation}
 
-使用您的主機名稱開啟 `https://lens.example.com/ui/`，然後開啟 **Admin token** 並貼上產生的管理員 token。從代理程式的實際網路完成 [第一次追蹤檢查](../deployment.md#check-the-installation)。如果您啟用了調查，也請驗證一個有界限的調查
+使用您的主機名稱開啟 `https://lens.example.com/ui/`，然後開啟 **Admin token** 並貼上產生的管理員 token。從代理程式的實際網路完成 [第一次追蹤檢查](../deployment.md#check-the-installation)。如果您設定了分析模型，請在頂部列選取 **Developer**，開啟 **Settings > Models & analysis**，並選取 **Check configuration**。當模型與分析工作者就緒時，Lens 會顯示 **Analysis is configured**
 
-使用 [備份與還原 Lens](https://github.com/BerriAI/lens/blob/main/docs/backup.md)，將資料、Keeper 狀態、憑證和確切的映像保留在一起。將備份儲存在這台伺服器之外，並演練還原。支援的資料庫拓撲是一台 ClickHouse 伺服器；移至外部儲存本身並不提供複寫或自動容錯移轉
+使用 [備份與還原 Lens](https://github.com/BerriAI/lens/blob/main/docs/backup.md)，將資料、Keeper 狀態、憑證和確切的映像保留在一起。將備份儲存在這台伺服器之外，並演練還原。支援的自管資料庫拓撲是一台 ClickHouse 伺服器；移至您自行營運的外部儲存本身並不提供複寫或自動容錯移轉。[ClickHouse Cloud](./managed-clickhouse.md) 是支援的受管選項

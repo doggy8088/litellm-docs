@@ -234,14 +234,14 @@ guardrails:
     "body": None,
     "headers": {},
     "success": False,
-    "error": "Blocked URL: URL targets a blocked address (169.254.169.254). If this is a legitimate internal service, add the host to `user_url_allowed_hosts` in litellm_settings."
+    "error": "Blocked URL: URL targets a blocked address (10.0.0.12). For a trusted internal service, add the URL hostname to `general_settings.user_url_allowed_hosts`."
 }
 ```
 
-若要讓 guardrail 呼叫內部服務，請在 `litellm_settings` 下方列出其主機（依 URL 中的寫法，若 URL 含有埠號則一併包含）：
+若要讓 guardrail 呼叫受信任的內部服務，請將其 URL 主機名稱加入 `general_settings.user_url_allowed_hosts`。您可以包含埠號，以僅允許該埠號。
 
 ```yaml
-litellm_settings:
+general_settings:
   user_url_allowed_hosts:
     - moderation.corp.internal
     - 10.0.0.12:8080

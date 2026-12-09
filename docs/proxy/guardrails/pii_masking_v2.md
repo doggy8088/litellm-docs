@@ -1,4 +1,5 @@
 ---
+keywords: [遮罩個人可識別資訊, PII 遮罩]
 title: "在 LiteLLM 上使用 Presidio 遮罩 PII 與 PHI"
 sidebar_label: "PII、PHI 遮罩 - Presidio"
 description: "在 LiteLLM AI 閘道上使用 Microsoft Presidio 遮罩 LLM 請求與回應中的 PII 與 PHI，並可設定實體類型與信心門檻。"

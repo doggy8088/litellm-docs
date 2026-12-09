@@ -145,7 +145,7 @@ PostgreSQL 表格與 `LiteLLM_Lens` 一致，帶有其 `due_at` 索引。Lens �
 
 ## 負載測試 {#load-tests}
 
-已實作的查詢與排程變更具有下列負載測試。每個測試測量一個操作的成本，加入該操作永遠不應觸及的資料，並斷言成本不會成長。每個測試也都在還原其最佳化的情況下執行過，以確認它會失敗。
+已實作的查詢與排程變更曾有下列負載測試。每個測試測量一個操作的成本，加入該操作永遠不應觸及的資料，並斷言成本不會成長。每個測試也都在還原其最佳化的情況下執行過，以確認它會失敗。
 
 | 測試 | 加入 | 採用設計時測得 | 還原設計時 |
 |---|---|---|---|
@@ -153,4 +153,4 @@ PostgreSQL 表格與 `LiteLLM_Lens` 一致，帶有其 `due_at` 索引。Lens �
 | `lens_content_reads_scale_with_trace_not_retention` | 同一 trace id 下 24 天較舊的資料 | 前後都讀取 2,000 列 | 失敗，2,000 成長到 50,000 |
 | `test_lens_claim_reads_scale_with_due_lenses_not_total_lenses` | 200 個未到期的 lens | 前後都載入 52,156 位元組 | 失敗，1.1 MB 成長到 11.5 MB |
 
-兩個 ClickHouse 測試位於 `litellm-rust/crates/traces-clickhouse/tests/load.rs`，斷言 `system.query_log` 的 `read_rows` 成長至多 5%。排程器測試位於 `tests/integration/database/test_lens_scheduler_load.py`，斷言認領載入完全相同的 lens 資料，且仍認領到期的 lens。Heartbeat WAL 測試隨窄 lease 變更一起推出
+在該修訂版中，兩個 ClickHouse 測試位於 `litellm-rust/crates/traces-clickhouse/tests/load.rs`，並斷言 `system.query_log` 的 `read_rows` 成長至多 5%。它們現在位於 Lens 儲存庫的 `src/worker/crates/traces-clickhouse/tests/load.rs`。排程器測試曾位於 `tests/integration/database/test_lens_scheduler_load.py`，斷言認領載入完全相同的 lens 資料，且仍認領到期的 lens，並已隨閘道 worker 認領端點一併移除。Heartbeat WAL 測試隨窄 lease 變更一起推出

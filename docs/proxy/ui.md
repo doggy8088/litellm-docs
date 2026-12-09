@@ -1,3 +1,9 @@
+---
+title: 管理員 UI 快速入門
+sidebar_label: 快速入門
+keywords: [管理員 UI, proxy 儀表板, 管理主控台]
+---
+
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';

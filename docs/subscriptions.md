@@ -1,4 +1,5 @@
 ---
+keywords: [使用 AI 訂閱, AI 訂閱, 程式設計代理程式訂閱]
 title: Claude、Codex、Copilot 與 Cursor 訂閱
 sidebar_label: AI 訂閱
 description: 透過 LiteLLM 使用您的 ChatGPT、Claude、GitHub Copilot 或 Cursor 訂閱。選擇您的訂閱並依照設定指南操作。

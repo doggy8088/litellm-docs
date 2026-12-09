@@ -14,7 +14,7 @@ slug: "/proxy/lens/api"
 | 讀取一個執行及其步驟 | [`GET /v1/traces/{trace_id}`](#read-a-run) |
 | 讀取調查的發現 | [`GET /lens/{id}`](#read-findings) |
 | 以 SQL 提出您自己的問題 | [`POST /v1/traces/query`](#query-traces) |
-| 讀取 OTLP 記錄 | [`GET /v1/logs`](#logs)（於 Lens 伺服器上） |
+| 讀取 OTLP 記錄 | [`GET /lens/logs`](#logs) |
 
 每個呼叫都使用您的 LiteLLM 基礎 URL，以及在 `Authorization: Bearer <key>` 中的 proxy 金鑰。這些端點沒有 Lens 命令列工具。請使用 curl、任何 HTTP 用戶端，或直接呼叫它們的程式碼代理程式。
 
@@ -85,7 +85,7 @@ curl -H "Authorization: Bearer <key>" \
 }
 ```
 
-Span 帶有 `agent`、`llm` 或 `tool` 的 `type`，而 `parent_span_id` 構成樹狀結構。較長的 traces 會分頁回傳其 spans。將 `next_cursor` 作為 `cursor` 傳回，並設定 `page_size` 以更改頁面長度。
+Span 帶有 `type`，最常見的是 `agent`、`llm` 或 `tool`。其他值包括 `chain`、`framework`、`retriever`、`embedding`、`reranker`、`guardrail`、`evaluator`、`prompt` 與 `decision`。`parent_span_id` 構成樹狀結構。較長的 traces 會分頁回傳其 spans。將 `next_cursor` 作為 `cursor` 傳回，並設定 `page_size` 以更改頁面長度。
 
 若要讀取某個步驟的完整輸入與輸出，請加上其 span ID：
 
@@ -195,8 +195,11 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 | `otel_traces` | Span |
 | `agent_traces_by_key` | 執行摘要 |
 | `spend_logs` | LiteLLM 請求 |
+| `otel_logs` | OTLP 記錄 |
 
-查詢看到的列與呼叫者讀取 trace 時相同。請務必限制 `Timestamp` 並加上 `LIMIT`。每個查詢有 256 MiB 記憶體與 10 秒。不要加上 `FORMAT` 子句。`Duration` 以奈秒為單位。加總成本時請讀取 `spend_logs FINAL`。無法解析的 SQL 會回傳 400。被 ClickHouse 拒絕的查詢（例如寫入或超出限制的查詢）會回傳 503。Proxy 必須設定主金鑰。沒有主金鑰時，兩個查詢端點都會回傳 503。
+說明回應會列出查詢可以讀取的每一個資料表。它也包含 `lens_task_profiles`。
+
+查詢看到的列與呼叫者讀取 trace 時相同。請務必限制 `Timestamp`（`spend_logs` 上則為 `start_time`）並加上 `LIMIT`。每個查詢有 256 MiB 記憶體與 10 秒。不要加上 `FORMAT` 子句。`Duration` 以奈秒為單位。加總成本時請讀取 `spend_logs FINAL`。無法解析的 SQL 會回傳 400。被 ClickHouse 拒絕的查詢（例如寫入或超出限制的查詢）會回傳 400 或 503，視 ClickHouse 如何回報而定。Proxy 必須設定主金鑰。沒有主金鑰時，兩個查詢端點都會回傳 503。
 
 `GET /v1/traces/agents` 列出每個記錄的代理程式名稱，以及其執行次數、失敗的執行、最後活動與框架：
 
@@ -216,7 +219,7 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 
 當閘道的收集政策停用某個匯出時，閘道會確認收到該匯出，但不會將其轉送。請參閱[使用者收集隱私](./rbac.md#user-collection-privacy)以設定此政策，並透過閘道路由收集器。直接上傳至 Lens 的資料會繞過閘道收集政策。
 
-以 proxy 管理員身分在 LiteLLM 上以 `POST /lens/admin/tracing/keys` 產生追蹤金鑰，或開啟 Lens 中的 **Agents > Connect agent**，選取 **Standalone Lens**，再選取 **Set up manually**，然後選取 **Create tracing key**。LiteLLM 上的 `GET /lens/service` 會回傳公開的擷取基礎 URL 與連線狀態。
+以 proxy 管理員身分在 LiteLLM 上以 `POST /lens/admin/tracing/keys` 產生追蹤金鑰，或在 Lens **Developer** 檢視中開啟 **Agents > Connect agent**，選取 **Standalone Lens**，再選取 **Set up manually**，然後選取 **Create tracing key**。LiteLLM 上的 `GET /lens/service` 會回傳公開的擷取基礎 URL 與連線狀態。
 
 若為直接上傳，請使用 Lens 基礎 URL（有 `/lens-ingest` 時請保留），後面接下方的路徑。儀表板的 **Traces endpoint** 已包含 `/v1/traces`。
 
@@ -224,7 +227,7 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 | --- | --- |
 | `POST /v1/traces` | 以 protobuf（`application/x-protobuf`）或 JSON（`application/json`）擷取 OTLP/HTTP traces。支援以 `Content-Encoding: gzip` 使用 gzip。 |
 | `POST /v1/logs` | 從任何匯出器擷取 OTLP/HTTP 記錄，包括程式碼代理程式工作階段事件。請參閱 [OTLP 記錄](#logs) |
-| `POST /v1/traces/receipt` | 檢查以相同追蹤金鑰上傳的某個 `trace_id` 與最多 1,000 個 `span_ids` 的傳送狀況。回傳 `received`；絕不回傳 trace 內容 |
+| `POST /v1/traces/receipt` | 檢查以相同追蹤金鑰上傳的某個 `trace_id` 與（選填）`span_ids` 的傳送狀況。回傳 `received`；絕不回傳 trace 內容 |
 
 追蹤金鑰僅允許擷取及其自身的傳送回執。它無法讀取 traces 或呼叫模型。Lens 本身會以 401 拒絕 LiteLLM 金鑰，因此 LiteLLM 金鑰只能透過閘道上傳。
 
@@ -238,11 +241,11 @@ curl -X POST "https://<your-litellm-proxy>/v1/traces/query" \
 
 每筆儲存的記錄都會保留其 `time_unix_nano`、`observed_time_unix_nano`、嚴重性數字與文字、事件名稱、主體、屬性、`dropped_attributes_count`、追蹤 ID、span ID 與追蹤旗標，以及隨其抵達的資源屬性與結構描述 URL，還有範圍名稱、版本、屬性與結構描述 URL。主體與每個屬性都會保留其 OTLP 類型。值讀回時為 `{"type": ..., "value": ...}`，其中 `type` 為 `null`、`string`、`boolean`、`integer`、`double`、`bytes`、`array` 或 `map` 之一，因此整數讀回仍是整數，巢狀 map 讀回仍是 map。
 
-請從 Lens 伺服器讀取已儲存的記錄。LiteLLM 會將記錄上傳轉送至 Lens，本身不提供這兩條讀取路由，因此請使用 Lens 基礎 URL 與 Lens 接受的憑證，例如 Lens 管理員 token。
+請透過 LiteLLM 以 proxy 金鑰在 `GET /lens/logs` 與 `GET /lens/logs/{record_id}` 讀取已儲存的記錄。閘道會以呼叫者的身分將兩者轉送至 Lens，因此每位呼叫者讀取的是其追蹤存取權所涵蓋的記錄。在 Lens 伺服器上，相同的讀取也位於 `/v1/logs`，需使用 Lens 接受的憑證，例如 Lens 管理員 token。
 
 ```bash
-curl -H "Authorization: Bearer <lens-admin-token>" \
-  "https://<your-lens-server>/v1/logs?service=checkout&severity=WARN"
+curl -H "Authorization: Bearer <key>" \
+  "https://<your-litellm-proxy>/lens/logs?service=checkout&severity=WARN"
 ```
 
 ```json
@@ -282,8 +285,8 @@ curl -H "Authorization: Bearer <lens-admin-token>" \
 使用 `record_id` 讀取單筆記錄的完整內容：
 
 ```bash
-curl -H "Authorization: Bearer <lens-admin-token>" \
-  "https://<your-lens-server>/v1/logs/<record_id>"
+curl -H "Authorization: Bearer <key>" \
+  "https://<your-litellm-proxy>/lens/logs/<record_id>"
 ```
 
 ```json
@@ -355,12 +358,15 @@ litellm_settings:
 
 這些位於您的 LiteLLM proxy 上的端點管理調查。請在 `Authorization: Bearer <key>` 標頭中傳送 proxy 管理員金鑰。
 
+若要更新設定、將另一個執行排入佇列或取消執行，請在[背景分析](./index.md#background-analysis)中將 **Run analysis for** 設定為 **Agent development only** 或 **Both experiences**。否則 Lens 會對這些請求回傳 `409`。
+
 | 端點 | 用途 |
 | --- | --- |
 | `GET /lens` | 在 `lenses` 下列出調查，加上 `workers` 與 `tracing_enabled`。 |
 | `POST /lens` | 建立調查並將其第一個執行排入佇列。傳送 `name`、`model` 以及 `context` 或 `checks`；回傳調查的 `id` 與 `jobs`。 |
 | `GET /lens/{id}` | 讀取已儲存的 `settings`、最近的 `jobs` 與 `findings`。每個 job 包含 `status`、`stage`、`coverage` 與 `cost`。 |
-| `POST /lens/{id}/runs` | 將另一個執行排入佇列。傳送 `{}` 以重複使用已儲存的設定，或傳送 `settings` 物件進行一次性覆寫。 |
-| `POST /lens/{id}/cancel` | 取消目前的執行。監看中的調查會在下一個間隔再次執行。 |
+| `PUT /lens/admin/{id}` | 取代已儲存的設定。若要暫停排程，請將 `GET /lens/{id}` 的完整 `settings` 物件作為請求主體傳送，並將 `enabled` 設定為 `false`。 |
+| `POST /lens/admin/{id}/runs` | 將另一個執行排入佇列。傳送 `{}` 以重複使用已儲存的設定，或傳送 `settings` 物件進行一次性覆寫。 |
+| `POST /lens/admin/{id}/cancel` | 取消排入佇列或正在執行的 job。已啟用的排程仍會在下一個間隔執行。 |
 
 唯讀的 proxy 管理員可以預覽活動，並讀取調查、發現與歷史。團隊金鑰與一般虛擬金鑰無法使用此 API。

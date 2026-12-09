@@ -1,4 +1,5 @@
 ---
+keywords: [litellm integrations list, integration directory]
 title: 整合
 sidebar_label: 總覽
 ---

@@ -6,6 +6,8 @@ import TabItem from '@theme/TabItem';
 
 使用 OpenID Connect (OIDC) 登入 Admin UI；OIDC 是建立在 OAuth 2.0 之上的身分層。若是 SAML 提供者，請使用 [SAML SSO](./saml_sso.md)。
 
+若要使用 **Okta Integration Network (OIN) 中的 LiteLLM Gateway 整合**，請依照 [Okta OIN 設定指南](./okta_oin.md) 操作。內容涵蓋目錄應用程式、部署設定、IdP 與 SP 啟動的登入、Just-In-Time 佈建，以及 XAA 資源存取。
+
 <EnterpriseFeature feature="SSO">從 v1.76.0 起，SSO 對最多 5 位使用者免費。超過此人數需要企業授權。</EnterpriseFeature>
 
 ## 運作方式 {#how-it-works}
@@ -34,6 +36,8 @@ PROXY_BASE_URL="https://litellm.yourcompany.com"
 
 <Tabs>
 <TabItem value="okta" label="Okta SSO">
+
+若要使用 LiteLLM Gateway 目錄整合，請參閱 [Okta OIN 設定指南](./okta_oin.md)。以下步驟設定的是自訂 Okta OIDC 應用程式。
 
 #### 影片操作指南 {#video-walkthrough}
 

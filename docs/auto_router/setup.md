@@ -1,7 +1,8 @@
 ---
-title: Admin Setup
+title: Auto Router 管理設定
 sidebar_label: Admin Setup
 description: 透過儀表板、代理程式技能、config.yaml、模型管理 API 或 lite autoroute 建立並設定 Auto Router。
+keywords: [auto router setup, configure auto router]
 ---
 
 import NavigationCards from '@site/src/components/NavigationCards';

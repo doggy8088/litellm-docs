@@ -1,4 +1,5 @@
 ---
+keywords: [Codex 訂閱, 透過 LiteLLM 使用 Codex 訂閱]
 title: 搭配 Codex 使用您的 ChatGPT 訂閱
 sidebar_label: ChatGPT 訂閱
 description: 使用您的 ChatGPT 訂閱將 Codex 連接到 LiteLLM。設定模型、建立虛擬金鑰，並開始使用 CLI 或桌面應用程式。

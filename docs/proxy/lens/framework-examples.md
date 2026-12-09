@@ -15,7 +15,7 @@ import TabItem from '@theme/TabItem';
 
 ## 設定匯出器 {#send-your-first-trace}
 
-在您啟動代理程式的終端機中執行這些 export。貼上來自 Lens 追蹤設定的端點和金鑰：
+在您啟動代理程式的終端機中執行這些 export。貼上來自 Developer 檢視中 **Agents > Connect agent > Standalone Lens > Set up manually** 的端點和金鑰：
 
 ```bash
 export LENS_TRACING_KEY="<paste your Lens tracing key>"
@@ -39,7 +39,7 @@ export LITELLM_API_KEY="<your key with model access>"
 export LITELLM_MODEL="<your configured model alias>"
 ```
 
-從您的管理員或儀表板中的 **Virtual Keys** 取得模型金鑰，並從 **Models** 複製模型別名。本機 Docker 閘道使用 `http://localhost:4000`。模型金鑰和追蹤金鑰的用途不同。
+從您的管理員或儀表板中的 **Virtual Keys** 取得模型金鑰，並從 **Model Management** 複製模型別名。本機 Docker 閘道使用 `http://localhost:4000`。模型金鑰和追蹤金鑰的用途不同。
 
 ## 執行您的代理程式 {#run-your-agent}
 
@@ -620,7 +620,7 @@ backends:
     logs: false
 ```
 
-開始新的 Hermes 工作階段並提出問題。設定的名稱 **research_agent** 會出現在 Lens 中。Hermes 內建的診斷遙測本身不包含調查所需的對話內容。
+開始新的 Hermes 工作階段並提出問題。設定的名稱 **research_agent** 會出現在 Lens 中。Hermes 內建的診斷遙測本身不包含對話內容。
 
 [完整的 Hermes 指南和範例](/docs/proxy/lens/integrations/hermes)
 
@@ -672,7 +672,7 @@ python agent.py
 
 </Tabs>
 
-對於完整的專案和多代理程式範例，請使用側邊欄中的 **Integrations** 指南，或 [範例儲存庫](https://github.com/BerriAI/litellm-lens-example)。這些專案使用 `LENS_URL` 作為接收基礎 URL，不含 `/v1/traces`；它們的匯出器會附加該路徑。儀表板會在追蹤設定區段中直接顯示框架程式碼片段。
+對於完整的專案和多代理程式範例，請使用側邊欄中的 **Integrations** 指南，或 [範例儲存庫](https://github.com/BerriAI/litellm-lens-example)。這些專案使用 `LENS_URL` 作為接收基礎 URL，不含 `/v1/traces`；它們的匯出器會附加該路徑。在 Developer 檢視中，**Agents > Connect agent > Your own agent** 會顯示多個框架的設定程式碼片段。
 
 如需可運作的範例，請使用 [DeepLite](https://github.com/BerriAI/deeplite)。在其 `.env` 檔案中設定 `LITELLM_DEV_BASE=https://<your-lens-ingestion-host>/v1/traces` 和 `LITELLM_DEV_KEY=<your-lens-tracing-key>`，然後執行該代理程式。
 
@@ -680,18 +680,18 @@ python agent.py
 
 ## 4. 檢視您的第一個 trace {#view-your-first-trace}
 
-開啟 **Lens > Traces**。選取包含您執行的時間範圍，然後開啟它。對於上述範例，請尋找 **research_agent**。在建立調查時，**Agent** 下也可使用相同名稱。選取某個步驟以讀取其輸入、輸出與屬性。
+開啟 **Lens > Traces**。選取包含您執行的時間範圍，然後開啟它。對於上述範例，請尋找 **research_agent**。相同名稱會出現在代理程式下拉選單中。選取某個步驟以讀取其輸入、輸出與屬性。
 
 ![research_agent trace，包含其問題、模型呼叫與最終答案。](/img/lens/first-agent-trace.png)
 
-確認您可以看到任務、工具結果與最終答案。若這些內容缺失，請在執行調查之前更新您代理程式的 instrumentation。
+確認您可以看到任務、工具結果與最終答案。若這些內容缺失，請更新您代理程式的 instrumentation。
 
 ## 疑難排解 {#troubleshooting}
 
 | 您看到的情況 | 要檢查的項目 |
 | --- | --- |
 | 模型答案已出現，但沒有 trace | 在與您的代理程式相同的終端機中設定匯出器變數。在建立代理程式之前先初始化 instrumentation。檢查終端機中的匯出器錯誤。 |
-| trace 端點回傳 `401` | 使用專用的 Lens 追蹤金鑰。模型金鑰無法上傳追蹤。 |
+| trace 端點回傳 `401` | 在 Lens 端點，請使用專用的 Lens 追蹤金鑰。LiteLLM 金鑰僅在閘道位址才會被接受。 |
 | trace 端點回傳 `404` 或 `410` | 從儀表板複製完整的端點。若有 `/lens-ingest` 請保留，並且只包含一次 `/v1/traces`。 |
 | 建立金鑰後立即出現 `429` | 等待最多 30 秒讓憑證同步，然後重試。 |
 | 設定要求 `LITELLM_LENS_PUBLIC_URL`，或上傳回傳 `503` | 請管理員 [檢查服務連線](./deployment.md#check-the-installation)。 |

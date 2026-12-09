@@ -6,6 +6,10 @@ slug: /proxy/lens/profiles
 
 # 任務設定檔 {#profiles}
 
+:::warning 在 Lens 0.13.0 中移除
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) 已從 **Developer** 檢視中移除 **Profiles**，指向它的連結會開啟 **Traces**。本頁適用於 Lens 0.12.0 與更早版本。
+:::
+
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
 任務設定檔會依代理程式處理的任務，將其執行分組。請用它們查看哪些任務占了大多數執行或花費，再檢查每個模型部署的請求、成本與延遲

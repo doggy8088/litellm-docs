@@ -6,6 +6,10 @@ slug: /proxy/lens/findings
 
 # 發現 {#findings}
 
+:::warning 在 Lens 0.13.0 中移除
+[Lens 0.13.0](https://github.com/BerriAI/lens/releases/tag/v0.13.0) 已從 Developer 檢視中移除 **Findings**，連向它的連結會開啟 **Traces**。本頁適用於 Lens 0.12.0 與更早版本。
+:::
+
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
 發現會收集調查在代理程式執行中發現的問題。每個發現都會說明發生了什麼事、建議修正方式，並連結到擷取的證據。對於符合特定規則或訊號的個別執行，請使用[警示](./alerts.md)

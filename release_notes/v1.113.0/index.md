@@ -1,8 +1,8 @@
 ---
-title: "LiteLLM v1.113.0rc1 新增輸入與輸出 token 速率限制及 LDAP 群組同步"
+title: "LiteLLM v1.113.0 新增輸入與輸出 token 速率限制及 LDAP 群組同步"
 description: "新增每個金鑰與每個團隊的模型輸入與輸出 token 限制、LDAP 群組同步至團隊、每個金鑰、使用者與團隊的語意快取覆寫，以及華為雲 MaaS 提供者。"
-slug: "v1-113-0-rc-1"
-date: 2026-12-02T08:28:38
+slug: "v1-113-0"
+date: 2026-12-08T22:14:56
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -33,28 +33,28 @@ docker run \
 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
-docker.litellm.ai/berriai/litellm:1.113.0-rc.1
+docker.litellm.ai/berriai/litellm:1.113.0
 ```
 
 </TabItem>
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install litellm==1.113.0rc1
+pip install litellm==1.113.0
 ```
 
 </TabItem>
 </Tabs>
 
-此版本已發佈為 [`ghcr.io/berriai/litellm:v1.113.0-rc.1`](https://github.com/BerriAI/litellm/pkgs/container/litellm)。請參閱 [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-rc.1) 與完整的 [releases 頁面](https://github.com/BerriAI/litellm/releases)。
+此版本已發佈為 [`ghcr.io/berriai/litellm:v1.113.0`](https://github.com/BerriAI/litellm/pkgs/container/litellm)。請參閱 [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.113.0) 與完整的 [releases 頁面](https://github.com/BerriAI/litellm/releases)。
 
-已發佈的 GitHub 標籤為 `v1.113.0-rc.1`。本說明將其與前一個 release candidate `v1.112.0-rc.2` 比較。已回溯移植到 `rc/1.112.0` 且已隨 `v1.112.0` 出貨的變更不在此列。
+本說明將 `v1.113.0` 與前一個穩定版本 `v1.112.0` 比較。rc.1 之後加入發行線的變更——包括 rc.2 以及穩定標籤之前回溯移植的修復——列在[納入 v1.113.0-rc.1 切版之後的變更](#included-after-the-v11130-rc1-cut)之下。
 
 面向客戶的變更列在最前面。測試、CI 與內部變更列在底部。
 
 :::danger Breaking Changes
 
-自 [`v1.112.0`](/release_notes/v1.112.0/v1-112-0)（最新穩定版本）以來的變更，升級時需要採取行動。
+自 [`v1.112.0`](/release_notes/v1.112.0/v1-112-0)（前一個穩定版本）以來的變更，升級時需要採取行動。
 
 **路由至 OpenAI 模型的 `/v1/messages` 請求若傳送 `container`、`top_k`、`inference_geo` 或程式碼執行 `allowed_callers`，現在會回應 400。** 過去這些欄位會被忽略。請從路由至 OpenAI 模型的 `/v1/messages` 請求中移除這些欄位。在同一項變更中，1 小時快取標記會以 2 倍寫入 OpenAI 的 12 小時快取，且金鑰允許清單、工具政策與內容防護欄現在會對任何模型的 MCP 生效。請參閱 [PR #54173](https://github.com/BerriAI/litellm/pull/54173)。
 
@@ -64,11 +64,11 @@ pip install litellm==1.113.0rc1
 
 **`/typesafe/...` 傳遞路由已移除，現在會回應 404。** 請將呼叫端移至 `/v1/systemone`（使用原生請求主體）或 `/v1/decisions`（使用 OpenAI 格式的主體）。請參閱 [PR #52165](https://github.com/BerriAI/litellm/pull/52165)。
 
+**當請求在 `litellm_params_template` 中設定 Gemini 端點時，`/v1beta/agents` 會回應 400。** 請改為在 proxy 上設定 `GEMINI_API_BASE`，不要逐請求傳送 `api_base`。請參閱 [PR #56319](https://github.com/BerriAI/litellm/pull/56319)。
+
 :::
 
 ## 重點摘要 {#key-highlights}
-
-`v1.113.0rc1` 是 1.113.0 目前的 release candidate。
 
 - **Token 速率限制**：v3 速率限制器中每個金鑰與每個團隊的模型輸入與輸出 token 限制（ITPM/OTPM）
 - **LDAP 群組同步**：LDAP 群組同步至團隊成員資格，寫入開啟時，LDAP 對相符的團隊具有權威性
@@ -80,6 +80,19 @@ pip install litellm==1.113.0rc1
 - **Redis**：Redis 連線數不再每 10 分鐘攀升，因為非同步連線池已重複使用
 - **Presidio**：串流與非串流工具呼叫中的 PII 現在會被遮罩
 - **Prometheus**：使用 `PROMETHEUS_MULTIPROC_DIR` 或獨立的指標連接埠時，直方圖與指標已恢復，自 v1.110.0 起損壞
+
+## 納入 v1.113.0-rc.1 切版之後的變更 {#included-after-the-v11130-rc1-cut}
+
+- 當請求在 `litellm_params_template` 中設定 Gemini 端點時，`/v1beta/agents` 會回應 400，因此請改為在 proxy 上設定 `GEMINI_API_BASE`（rc.2） - [PR #56319](https://github.com/BerriAI/litellm/pull/56319)
+- 帶金鑰的請求在拒絕資料庫啟動參數的自管 PgBouncer 之後不再失敗。此問題自 v1.112.0 起損壞 - [PR #56231](https://github.com/BerriAI/litellm/pull/56231)、[PR #56306](https://github.com/BerriAI/litellm/pull/56306)
+- 帶金鑰的請求在使用 `sslmode=verify-ca` 時不再回傳 503 `no_db_connection`，包括 IAM 或 Entra token 重新整理重建資料庫 URL 之後。此問題自 v1.112.0 起損壞 - [PR #56043](https://github.com/BerriAI/litellm/pull/56043)、[PR #56307](https://github.com/BerriAI/litellm/pull/56307)、[PR #56308](https://github.com/BerriAI/litellm/pull/56308)
+- 共用 Postgres 的 proxy 一次最多傳送兩個支出批次，因此支出交付不再使資料庫過載。此問題自 v1.111.0 起損壞 - [PR #56511](https://github.com/BerriAI/litellm/pull/56511)、[PR #56622](https://github.com/BerriAI/litellm/pull/56622)
+- proxy 與遷移工作能在根檔案系統唯讀且沒有可寫入暫存目錄的 pod 上啟動 - [PR #55719](https://github.com/BerriAI/litellm/pull/55719)、[PR #55932](https://github.com/BerriAI/litellm/pull/55932)
+- 多個複本同時重新整理同一使用者的 token 時，MCP OAuth 工作階段不再中斷，且被撤銷的存取 token 會重新整理一次，而非失敗 - [PR #54808](https://github.com/BerriAI/litellm/pull/54808)、[PR #54814](https://github.com/BerriAI/litellm/pull/54814)、[PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- MCP OAuth 重新整理中斷與錯誤的用戶端密鑰不再提示登入，也不再在 500 與 503 之間循環 - [PR #54810](https://github.com/BerriAI/litellm/pull/54810)、[PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- 已失效的 MCP OAuth 授權不再顯示為已連線，且失敗的重新整理或緩慢的中斷連線不再抹除較新的登入 - [PR #54812](https://github.com/BerriAI/litellm/pull/54812)、[PR #54816](https://github.com/BerriAI/litellm/pull/54816)、[PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- 受管理的 MCP OAuth 重新驗證會回傳登入挑戰，而非 200 工具錯誤 - [PR #54815](https://github.com/BerriAI/litellm/pull/54815)、[PR #56934](https://github.com/BerriAI/litellm/pull/56934)
+- `runwayml/kling_4` 4K 片段以 4K 費率計費，而非已到期的 720p 促銷費率 - [PR #56286](https://github.com/BerriAI/litellm/pull/56286)、[PR #56985](https://github.com/BerriAI/litellm/pull/56985)
 
 ## 新增提供者與端點 {#new-providers-and-endpoints}
 
@@ -863,6 +876,10 @@ pip install litellm==1.113.0rc1
 - 在 30 天預算重設視窗中允許 31 天的月份 - [PR #55560](https://github.com/BerriAI/litellm/pull/55560)
 - 在 rc/1.113.0 上將 VTT 轉錄讀取為純文字 - [PR #55625](https://github.com/BerriAI/litellm/pull/55625)
 - 在 rc/1.113.0 上將 Anthropic tokenizer 隨 litellm-proxy sdist 出貨 - [PR #55643](https://github.com/BerriAI/litellm/pull/55643)
+- 加入重新整理修復所依賴的反應式 MCP OAuth token 儲存區 - [PR #54813](https://github.com/BerriAI/litellm/pull/54813)
+- 在 MCP 測試中預期 OAuth 重新整理，並在上游 401 時重試 - [PR #55638](https://github.com/BerriAI/litellm/pull/55638)、[PR #56979](https://github.com/BerriAI/litellm/pull/56979)
+- 將 MLflow 與 semver 鎖定更新回溯移植到 rc/1.113.0 - [PR #55785](https://github.com/BerriAI/litellm/pull/55785)、[PR #56891](https://github.com/BerriAI/litellm/pull/56891)
+- 將 Wolfi 基礎映像重新整理至 OpenSSL 4.0.4 - [PR #56890](https://github.com/BerriAI/litellm/pull/56890)
 
 ### PR 依擁有權領域彙整 {#pr-roll-up-by-ownership-area}
 
@@ -894,4 +911,4 @@ pip install litellm==1.113.0rc1
 
 ## 完整變更記錄 {#full-changelog}
 
-https://github.com/BerriAI/litellm/compare/v1.112.0-rc.2...v1.113.0-rc.1
+https://github.com/BerriAI/litellm/compare/v1.112.0...v1.113.0

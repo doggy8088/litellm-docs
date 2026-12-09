@@ -1,3 +1,7 @@
+---
+keywords: [設定模型價格, 自訂模型定價, 自訂定價]
+---
+
 import Image from '@theme/IdealImage';
 
 # 自訂 LLM 定價 {#custom-llm-pricing}

@@ -1,4 +1,5 @@
 ---
+keywords: [google grounding, vertex ai]
 title: "使用 LiteLLM 的 Vertex AI Gemini API"
 sidebar_label: "Gemini Enterprise Agent Platform"
 description: "透過 LiteLLM 以 vertex_ai/ 前綴呼叫 Gemini Enterprise Agent Platform（原 Vertex AI）上的 Gemini：GCP 驗證、函式呼叫、思考、快取。"

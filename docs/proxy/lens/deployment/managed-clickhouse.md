@@ -22,7 +22,7 @@ docker run -d --name lens -p 4318:4318 \
   -e LENS_ADMIN_TOKEN=<a-long-random-token> \
   -e CLICKHOUSE_URL="https://default:<url-encoded-password>@<host>:8443" \
   -e CLICKHOUSE_DATABASE=lens \
-  ghcr.io/berriai/lens:0.8.0
+  ghcr.io/berriai/lens:0.13.0
 ```
 
 請對密碼中的特殊字元進行 URL 編碼。`curl --fail http://localhost:4318/health/ready` 成功時即表示 Lens 已就緒，通常只需幾秒鐘

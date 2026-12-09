@@ -1,4 +1,5 @@
 ---
+keywords: [claude desktop, claude desktop virtual keys]
 title: 使用虛擬金鑰的 Claude Desktop & Cowork
 ---
 

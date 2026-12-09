@@ -10,7 +10,7 @@ slug: "/proxy/lens/rbac"
 
 :::info 工作區控制
 
-團隊與金鑰追蹤開關已包含在 [LiteLLM v1.113.0-dev.2 閘道版本](https://github.com/BerriAI/litellm/releases/tag/v1.113.0-dev.2)中。下方顯示的組織、團隊、專案與金鑰篩選器為預覽。Lens 0.8.0 不包含這些選擇器。
+團隊與金鑰追蹤開關 <SinceVersion v="1.113.0" />。下方顯示的組織、團隊、專案與金鑰篩選器為預覽。Lens 0.13.0 不包含這些選擇器。
 
 :::
 
@@ -69,6 +69,8 @@ Lens 使用 Gateway 現有的追蹤權限。此表中的任何項目都不是在
 | 組織管理員或專案擁有者 | 與上述使用者／團隊規則相同。僅憑組織或專案擁有權，並不會授予全部相關追蹤。 |
 | 沒有使用者身分的非管理員金鑰 | 無法讀取追蹤；請求會傳回 `403`。 |
 
+當 **Settings > Background analysis** 下的 **Run analysis for** 為 **Company usage only** 時，Lens UI 與 Lens 服務的公開追蹤 API 會將非管理員讀者限制為只能讀取自己的追蹤。Proxy 管理員與管理員檢視者仍可讀取全部追蹤。LiteLLM 自身的追蹤 API 仍遵循閘道的團隊權限。當管理員在新工作區完成 **Set up models** 時，Lens 會選取 **Company usage only**。切換為 **Agent development only** 或 **Both experiences**，即可在 Lens 中還原獲准的團隊追蹤。請參閱[背景分析](./index.md#background-analysis)。
+
 若要分享某個團隊的追蹤，請開啟 **Teams**，選取該團隊，再選取 **Member Permissions**。授予 `/spend/logs` 權限。團隊管理員不需要這項成員授權就能讀取該團隊的追蹤。API 與預設團隊設定請參閱[分享團隊的追蹤](./api.md#trace-access)。
 
 專用的 Lens 追蹤金鑰會上傳遙測資料並檢查自己的傳送回條；它們不會讀取追蹤。請參閱[上傳追蹤](./api.md#upload)。
@@ -101,7 +103,7 @@ Proxy 管理員可以在 **Admin Settings > UI Settings** 下開啟 **Allow user
 
 在 **Admin Settings > Lens Settings** 下，proxy 管理員可以輸入 **User ID** 並選擇 **Add exclusion**，或在已排除的使用者旁邊選擇 **Remove**。**Excluded by an admin** 會在帳戶選單中與使用者自己的偏好設定分開顯示。移除排除並不會清除使用者自己的選擇退出。
 
-這些控制不會變更追蹤存取權，也不會隱藏或刪除現有的追蹤、記錄、發現或調查。它們不適用於直接傳送到 Lens 的遙測資料。
+這些控制不會變更追蹤存取權，也不會隱藏或刪除現有的追蹤、記錄，或已儲存在 Lens 中的分析結果。它們不適用於直接傳送到 Lens 的遙測資料。
 
 ### 透過閘道路由收集器 {#route-a-collector-through-the-gateway}
 
@@ -111,7 +113,7 @@ Proxy 管理員可以在 **Admin Settings > UI Settings** 下開啟 **Allow user
 
 ## 在 Lens 中區分流量 {#segment-traffic-in-lens}
 
-從金鑰的 Lens 分頁選取 **Open Lens**。Lens 會以該金鑰（及其所屬團隊，如已指派）選取開啟。左側邊欄包含 Lens 頁面；階層控制位於內容上方。
+從金鑰的 Lens 分頁選取 **Open Lens**，即可在 Lens 中開啟 **Traces**。Lens 0.13.0 不會預先選取金鑰或團隊。若要篩選已載入的執行，請在 Traces 搜尋中輸入 `key:`、`team:` 或 `user:`。在 **Executive** 檢視中，proxy 管理員與管理員檢視者也可以在範圍下拉選單中選擇團隊或人員。下方選擇器為預覽。
 
 ![Lens 顯示組織、團隊、專案與金鑰選擇器，團隊選單已開啟並可搜尋。](/img/lens/rbac/hierarchy-selectors.png)
 
@@ -126,7 +128,7 @@ Proxy 管理員可以在 **Admin Settings > UI Settings** 下開啟 **Allow user
 
 選取的篩選器以 AND 組合，且維持在您授權的資料列範圍內。不相符的組合不會傳回任何結果。追蹤詳情、span、對話記錄、分頁、複製的追蹤查詢與分享連結都會保留該選取。追蹤 SQL 使用相同範圍；請參閱[使用 SQL 查詢追蹤](./api.md#query-traces)。
 
-這些選擇器只篩選追蹤檢視與追蹤 SQL。它們不會自動篩選 Profiles、Datasets 或 Evals，也不會授予對這些物件的存取權。
+這些選擇器只篩選追蹤檢視與追蹤 SQL。它們不會自動篩選 Datasets 或 Evals，也不會授予對這些物件的存取權。
 
 組織與專案篩選器使用目前的金鑰指派，而非歷史快照。符合超過 2,048 個金鑰的範圍需要更窄的團隊、專案或金鑰選取。組織篩選器也會在 2,048 個候選團隊處停止。Gateway 會傳回錯誤，而非靜默省略相符的金鑰。
 

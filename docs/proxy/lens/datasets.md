@@ -16,16 +16,16 @@ slug: /proxy/lens/datasets
 
 ## 儲存您的第一個案例 {#save-your-first-case}
 
-您需要存取[已記錄的追蹤](./first-trace.md)並具備編輯資料集的權限。儲存案例不需要分析模型
+您需要存取[已記錄的追蹤](./first-trace.md)並具備 proxy 管理員存取權，才能編輯資料集。儲存案例不需要分析模型。儲存需要將 **Settings > Background analysis > Run analysis for** 設定為 **Agent development only** 或 **Both experiences**。請參閱[背景分析](./index.md#background-analysis)
 
-開啟 **Traces**、選取一次執行，然後選擇 **Add to dataset**。選擇現有的資料集，或以描述性名稱建立一個。儲存前請先檢閱擷取的對話
+在 Developer 檢視中開啟 **Traces**、選取一次執行、開啟 **Copy for agent** 旁的選單，然後選擇 **Add run to dataset**。選擇現有的資料集，或以描述性名稱建立一個。儲存前請先檢閱擷取的對話
 
-開啟 **Datasets** 並選取該資料集。每一列就是一個案例。開啟某一列以檢閱其對話與預期回應。使用 **Source** 分頁或 **Open source trace** 可返回已記錄的執行
+開啟 **Datasets** 並選取該資料集。每一列就是一個案例。開啟某一列以檢閱其對話與預期回應。開啟 **Source** 分頁並選擇 **Open source trace**，可返回已記錄的執行
 
 請撰寫預期回應，記錄您想保留的行為。對於失敗的訂單查詢，預期回應可能是：「說明訂單服務無法使用，並提供轉交服務。」擷取的回覆是代理程式實際說的內容；預期回應則是您未來測試的參考依據
 
 ## 重複使用案例 {#reuse-the-cases}
 
-編輯資料集會建立修訂版本。[評估](./evals.md)會固定某個修訂版本，讓比較使用固定的案例組合。選擇 **Export JSONL** 以下載案例供您自己的工具使用，或使用 **Model optimizations > New optimization > Offline**，以已儲存的資料比較模型
+編輯資料集會建立修訂版本。每次[評估](./evals.md)執行都會記錄它所使用的修訂版本，Lens 只會比較相同修訂版本的執行。以已註冊端點啟動的評估會固定在所顯示的修訂版本。透過 **Advanced setup** 儲存的評估會在執行時使用最新修訂版本。選擇 **Export JSONL** 以下載案例供您自己的工具使用，或使用 **Model optimizations > New optimization > Offline**，以已儲存的資料比較模型
 
 如果清單是空的，請選擇 **Choose a trace** 來儲存案例。清單包含您可以存取的每一個資料集。如果某個案例缺少擷取的輸入或輸出，請檢查其來源追蹤，並在將其作為測試之前先修正[內容擷取](./first-trace.md)

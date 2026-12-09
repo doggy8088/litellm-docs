@@ -12,7 +12,7 @@ slug: /proxy/lens/evals
 
 ## 針對代理程式端點執行評估 {#run-an-eval-against-an-agent-endpoint}
 
-請先準備已儲存的[資料集](./datasets.md)，以及 Lens 服務可以連線的已部署代理程式。請從[已連接的 LiteLLM 儀表板](./deployment/litellm.md)開啟 Lens，或直接開啟其 URL。請以 Lens 管理員身分登入，並在 **Settings > Models & analysis** 下設定評判
+請先準備已儲存的[資料集](./datasets.md)，以及 Lens 服務可以連線的已部署代理程式。請從[已連接的 LiteLLM 儀表板](./deployment/litellm.md)開啟 Lens，或直接開啟其 URL。請以 Lens 管理員身分登入，並在 **Settings > Models & analysis** 下提供分析模型。LLM 評判會使用它。僅當 **Settings > Background analysis > Run analysis for** 設為 **Agent development only** 或 **Both experiences** 時，評估才會執行。請參閱[背景分析](./index.md#background-analysis)
 
 如果 **Evals** 沒有 **Register agent endpoint** 按鈕，請確認您是以管理員身分處於可寫入的工作區，且您的 Lens 服務包含[端點註冊](https://github.com/BerriAI/lens/pull/258)。該功能是在 Lens 0.8.0 之後加入的
 
@@ -75,7 +75,7 @@ LENS_AGENT_ENDPOINTS='[{"url":"https://agent.example.com/invoke","bearer_token_e
 
 對於在您的專案或 CI 中執行的評估，您需要一個[資料集](./datasets.md)、建立評估的權限，以及可以在自己的環境中執行的代理程式。LLM 評判還需要在 **Settings > Models & analysis** 中設定模型。確定性評分器不需要評判
 
-請開啟 **Evals > New eval**。如果您看到資料集與端點選擇器，請選擇 **Advanced setup**。請為評估命名、選擇代理程式與資料集修訂版本，然後選取 **Scorers** 與 **Pass criteria**。選擇 **Create eval**
+請開啟 **Evals > New eval**。如果您看到資料集與端點選擇器，請選擇 **Advanced setup**。請為評估命名、選擇資料集與代理程式，然後選取 **Scorers** 與 **Pass criteria**。選擇 **Create eval**。評估每次執行時都會使用資料集的最新修訂版本
 
 儲存定義並不會執行您的代理程式。**No runs yet** 畫面會為此評估提供一個 Python 測試，以及 CI 用的 **Connect GitHub** 選項
 

@@ -1,4 +1,5 @@
 ---
+keywords: [閘道部署, 閘道部署選項, 部署 litellm]
 title: 部署 LiteLLM
 sidebar_label: 總覽
 hide_table_of_contents: true

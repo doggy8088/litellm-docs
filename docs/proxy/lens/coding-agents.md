@@ -11,14 +11,14 @@ import AgentPrompt from '@site/src/components/Conversion/AgentPrompt';
 
 您需要一個執行中的 Lens 安裝。如果您是從零開始，請遵循 [Lens 部署指南](./deployment/local.md)。
 
-在公司使用時，請直接前往 [Claude Code](#claude-code)、[Codex](#codex) 或 [OpenCode](#opencode) 的指示。請為您的設定選擇位址與金鑰。
+在 **Executive** 檢視中，請直接前往 [Claude Code](#claude-code)、[Codex](#codex) 或 [OpenCode](#opencode) 的指示。請為您的設定選擇位址與金鑰。
 
 | 代理程式的連接方式 | 外掛程式使用的位址 | 外掛程式使用的金鑰 |
 | --- | --- | --- |
 | **透過 LiteLLM 閘道**：代理程式的模型呼叫已透過[已連接至 Lens](./deployment/litellm.md) 的閘道 | 您的閘道位址，例如 `http://localhost:4000` | 代理程式已用於模型呼叫的 LiteLLM 金鑰 |
 | **獨立 Lens**：代理程式未使用 LiteLLM | 您的 Lens 位址，例如 `http://localhost:4318` | 一把專用的 Lens 追蹤金鑰 |
 
-在代理程式開發時，請開啟 **Agents > Connect agent**，選擇您的 coding agent 並複製其設定指示。將指示貼到該代理程式中，以設定追蹤並執行一項任務。在獨立路徑上，**Copy instructions with new key** 會為您建立追蹤金鑰。若要手動安裝外掛程式，請依照您代理程式的章節操作。
+在 **Developer** 檢視中，請開啟 **Agents > Connect agent**，選擇您的 coding agent 並複製其設定指示。將指示貼到該代理程式中，以設定追蹤並執行一項任務。在獨立路徑上，**Copy instructions with new key** 會為您建立追蹤金鑰。若要手動安裝外掛程式，請依照您代理程式的章節操作。
 
 透過閘道時，閘道會以金鑰的使用者與團隊為每個 trace 加上標記，再轉送至 Lens。追蹤金鑰上傳的是遙測資料。它不會呼叫模型，也不會讀取 trace。請妥善保管，不要公開。請將範例位址換成您自己的位址，並保留任何 `/lens-ingest` 前綴。
 
@@ -119,7 +119,7 @@ Use lens-setup to connect my Codex chats to LiteLLM Lens.
 | --- | --- |
 | Lens ingestion URL | `http://localhost:4318`，或從 Lens 複製的位址。結尾的 `/v1/traces` 也可接受 |
 | Lens tracing key | 專用的追蹤金鑰，在隱藏提示下輸入 |
-| Agent name | `codex` |
+| Agent name | `codex-cli`，即 **Connect agent** 指示使用的名稱 |
 
 確認開始記錄，然後再開始**另一個新的聊天**，讓其 hooks 載入。若要進行 CLI 檢查，請在您的專案中執行：
 
@@ -127,7 +127,7 @@ Use lens-setup to connect my Codex chats to LiteLLM Lens.
 codex exec "Reply with exactly: Lens Codex telemetry check."
 ```
 
-在獨立 Lens 中開啟 **Traces**，或在 LiteLLM 中開啟 **Lens > Traces**，依 **codex** 篩選，並在 **Conversation** 中開啟聊天 trace。請勿將追蹤金鑰貼到 Codex 提示中，也不要將它用作模型金鑰。外掛程式會處理遙測；請勿為同一筆記錄啟用第二個匯出器。
+在獨立 Lens 中開啟 **Traces**，或在 LiteLLM 中開啟 **Lens > Traces**，依 **codex-cli** 篩選，並在 **Thread** 中開啟聊天 trace。請勿將追蹤金鑰貼到 Codex 提示中，也不要將它用作模型金鑰。外掛程式會處理遙測；請勿為同一筆記錄啟用第二個匯出器。
 
 CLI 擷取已使用 Codex **0.171.0** 與外掛程式 **0.5.2** 檢查。如果您是從 `BerriAI/litellm-lens-codex-integration` 安裝此外掛程式，請先執行 `codex plugin marketplace remove berriai-lens`，再執行上方的兩個指令並重新設定一次。每個聊天都有一個 trace，並會在完成或中斷的回合後更新。重新開啟聊天會延續其 trace。只有設定完成後的活動會被記錄。
 
@@ -137,7 +137,7 @@ CLI 擷取已使用 Codex **0.171.0** 與外掛程式 **0.5.2** 檢查。如果�
 
 ## OpenCode {#opencode}
 
-在 **Agents > Connect agent** 中，請選擇 **OpenCode** 並複製其設定指示。OpenCode 2.3.2 及更新版本使用 Lens 外掛程式。OpenCode 1.x 使用內建遙測。各版本的命令請參閱 [OpenCode 設定指南](https://github.com/BerriAI/lens/blob/v0.8.0/docs/opencode.md)。執行一項任務，然後在 **Traces** 中開啟其工作階段。
+在 **Agents > Connect agent** 中，請選擇 **OpenCode** 並複製其設定指示。OpenCode 2.3.2 及更新版本使用 Lens 外掛程式。OpenCode 1.x 使用內建遙測。各版本的命令請參閱 [OpenCode 設定指南](https://github.com/BerriAI/lens/blob/main/docs/opencode.md)。執行一項任務，然後在 **Traces** 中開啟其工作階段。
 
 ## 涵蓋範圍與疑難排解 {#coverage-and-troubleshooting}
 
