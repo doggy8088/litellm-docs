@@ -5,7 +5,7 @@
 | 成本追蹤 | ✅ |
 | 記錄 | ✅（不支援基本記錄） |
 | 負載平衡 | ✅ |
-| 支援的提供者 | `mistral`, `azure_ai`, `vertex_ai`, `cohere` |
+| 支援的提供者 | `mistral`, `azure_ai`, `vertex_ai`, `cohere`, `nace` |
 
 :::tip
 
@@ -353,3 +353,4 @@ Mistral OCR 也可透過 [Batches API](./batches) 執行：上傳一個各行都
 | Azure AI (Mistral, Cohere Parse) |   [使用說明](../docs/providers/azure_ocr)                 |
 | Vertex AI   |   [使用說明](../docs/providers/vertex_ocr)                 |
 | Cohere Parse |   [使用說明](../docs/providers/cohere#parse-ocr)                 |
+| Nace NDI    |   [使用說明](../docs/providers/nace_ocr)                 |

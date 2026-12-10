@@ -22,7 +22,7 @@ Claude Code 從受管理設定檔讀取閘道 URL，取得閘道的 OAuth 探索
 
 ## 1. 開啟閘道 {#1-turn-the-gateway-on}
 
-在 `general_settings` 中啟用閘道。`anthropic/*` 萬用字元很重要：Claude Code 會自行要求模型名稱（目前版本是 `claude-opus-4-7`），因此 proxy 需要能解析它傳送的任何名稱，而在它旁邊放一個具名別名，可讓您有一個穩定的名稱可授權給團隊
+在 `general_settings` 中啟用閘道。`anthropic/*` 萬用字元很重要：Claude Code 會自行挑選它要求的模型名稱，因此 proxy 需要能解析它傳送的任何名稱，而在它旁邊放一個具名別名，可讓您有一個穩定的名稱可授權給團隊。[設定預設模型](#set-the-default-model)說明如何變更 Claude Code 預設使用的模型
 
 ```yaml
 model_list:
@@ -243,6 +243,20 @@ curl -s http://localhost:4000/claude_code_gateway/managed/settings \
 
 <Image img={require('../../img/claude_code_gateway/managed_settings_approval.png')} style={{ width: '800px', height: 'auto' }} />
 
+### 設定預設模型 {#set-the-default-model}
+
+在閘道工作階段上，Claude Code 會自行選擇 **Default** 與 `opus` 別名背後的模型，而且它可能是比 Claude Code 搭配 Anthropic API 使用時更舊的 Opus。例如，Claude Code 2.1.341 在閘道工作階段上傳送 `claude-opus-4-7`。若要自行選擇模型，請將受管理 `env` 區塊中的 `ANTHROPIC_DEFAULT_OPUS_MODEL` 設定為 proxy 能解析的模型名稱
+
+```yaml
+general_settings:
+  enable_claude_code_gateway: true
+  claude_code_gateway_managed_settings:
+    env:
+      ANTHROPIC_DEFAULT_OPUS_MODEL: {{anthropic_large}}
+```
+
+Claude Code 會在開發者下次登入或啟動工作階段時套用它，`/model` 接著會將 Default 與 Opus 顯示為該模型。Claude Code 的[模型設定](https://code.claude.com/docs/en/model-config)頁面列出了其他別名的對應變數
+
 ## 5. 遙測 {#5-telemetry}
 
 在透過 `/login` 登入的工作階段中，Claude Code 會將其 OpenTelemetry 匯出（透過 HTTP 的 OTLP；閘道工作階段不支援 gRPC）傳送到閘道，而不是本機設定的 `OTEL_EXPORTER_OTLP_ENDPOINT`，除非受管理設定指名了另一個收集器。上方的 `env` 區塊開啟匯出器並將它們指向 proxy，proxy 提供 `POST /claude_code_gateway/v1/metrics`、`/v1/logs` 與 `/v1/traces`，以相同的權杖驗證，並回應 `200`。目前 proxy 接受這些匯出並將它們丟棄；每個請求的使用量、支出與記錄來自 proxy 在 `/claude_code_gateway/v1/messages` 上自己的記錄，而不是 OTLP 串流。若您已經在收集 Claude Code 遙測，請改在受管理設定中將 `OTEL_EXPORTER_OTLP_ENDPOINT` 設為您的收集器
@@ -274,7 +288,7 @@ upstreams:
 
 工作階段會留在它核發所屬的團隊，每次更新都保持該團隊。想要另一個團隊模型的開發者可再次執行 `/login`，並在登入頁面上選取它 <SinceVersion v="1.109.0" />。較舊的版本無法在 Claude Code 中選取另一個團隊，若開發者需要另一個團隊的權杖，`lite login` 提供團隊選取器
 
-此通訊協定有兩個端點未提供：`GET /claude_code_gateway/v1/models` 與 `HEAD /claude_code_gateway/api/hello` 會回應 `404`。登入、受管理設定與推論都不依賴它們。透過 `/v1/models` 的模型探索在 Claude Code 中是關閉的，除非設定 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`；在端點未提供的情況下，`/model` 選取器會顯示 Claude Code 的內建清單，這就是 proxy 設定保留 `anthropic/*` 萬用字元的原因。團隊的模型清單仍然決定開發者可以使用其中哪些模型
+`HEAD /claude_code_gateway/api/hello` 未提供，會回應 `404`，登入、受管理設定與推論都不依賴它。`GET /claude_code_gateway/v1/models` 自 <SinceVersion v="1.109.0" /> 起提供，較早的版本在該處回應 `404`。透過 `/v1/models` 的模型探索在 Claude Code 中是關閉的，除非設定 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`；未設定時，`/model` 選取器會顯示 Claude Code 的內建清單，這就是 proxy 設定保留 `anthropic/*` 萬用字元的原因。團隊的模型清單仍然決定開發者可以使用其中哪些模型
 
 `enable_claude_code_gateway`、`claude_code_gateway_managed_settings` 與 `allow_cli_sso_verification_uri_complete` 只能從 `config.yaml` 的 `general_settings` 讀取；無法從管理 UI 或資料庫設定
 

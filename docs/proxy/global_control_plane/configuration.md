@@ -148,6 +148,45 @@ dataplanes:
 
 將 YAML 登錄存放在 Secret 中，並將 `CONTROL_PLANE_DATAPLANES_FILE` 設定為其掛載路徑。登錄值是字面值，不會展開 `os.environ/` 參照。
 
+### 使用 Helm 部署 {#deploy-with-helm}
+
+對於具有靜態登錄的獨立控制平面，請在發佈命名空間中建立這些 Secret。將登錄存放在 `control-plane-dataplanes` 的 `dataplanes.yaml` 鍵下，將 Enterprise 授權存放在 `control-plane-license` 的 `LITELLM_LICENSE` 鍵下。範例會產生主金鑰。若要重複使用現有金鑰，請改將 `masterKey.secretName` 與 `masterKey.secretKey` 設定為其 Secret 與鍵。
+
+```yaml title="control-plane-values.yaml"
+image:
+  tag: "1.112.0"
+controlPlane:
+  enabled: true
+  dataplanesSecretName: control-plane-dataplanes
+  envSecrets:
+    - control-plane-license
+masterKey:
+  secretName: ""
+  generate: true
+gateway:
+  enabled: false
+  config:
+    create: false
+backend:
+  enabled: false
+ui:
+  enabled: false
+monolith:
+  enabled: false
+migrationJob:
+  enabled: false
+```
+
+請使用公開 `controlPlane.enabled` 的 chart 版本，並將 `image.tag` 設定為 `1.112.0` 或更新版本。Helm 會拒絕較舊的版本標籤。若您使用自訂標籤或固定 digest，請確認映像支援 `--control-plane`。安裝 chart 並轉送 Service 以檢查其健康狀態。
+
+```bash
+helm install litellm oci://ghcr.io/berriai/litellm/chart/litellm -f control-plane-values.yaml
+kubectl port-forward svc/litellm-litellm-control-plane 4000:4000
+curl http://localhost:4000/healthz
+```
+
+chart 會為您掛載 Secret 並設定 `CONTROL_PLANE_DATAPLANES_FILE`。變更登錄後請重新啟動 pod。每個 pod 執行一個 worker；請設定 `controlPlane.replicaCount` 以擴展規模。此安裝不需要 PostgreSQL、Redis 或遷移 Job。
+
 ### 執行期組態 {#runtime-configuration}
 
 透過 [API](./api_reference.md#runtime-data-plane-writes) 新增、更新或刪除執行期登錄項目，無需滾動重新啟動。此選項需要專屬的控制平面 PostgreSQL 與 Redis。

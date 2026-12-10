@@ -65,6 +65,48 @@ LiteLLM 接受使用 RS256/384/512、PS256/384/512、ES256/384/512 與 EdDSA 的
 
 Token 的 `kid` 會在 JWKS 中選取一把金鑰。沒有 `kid` 的 token 可以比對恰好包含一把金鑰的金鑰集。LiteLLM 驗證簽章與到期時間，若有 `nbf` 與 `iat` 也會一併驗證。全域 issuer 與 audience 檢查只有在其環境變數設定時才會啟用；依 issuer 的項目需要 audience 或明確的退出選項。
 
+## 透過身分感知代理登入 {#sign-in-through-an-identity-aware-proxy}
+
+將 `general_settings.litellm_key_header_name` 設定為您的身分感知代理送出的 assertion 標頭。啟用 JWT 驗證時，LiteLLM 接受該標頭中的原始 JWT 或 `Bearer <JWT>`。相同的 JWT 驗證、使用者與團隊對應，以及路由權限，適用於推論與管理 API。assertion 存在時優先採用，並會從上游請求中移除、在記錄的標頭中遮罩。若它不存在，通常的 LiteLLM 憑證標頭仍可使用。
+
+請使用網路規則或您的身分感知代理的來源保護，讓 LiteLLM 只能透過身分感知代理存取。這可防止持有外洩且仍有效 assertion 的人直接對 LiteLLM 重放它。
+
+請設定您的身分感知代理，取代用戶端提供的任何 assertion 標頭。請使用為您的應用程式設定的確切 issuer 與 audience。將穩定的身分宣告對應到已授權的 LiteLLM 使用者或團隊。
+
+獨立的 Rust 閘道尚不支援 `litellm_key_header_name`。此設定請使用 Python 支援的代理。
+
+IAP 登入尚不支援 MCP。現有的 MCP JWT 驗證維持不變。IAP 儀表板工作階段無法為原生用戶端核發獨立的 LiteLLM 憑證。
+
+對於儀表板，請將 UI 及其 API 都放在身分感知代理之後。當登入頁收到 assertion 時，它會重新導向至 `/sso/key/generate` 以驗證 JWT 並啟動儀表板工作階段。代理必須在每個儀表板 API 請求上附加 assertion；儀表板工作階段不能取代它。請將 `/sso/key/generate` 納入適用於儀表板使用者的任何 JWT 路由允許清單，並授予他們通常的儀表板 API 權限。儀表板登入需要已對應的 LiteLLM 使用者、已設定的資料庫與代理主金鑰。`restricted_sso_group` 儀表板模式仍需要現有的 SSO 流程。
+
+LiteLLM 預設使用部署憑證。若要在受支援的路由上允許個別由呼叫者提供的提供者憑證，請設定 `forward_llm_provider_auth_headers` 與適用的提供者轉送設定。IAP assertion 僅用於 LiteLLM 驗證。
+
+對於經 IAP 驗證的 HTTP 請求與 WebSocket 升級，瀏覽器來源必須與代理的來源相符，或是 `LITELLM_CORS_ORIGINS` 中的明確條目。萬用字元不會允許帶憑證的請求。沒有 `Origin` 標頭的用戶端仍可連線，除非請求被標記為跨站。直通路由在使用 IAP assertion 的請求中不會轉送傳入的 `Cookie` 標頭，即使設定了 `forward_headers: true` 也一樣。
+
+對於 Cloudflare Access，請使用您團隊的網域與應用程式的 Audience (AUD) 標籤：
+
+```yaml title="config.yaml"
+general_settings:
+  enable_jwt_auth: true
+  litellm_key_header_name: Cf-Access-Jwt-Assertion
+  litellm_jwtauth:
+    issuers:
+      - issuer: "https://<team>.cloudflareaccess.com"
+        jwks_url: "https://<team>.cloudflareaccess.com/cdn-cgi/access/certs"
+        audience: "<application-aud-tag>"
+        user_id_jwt_field: sub
+```
+
+對於其他代理，請使用相同結構，並將標頭與 issuer 條目換成下表的值。
+
+| 代理 | 標頭 | Issuer | JWKS URL | Audience |
+| --- | --- | --- | --- | --- |
+| Google Cloud IAP | `X-Goog-IAP-JWT-Assertion` | `https://cloud.google.com/iap` | `https://www.gstatic.com/iap/verify/public_key-jwk` | 您後端的已簽署標頭 audience，例如 `/projects/<project-number>/global/backendServices/<backend-service-id>`。 |
+| Pomerium | `X-Pomerium-Jwt-Assertion` | 為路由設定的確切 `iss`。 | 您的 Pomerium 部署的 `/.well-known/pomerium/jwks.json` 端點。 | 指派給路由的確切 `aud`。 |
+| OAuth2 Proxy | 搭配 `--pass-access-token` 的 `X-Forwarded-Access-Token` | 您的 OAuth 提供者的確切 `iss`。 | 提供者的 JWKS URL。 | JWT 存取 token 針對此服務的 audience。這需要已簽署的 JWT 存取 token，而非不透明存取 token。 |
+
+AWS Application Load Balancer 的 `x-amzn-oidc-data` assertion 不受此設定支援。LiteLLM 支援搭配 JWKS 的 ES256，但 ALB 會在每個 `kid` 的獨立 URL 發布 PEM 金鑰，並將到期時間與簽署者等欄位放在 JWT 標頭中。請勿將 `jwks_url` 指向 ALB 金鑰端點。
+
 ## 金鑰快取與提供者中斷 {#caching-public-keys}
 
 ```yaml

@@ -9,7 +9,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 {/* keep-version-note: Lens ships independently of the LiteLLM gateway. */}
 
-在 **Executive** 檢視中，開啟 **Work**。選擇 **Work type** 與 **Spend**，查看所選使用者或團隊中哪些活動成本最高。切換到 **Sessions**，查看人們最常進行哪些活動
+在 **Internal** 檢視中，開啟 **Work**。選擇 **Work type** 與 **Spend**，查看所選使用者或團隊中哪些活動成本最高。切換到 **Sessions**，查看人們最常進行哪些活動
 
 <LensScreenshot src="/img/lens/company-work-demo.png" alt="在開啟 Demo data 的 Work 細分中，程式碼審查占 32 個工作階段支出的 31.4%。偵錯的工作階段較多，占比則較小。" maxWidth="min(100%, 960px)" />
 

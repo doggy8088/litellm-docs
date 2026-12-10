@@ -11,7 +11,7 @@ import AgentPrompt from '@site/src/components/Conversion/AgentPrompt';
 
 您需要一個執行中的 Lens 安裝。如果您是從零開始，請遵循 [Lens 部署指南](./deployment/local.md)。
 
-在 **Executive** 檢視中，請直接前往 [Claude Code](#claude-code)、[Codex](#codex) 或 [OpenCode](#opencode) 的指示。請為您的設定選擇位址與金鑰。
+在 **Internal** 檢視中，請直接前往 [Claude Code](#claude-code)、[Codex](#codex) 或 [OpenCode](#opencode) 的指示。請為您的設定選擇位址與金鑰。
 
 | 代理程式的連接方式 | 外掛程式使用的位址 | 外掛程式使用的金鑰 |
 | --- | --- | --- |

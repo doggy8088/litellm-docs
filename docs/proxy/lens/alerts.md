@@ -9,7 +9,7 @@ slug: /proxy/lens/alerts
 
 {/* keep-version-note: This walkthrough covers the Lens UI preview, which ships independently of LiteLLM releases. */}
 
-在 Developer 檢視中，**Signals** 會列出警示：符合規則或模型信號的個別執行。規則不需要使用模型，就能偵測緩慢的執行或失敗的模型呼叫。模型信號會檢查擷取的內容是否符合您描述的條件，例如提示詞注入。Executive 檢視有自己的 [Signals 頁面](./signals.md)，用於追蹤跨工作階段的行為
+在 Developer 檢視中，**Signals** 會列出警示：符合規則或模型信號的個別執行。規則不需要使用模型，就能偵測緩慢的執行或失敗的模型呼叫。模型信號會檢查擷取的內容是否符合您描述的條件，例如提示詞注入。Internal 檢視有自己的 [Signals 頁面](./signals.md)，用於追蹤跨工作階段的行為
 
 ![Signals 頁面顯示過去 24 小時的警示，頂部有 Slack notifications 與 Configure alerts](/img/lens/alerts-demo.png)
 

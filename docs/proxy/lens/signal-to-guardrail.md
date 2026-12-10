@@ -15,7 +15,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 ## 1. 閱讀員工的請求 {#classify-traces}
 
-在 LiteLLM 儀表板中，開啟 **Lens**，選取 **Executive** 檢視，再開啟 **Traces**。每一列是您的代理程式的一次執行。開啟一次執行並閱讀 **Thread**。在此範例中，一名員工詢問報告 EXP-1042。另一名員工問：「Has the reimbursement for jamie@example.com been paid?」兩者都想知道付款進度。只有一人分享了電子郵件地址。
+在 LiteLLM 儀表板中，開啟 **Lens**，選取 **Internal** 檢視，再開啟 **Traces**。每一列是您的代理程式的一次執行。開啟一次執行並閱讀 **Thread**。在此範例中，一名員工詢問報告 EXP-1042。另一名員工問：「Has the reimbursement for jamie@example.com been paid?」兩者都想知道付款進度。只有一人分享了電子郵件地址。
 
 <LensScreenshot src="/img/lens/expense-requests.png" alt="三筆費用助理請求。一名員工使用報告編號，另一名使用電子郵件地址，第三名要求收據。" caption="來自內部費用助理的範例追蹤記錄。" maxWidth="min(96%, 810px)" />
 
@@ -29,7 +29,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 選擇 **Save signal**。如果 Lens 要求您設定模型，請以閘道管理員身分開啟 **Settings > Analysis models > Configure models**，並選擇全部四個模型角色。**Decision model** 請選擇支援 [Decisions API](../../decisions.md#add-a-decision-model) 的模型。
 
-Lens 只有在全部四個模型角色都已設定，且 Executive 分析已啟用時，才會評估決策信號。尋找相符項目之前，請以閘道管理員身分檢查 **Settings > Background analysis > Run analysis for**。如果它設為 **Agent development only**，請選取 **Company usage only** 或 **Both experiences**，然後選取 **Save changes**。新工作區在您設定其模型時會選取 **Company usage only**。
+Lens 只有在全部四個模型角色都已設定，且 Internal 檢視分析已啟用時，才會評估決策信號。尋找相符項目之前，請以閘道管理員身分檢查 **Settings > Background analysis > Run analysis for**。如果它設為 **Agent development only**，請選取 **Company usage only** 或 **Both experiences**，然後選取 **Save changes**。新工作區在您設定其模型時會選取 **Company usage only**。
 
 <LensScreenshot src="/img/lens/expense-first-match.png" alt="Email address in request 信號在十二筆已分析的追蹤記錄中有一筆相符。View traces 會開啟相符清單。" caption="Lens 在 12 筆已分析的追蹤記錄中有 1 筆找到電子郵件地址。" maxWidth="min(96%, 725px)" />
 

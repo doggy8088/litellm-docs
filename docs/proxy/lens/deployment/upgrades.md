@@ -34,7 +34,7 @@ docker compose up -d --wait
 
 對於 Helm，保留您的版本名稱、命名空間和值，並透過 [Lens Helm 指南](https://github.com/BerriAI/lens/blob/main/helm/lens/README.md) 更新 Lens 映像或 chart。產生的憑證會由具有叢集存取權的 Helm 重複使用；GitOps 使用 [預先佈建的密鑰](./storage.md#gitops)
 
-完成 [第一次追蹤檢查](../deployment.md#check-the-installation)，開啟先前儲存的追蹤和資料集，並在恢復排程之前確認分析仍可運作。在 Developer 檢視中，開啟 **Settings > Models & analysis** 並選取 **Check configuration**；運作正常的設定會回報 **Analysis is configured**。在 Executive 檢視中，確認 **Settings > Analysis models** 回報全部四個模型角色皆已設定。連接到 LiteLLM 時，也請在內嵌頁面中驗證一般的推論和現有的使用者範圍
+完成 [第一次追蹤檢查](../deployment.md#check-the-installation)，開啟先前儲存的追蹤和資料集，並在恢復排程之前確認分析仍可運作。在 Developer 檢視中，開啟 **Settings > Models & analysis** 並選取 **Check configuration**；運作正常的設定會回報 **Analysis is configured**。在 Internal 檢視中，確認 **Settings > Analysis models** 回報全部四個模型角色皆已設定。連接到 LiteLLM 時，也請在內嵌頁面中驗證一般的推論和現有的使用者範圍
 
 ## 使用相符的資料回復 {#roll-back-with-the-matching-data}
 

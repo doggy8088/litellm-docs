@@ -336,6 +336,8 @@ router_settings:
 | skip_batch_input_file_rate_limiting_for_models | array of strings | `[]` | 已棄用。此設定沒有作用，且會產生啟動警告。請改用 `skip_batch_input_file_rate_limiting_for_providers` 或 `disable_batch_input_file_rate_limiting`。 |
 | disable_budget_reservation | boolean | `false` | 預設 `false`。設為 `true` 可停用請求前的成本預留。這可能使並行請求超出已設定的預算；但若預算已經耗盡，請求仍會被拒絕。啟用此選項期間，LiteLLM 會記錄警告。請參閱 [預算預留](./users#budget-reservation)。 |
 | allowed_routes | array of strings | `null`（所有路由） | 使用者可存取的允許 proxy API 路由清單 [控制允許路由的文件](/docs/proxy/public_routes#define-public-admin-only-and-allowed-routes)|
+| artifacts_enabled | boolean | `false` | <SinceVersion v="1.114.0" /> 設定為 `true`，讓 MCP 用戶端將 HTML 頁面發佈到閘道並以連結分享。[Artifacts](../mcp_artifacts.md#settings-reference) |
+| artifact_settings | mapping | `{}` | <SinceVersion v="1.114.0" /> 儲存、公開連結與每位使用者上限的可選覆寫。預設儲存為 Postgres。[Artifacts](../mcp_artifacts.md#settings-reference) |
 | key_management_system | string | `null` | 指定金鑰管理系統。[密鑰管理器文件](../secret) |
 
 | master_key | string | `null`（若未設定則回退至 `LITELLM_MASTER_KEY`） | 代理程式的主金鑰。若未設定、為空，或具有已知不安全值，代理程式將不會啟動。[設定 Virtual Keys](virtual_keys)、[代理程式因已知不安全的主金鑰而拒絕啟動](./master_key_rotations.md#proxy-refuses-to-start) |
@@ -1138,9 +1140,9 @@ router_settings:
 | DISABLE_SCHEMA_UPDATE | 切換以停用 schema 更新
 
 | DYNAMIC_RATE_LIMIT_ERROR_THRESHOLD_PER_MINUTE | 在平行請求限流器中強制執行速率限制之前，每分鐘允許的部署失敗門檻。預設值為 1
-| DOCS_DESCRIPTION | 文件頁面的說明文字
-| DOCS_FILTERED | 表示已篩選文件的旗標
-| DOCS_TITLE | 文件頁面的標題
+| DOCS_DESCRIPTION | 取代 API 參考與 Swagger UI 頁面上的介紹文字，以及 `/openapi.json` 中的 `info.description`。以 Markdown 呈現。需要 Enterprise 授權；沒有授權時會被忽略。請參閱[自訂 API 文件頁面](./configs.md#customize-the-api-docs-page)
+| DOCS_FILTERED | 設定為 `True`，只在 `/openapi.json` 以及 API 參考與 Swagger UI 頁面上列出 OpenAI 相容端點。首次使用時才載入的可選功能端點仍會列出，除非同時設定 `LITELLM_DISABLE_LAZY_ROUTES`。隱藏的端點仍可呼叫。需要 Enterprise 授權；沒有授權時會被忽略。請參閱[自訂 API 文件頁面](./configs.md#customize-the-api-docs-page)
+| DOCS_TITLE | 取代 `LiteLLM API`，成為 API 參考與 Swagger UI 頁面的標題與瀏覽器分頁標題，以及 `/openapi.json` 中的 `info.title`。需要 Enterprise 授權；沒有授權時會被忽略。請參閱[自訂 API 文件頁面](./configs.md#customize-the-api-docs-page)
 | DOCS_URL | Scalar API 參考文件的路徑。預設為 `/`。
 | EMAIL_LOGO_URL | 電子郵件中使用的標誌 URL
 | EMAIL_BUDGET_ALERT_TTL | 電子郵件預算警示的存留時間（秒）

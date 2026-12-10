@@ -9,7 +9,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 {/* keep-version-note: Lens ships independently of the LiteLLM gateway. */}
 
-在 Executive 檢視中，請開啟 **Insights**。Lens 會依所選人員與日期範圍的預估節省金額，為建議排序。展開一項建議，查看 Lens 如何定價，以及哪些團隊促成了這項預估。
+在 Internal 檢視中，請開啟 **Insights**。Lens 會依所選人員與日期範圍的預估節省金額，為建議排序。展開一項建議，查看 Lens 如何定價，以及哪些團隊促成了這項預估。
 
 <LensScreenshot src="/img/lens/company-insights-demo.png" alt="Insights 在示範資料中依潛在節省金額排序。展開的建議會依團隊顯示預估金額，並附上佐證追蹤的連結。" maxWidth="min(94%, 960px)" />
 

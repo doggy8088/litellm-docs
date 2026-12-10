@@ -14,6 +14,8 @@ import TabItem from '@theme/TabItem';
 
 雲端基礎架構、用戶端存取、可用性與容量的參考設計。
 
+[Chat](./chat.md) 說明儀表板如何使用 Gateway 串流回覆並儲存對話。
+
 ## 選擇主題 {#cloud-architectures}
 
 <Tabs queryString="architecture">

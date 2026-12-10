@@ -14,7 +14,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 ## 1. 選擇要探索誰的使用情形 {#1-choose-whose-usage-to-explore}
 
-在 **Executive** 檢視中開啟 **Overview**。儀表板一開始顯示過去 7 天，並呈現已記錄的支出、工作階段、token 與快取輸入占比。使用日期選擇器變更期間。閘道管理員與管理員檢視者可以開啟 **All users**，選擇團隊或人員。其他使用者只能看到自己的使用情形。
+在 **Internal** 檢視中開啟 **Overview**。儀表板一開始顯示過去 7 天，並呈現已記錄的支出、工作階段、token 與快取輸入占比。使用日期選擇器變更期間。閘道管理員與管理員檢視者可以開啟 **All users**，選擇團隊或人員。其他使用者只能看到自己的使用情形。
 
 <LensScreenshot src="/img/lens/company-usage-demo.png" alt="公司 Overview 顯示已記錄的支出、依團隊區分的使用情形，以及背後的工作類型，已開啟 Demo data。" maxWidth="min(100%, 960px)" />
 

@@ -52,7 +52,9 @@ litellm --config config.yaml
 | vLLM、Microsoft Foundry、來自 `usage.cost` 的 OpenRouter 支出 | `v1.104.3` |
 | Databricks 服務端點、Cloudflare Clef 上的圖片輸入、Cloudflare Clef-omni 上的[音訊與視訊輸入](#audio-and-video-input)、TypeSafe 圖片與 box 問題 | `v1.106.0` |
 | Databricks `ai_decide`、Fireworks AI、Laya 與 Bespoke Nimble（包含 Add Model 表單），以及部署自己的 [`supports_box_questions`](#box-questions-on-other-deployments) 值（在設定與 SDK 中） | `v1.107.0-rc.1` |
+| [Nace Drex](./providers/nace.md) | `v1.109.0-rc.1` |
 | 部署自己的 [`supports_audio_input` 與 `supports_video_input`](#audio-and-video-on-other-deployments) 值，以及 clip 請求只送到接受 clip 的群組部署 | `v1.110.0` |
+| [Nace 上的圖片輸入](./providers/nace.md#images)，除 `drex-v2.0` 外的每個模型 id | `v1.111.0-rc.1` |
 | [JSON 輸入](#json-input)（OpenAI） | `v1.112.0-rc.1`，以及 1.108.x LTS 線上的 `v1.108.14` |
 | [另一個 LiteLLM 代理](#send-decision-calls-through-a-litellm-proxy)作為提供者，搭配 `litellm_proxy/` 模型 | `v1.112.0-rc.1`，以及 1.108.x LTS 線上的 `v1.108.15` |
 
@@ -62,7 +64,7 @@ litellm --config config.yaml
 | 記錄 | 是 | 在所有整合上運作 |
 | 虛擬金鑰、預算、速率限制 | 是 | 一般的代理金鑰驗證 |
 | 負載平衡、備援 | 是 | 像 `/chat/completions` 一樣經過路由器 |
-| 圖片輸入 | OpenAI、Gemini、Cloudflare Clef 與 TypeSafe | TypeSafe 需要 `TypeSafe-Danger-Zone-Images: true` 標頭。其他提供者回傳 400，或在 `drop_params` 下丟棄圖片 |
+| 圖片輸入 | OpenAI、Gemini、Cloudflare Clef、Nace（除 `drex-v2.0` 外的每個模型 id）與 TypeSafe | TypeSafe 需要 `TypeSafe-Danger-Zone-Images: true` 標頭。其他提供者回傳 400，或在 `drop_params` 下丟棄圖片 |
 | 音訊與視訊輸入 | Gemini Decision 1 與 Cloudflare Clef-omni | 其他模型回傳 400，或在 `drop_params` 下丟棄 clip，除非[部署旗標](#audio-and-video-on-other-deployments)開啟 clip。`openai/` 與 `azure/` 部署無論旗標如何都拒絕 clip |
 | JSON 輸入 | OpenAI | `azure/` 部署會像 OpenAI 一樣把這些部分繼續往下傳。其他提供者（包含 Microsoft Foundry）會回傳一個指名 `input_json` 的 400，或在 `drop_params` 下丟棄這些部分 |
 | 串流 | 否 | |
@@ -81,6 +83,7 @@ litellm --config config.yaml
 | [Databricks](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_decide) | `databricks/databricks-openjev-qwen35-4b` | `DATABRICKS_API_KEY` 或 `DATABRICKS_TOKEN`，`DATABRICKS_API_BASE` 必填 | `/v1/systemone` | 否 |
 | [Databricks `ai_decide`](./providers/databricks.md#decisions-ai_decide) | `databricks/ai_decide` | `DATABRICKS_API_KEY` 或 `DATABRICKS_TOKEN`，`DATABRICKS_API_BASE` 必填 | `/v1/systemone` | 否 |
 | [Microsoft Foundry](https://ai.azure.com/catalog/models/Microsoft-Decision-1) | `azure_ai/<deployment>`，搭配 `base_model: azure_ai/Microsoft-Decision-1` | `AZURE_AI_API_KEY`，`AZURE_AI_API_BASE` 必填 | `/v1/systemone` | 否 |
+| [Nace Drex](./providers/nace.md) | `nace/drex-max-v1.2`、`nace/drex-latest` | `NACE_API_KEY`，可選 `NACE_API_BASE` | `/v1/systemone` | 除 `drex-v2.0` 外的每個模型 id；請參閱[可用性](#availability-and-supported-features) |
 | [Strands Decider](./providers/strands_decider.md) (self-hosted) | `strands_decider/strands-decider-2B-hobson-v19` | `STRANDS_DECIDER_API_BASE` 必填，`STRANDS_DECIDER_API_KEY` 可選 | `/v1/systemone` | 否 |
 | [vLLM](https://docs.vllm.ai/en/latest/serving/online_serving/structured_decisions.html) (self-hosted) | `hosted_vllm/Qwen/Qwen3-0.6B` | `HOSTED_VLLM_API_BASE` 或 `api_base` 必填，`HOSTED_VLLM_API_KEY` 可選 | `/v1/systemone` | 否 |
 | [Laya](https://github.com/NandhaKishorM/laya) (self-hosted) | `laya/english`、`laya/multilingual` 或 `laya/typed-decisions` | `api_base` 或 `LAYA_API_BASE` 必填，`LAYA_API_KEY` 可選 | `/v1/systemone` | 否 |
@@ -224,7 +227,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 
 ### 圖片輸入 {#image-input}
 
-OpenAI、Gemini、Cloudflare Clef 與 TypeSafe 模型接受 `input_image` 部分，TypeSafe 僅限搭配[圖片標頭](#typesafe-images-box-questions-and-long-context)。`image_url` 是圖片 URL 或 data URL，`detail` 為可選且僅由 OpenAI 使用。
+OpenAI、Gemini、Cloudflare Clef、Nace 與 TypeSafe 模型接受 `input_image` 部分，TypeSafe 僅限搭配[圖片標頭](#typesafe-images-box-questions-and-long-context)，[Nace](./providers/nace.md#images) 僅限以 data URL，且適用於除 `drex-v2.0` 外的每個模型 id。`image_url` 是圖片 URL 或 data URL，`detail` 為可選且僅由 OpenAI 使用。
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/decisions' \

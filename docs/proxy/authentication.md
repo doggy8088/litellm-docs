@@ -19,6 +19,7 @@ description: 選擇使用者與應用程式向 LiteLLM 進行身分驗證的方�
 | Virtual Keys | 使用 LiteLLM 憑證呼叫閘道。 | [使用 Virtual Key](./api_key_auth.md) |
 | 單一登入 | 使用您組織的身分提供者登入。 | [OIDC](./admin_ui_sso.md)、[SAML](./saml_sso.md) |
 | 身分對應 | 將身分提供者的 token 連結到 LiteLLM 身分。 | [使用者與團隊](./jwt_user_team_auth.md)、[Virtual Keys](./jwt_key_mapping.md) |
+| Agent Identity | 將每個 AI 代理程式綁定到 Microsoft Entra（v1.105.0+）或 Okta（v1.114.0+）應用程式，強制執行代理程式範圍的權限，並稽核委派呼叫。 | [Agent Identity](./agent_identity/overview.md) |
 | ID-JAG | 讓應用程式跨服務代表已登入的使用者行事。 | [ID-JAG](./id_jag/overview.md) |
 | Custom Auth | 使用您自己的處理常式驗證呼叫者。 | [Custom Auth](./custom_auth.md) |
 | 用戶端憑證 | 在您的 ingress 要求用戶端憑證，然後使用 LiteLLM 金鑰授權請求。 | [使用 mTLS 的用戶端驗證](./deploy/mtls.md) |

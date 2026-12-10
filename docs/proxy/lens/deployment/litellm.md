@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 
 請連接 Lens 一次，讓大家可以使用現有的登入與團隊權限，從 LiteLLM 側邊欄開啟它。當其應用程式或程式碼代理程式透過閘道傳送追蹤時，Lens 會將工作階段歸屬到金鑰上的使用者與團隊，並將模型呼叫與閘道支出記錄對應。[閘道權限](../rbac.md#gateway-permissions)
 
-您需要執行中的 Lens 服務，以及這兩處部署的設定存取權。閘道管理員會成為 Lens 管理員。若要在儀表板中開啟 Developer 與 Executive 檢視，請搭配使用 Lens 0.13.0 與 [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0)，後者會從您的 Lens 服務載入 UI。LiteLLM v1.111.1 內嵌的是較舊的 Lens UI。您可以開啟獨立 Lens 位址，以使用已安裝 Lens 版本的功能。 {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
+您需要執行中的 Lens 服務，以及這兩處部署的設定存取權。閘道管理員會成為 Lens 管理員。若要在儀表板中開啟 Developer 與 Internal 檢視，請搭配使用 Lens 0.13.0 與 [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0)，後者會從您的 Lens 服務載入 UI。LiteLLM v1.111.1 內嵌的是較舊的 Lens UI。您可以開啟獨立 Lens 位址，以使用已安裝 Lens 版本的功能。 {/* keep-version-note: The gateway and Lens builds differ in their embedded authentication support. */}
 
 ## 1. 取得 Lens 位址 {#1-get-the-lens-address}
 
@@ -201,7 +201,7 @@ docker compose up -d --no-deps litellm
 
 ## 5. 在閘道中開啟 Lens {#5-open-lens-in-the-gateway}
 
-以閘道管理員身分登入您的 LiteLLM 儀表板，並在側邊欄中選取 **Lens**。您的閘道工作階段會開啟 Lens。新的工作區會在 Executive 檢視中開啟 **Overview**。請在頂部列選取 **Developer**，並透過 [Developer 檢視指南](../agent-development.md) 檢查您自己的代理程式。
+以閘道管理員身分登入您的 LiteLLM 儀表板，並在側邊欄中選取 **Lens**。您的閘道工作階段會開啟 Lens。新的工作區會在 Internal 檢視中開啟 **Overview**。請在頂部列選取 **Developer**，並透過 [Developer 檢視指南](../agent-development.md) 檢查您自己的代理程式。
 
 若要查看您的第一個工作階段，請 [連接程式碼代理程式](../coding-agents.md)，並使用其閘道金鑰執行一項任務。開啟 **Traces**，並將 **Demo data** 關閉。閘道會將新的追蹤歸屬到該金鑰的使用者與團隊。現有的獨立追蹤會保留其原始歸屬。
 

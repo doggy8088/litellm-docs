@@ -14,7 +14,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 <LensScreenshot src="/img/lens/traces-demo.png" alt="Thread 檢視中擷取的支援對話，並有 Steps 可供詳細檢查。" caption="已開啟 Demo data 的支援代理程式執行。" maxWidth="min(94%, 800px)" />
 
-所有有權存取 Lens 的人都能看到 **Traces** 與 **Agents**。**Signals**、**Datasets**、**Evals** 與 **Model optimizations** 需要 proxy 管理員或管理員檢視者角色，變更它們則需要 proxy 管理員。它們只有在 [**Run analysis for**](./index.md#background-analysis) 設定為 **Agent development only** 或 **Both experiences** 時才會儲存與執行。
+所有有權存取 Lens 的人都能看到 **Traces** 與 **Agents**。**Signals**、**Datasets**、**Evals** 與 **Model optimizations** 需要 proxy 管理員或管理員檢視者角色，變更它們則需要 proxy 管理員。它們只有在 [**Run analysis for**](./index.md#background-analysis) 設定為 **Agent development only** 或 **Both experiences** 時才會儲存與執行。 **Prompt Management** 也需要 proxy 管理員或管理員檢視者角色（編輯與發佈需要 proxy 管理員），且在任何背景分析模式下都能運作。
 
 ## 標記要查看的執行 {#flag-the-runs-to-look-at}
 
@@ -28,4 +28,5 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 | --- | --- |
 | 找出一次緩慢的請求把時間花在哪裡 | [Traces](./traces.md#check-request-timings) |
 | 將相符的執行傳送至 Slack 頻道 | [Slack 通知](./slack.md) |
+| 在不重新部署的情況下版本管理與發佈提示詞 | [提示詞管理](./prompt-management.md) |
 | 比較各模型間的品質、成本與延遲 | [模型最佳化](./model-optimizations.md) |

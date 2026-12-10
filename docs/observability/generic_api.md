@@ -36,7 +36,7 @@ callback_settings:
   <callback_name>:
     callback_type: generic_api
     endpoint: https://your-endpoint.com  # required
-    headers:                              # optional
+    headers:                              # required, use {} if the endpoint needs none
       Authorization: Bearer <token>
       Custom-Header: value
     event_types:                          # optional, defaults to all events
@@ -50,9 +50,11 @@ callback_settings:
 |-----------|------|----------|-------------|
 | `callback_type` | string | 是 | 必須為 `generic_api` |
 | `endpoint` | string | 是 | 要傳送記錄的 HTTP 端點 |
-| `headers` | dict | 否 | 此請求的自訂標頭 |
+| `headers` | dict | 是 | 此請求的標頭。若您的端點不需要任何標頭，請設定 `headers: {}`。 |
 | `event_types` | list | 否 | 篩選事件：`llm_api_success`、`llm_api_failure`。預設為所有事件。 |
 | `log_format` | string | 否 | 輸出格式：`json_array`（預設）、`ndjson`，或 `single`。控制記錄如何分批並傳送。 |
+
+區塊中必須同時設定 `endpoint` 與 `headers`。`GENERIC_LOGGER_ENDPOINT` 與 `GENERIC_LOGGER_HEADERS` 環境變數不會代為填入。缺少 `headers` 的區塊會被跳過，並發出 `missing endpoint or headers` 警告。若該回呼列在 `callbacks` 之下，代理隨後會以 `ValueError: Empty module name` 啟動失敗。若它列在 `success_callback` 或 `failure_callback` 之下，代理會啟動，但不會傳送任何記錄。
 
 ## 預先設定的回呼 {#pre-configured-callbacks}
 
@@ -122,6 +124,7 @@ callback_settings:
   my_api:
     callback_type: generic_api
     endpoint: https://your-endpoint.com
+    headers: {}
     log_format: json_array  # default if not specified
 ```
 
@@ -136,6 +139,7 @@ callback_settings:
   my_api:
     callback_type: generic_api
     endpoint: https://your-endpoint.com
+    headers: {}
     log_format: ndjson
 ```
 
@@ -160,6 +164,7 @@ callback_settings:
   my_api:
     callback_type: generic_api
     endpoint: https://your-endpoint.com
+    headers: {}
     log_format: single
 ```
 

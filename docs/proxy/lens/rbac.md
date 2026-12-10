@@ -113,7 +113,7 @@ Proxy 管理員可以在 **Admin Settings > UI Settings** 下開啟 **Allow user
 
 ## 在 Lens 中區分流量 {#segment-traffic-in-lens}
 
-從金鑰的 Lens 分頁選取 **Open Lens**，即可在 Lens 中開啟 **Traces**。Lens 0.13.0 不會預先選取金鑰或團隊。若要篩選已載入的執行，請在 Traces 搜尋中輸入 `key:`、`team:` 或 `user:`。在 **Executive** 檢視中，proxy 管理員與管理員檢視者也可以在範圍下拉選單中選擇團隊或人員。下方選擇器為預覽。
+從金鑰的 Lens 分頁選取 **Open Lens**，即可在 Lens 中開啟 **Traces**。Lens 0.13.0 不會預先選取金鑰或團隊。若要篩選已載入的執行，請在 Traces 搜尋中輸入 `key:`、`team:` 或 `user:`。在 **Internal** 檢視中，proxy 管理員與管理員檢視者也可以在範圍下拉選單中選擇團隊或人員。下方選擇器為預覽。
 
 ![Lens 顯示組織、團隊、專案與金鑰選擇器，團隊選單已開啟並可搜尋。](/img/lens/rbac/hierarchy-selectors.png)
 

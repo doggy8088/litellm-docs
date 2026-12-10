@@ -67,6 +67,40 @@ curl 'http://0.0.0.0:4000/key/generate' \
 --data-raw '{"models": ["{{openai_small}}", "{{openai_large}}"], "metadata": {"user": "ishaan@berri.ai"}}'
 ```
 
+## 依用戶端 IP 限制金鑰 {#restrict-a-key-by-client-ip}
+
+設定 `allowed_ips` 以限制虛擬金鑰可在何處使用。每個條目是一個確切的 IPv4 或 IPv6 位址，或 CIDR 範圍。IPv4 對應的 IPv6 位址會視為 IPv4。若清單非空，當用戶端 IP 與任何條目都不相符，或用戶端 IP 缺失或無效時，LiteLLM 會回傳 HTTP 403。
+
+建立受限制的金鑰：
+
+```shell
+curl -X POST 'http://localhost:4000/key/generate' \
+  -H 'Authorization: Bearer <ADMIN_API_KEY>' \
+  -H 'Content-Type: application/json' \
+  -d '{"allowed_ips": ["192.0.2.7", "198.51.100.0/24", "2001:db8::7", "2001:db8:1::/48"]}'
+```
+
+取代現有金鑰上的清單：
+
+```shell
+curl -X POST 'http://localhost:4000/key/update' \
+  -H 'Authorization: Bearer <ADMIN_API_KEY>' \
+  -H 'Content-Type: application/json' \
+  -d '{"key": "<VIRTUAL_KEY>", "allowed_ips": ["192.0.2.0/24"]}'
+```
+
+更新或重新產生時，省略 `allowed_ips` 或傳送 `null` 可保留現有清單。proxy 管理員可傳送 `"allowed_ips": []` 以清除每把金鑰的限制。
+
+當非管理員呼叫者使用受限制的金鑰建立另一把金鑰時，省略 `allowed_ips` 或傳送 `null` 會讓新金鑰繼承呼叫者的清單。對於建立、更新或重新產生，明確清單中的每個條目都必須在呼叫者允許的網路範圍內。受限制的呼叫者不能清除清單，也不能重新產生一把會保持不受限制或比呼叫者範圍更廣的金鑰。沒有允許清單的非管理員呼叫者不能明確設定或變更此欄位。這些規則不會授予管理金鑰的權限。
+
+在 Admin UI 中，proxy 管理員可在建立或編輯虛擬金鑰時，在 **Allowed IPs** 欄位輸入以逗號分隔的位址或 CIDR。編輯時清除欄位即可移除限制。
+
+:::warning[轉送的用戶端 IP]
+
+只有在受信任的第 7 層代理之後，才為每把金鑰的 IP 檢查啟用 `general_settings.use_x_forwarded_for`。它必須以單一已驗證的用戶端 IP 設定或覆寫 `X-Forwarded-For`，且用戶端不得直接透過網路存取 LiteLLM 服務。否則，用戶端可偽造用於允許清單檢查的來源 IP。
+
+:::
+
 ## 金鑰從其擁有者繼承的內容 {#what-a-key-inherits-from-its-owner}
 
 金鑰的擁有者是其 `user_id` 所指向的使用者，而且不一定是建立它的人。只有在呼叫端*不是* proxy 管理員時，`/key/generate` 才會自動把呼叫端的 `user_id` 寫到新金鑰上；proxy 管理員必須明確傳入 `user_id`，因此管理員建立的金鑰若未傳入 `user_id`，便沒有擁有者，也不會繼承該管理員的任何內容。從 Admin UI 為特定使用者建立的金鑰，以及 [service account keys](./service_accounts.md)（其 `user_id` 永遠是 `null`），都遵循相同規則。

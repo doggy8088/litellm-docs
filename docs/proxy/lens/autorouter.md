@@ -14,7 +14,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 ## 建立路由器 {#create-the-router}
 
-1. 從您的 [LiteLLM 閘道](./deployment/litellm.md)開啟 **Lens**。在 **Executive** 檢視中，開啟 **Work** 並選取 **Work type**。選擇您要使用的團隊與日期範圍。
+1. 從您的 [LiteLLM 閘道](./deployment/litellm.md)開啟 **Lens**。在 **Internal** 檢視中，開啟 **Work** 並選取 **Work type**。選擇您要使用的團隊與日期範圍。
 2. 選取 **Export as Autorouter**。當您的選取範圍包含帶有難度評級的工作階段時，這個按鈕就會出現。如果 **Work** 已鎖定，請先[設定分析模型](./work.md#choose-work-categories)。
 3. 檢視 **Router name** 與 **Model family**。Lens 會依每種工作類型的平均難度，建議一個模型。您可以把任何一列改成您的閘道所提供的其他模型。**Expected savings** 會比較所選工作階段的實際成本，與使用建議模型時的預估成本。
 4. 若要讓該團隊的金鑰能呼叫這個路由器，請為該團隊保持選取 **Add this model to team**。在具備新增模型權限的情況下，選取 **Create autorouter**。Lens 會確認 **Autorouter created**。在 **Demo data** 中，您可以試做相同步驟，而不會建立閘道模型。

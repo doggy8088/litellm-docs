@@ -759,6 +759,44 @@ NO_OPENAPI="True"
 
 設定完成後請重新啟動 proxy。`/openapi.json` 接著會回傳 404，`/` 只會回傳 `"LiteLLM: RUNNING"` 狀態字串，而推論與管理路由不受影響。
 
+### 自訂 API 文件頁面 {#customize-the-api-docs-page}
+
+<EnterpriseFeature feature="Customizing the API docs page">
+
+在 proxy 上設定 [`LITELLM_LICENSE`](#litellm-license-key-enterprise)。沒有有效授權時，proxy 會忽略 `DOCS_TITLE`、`DOCS_DESCRIPTION` 與 `DOCS_FILTERED`，並提供預設頁面。
+
+</EnterpriseFeature>
+
+proxy 在 `/` 提供 Scalar API 參考，在 `/swagger` 提供 Swagger UI <SinceVersion v="1.114.0" />，兩者都由 `/openapi.json` 建置。較早的版本在 `/` 提供 Swagger UI。三個環境變數會改變這些頁面顯示的內容。它們只在啟動時讀取一次，因此變更後請重新啟動 proxy。
+
+#### 設定標題與說明 {#set-the-title-and-description}
+
+```env
+LITELLM_LICENSE="eyJ..."
+DOCS_TITLE="Acme Gateway"
+DOCS_DESCRIPTION="Internal AI gateway"
+```
+
+`DOCS_TITLE` 會取代 `LiteLLM API`，成為兩個頁面的標題、瀏覽器分頁標題（Scalar 頁面為 `Acme Gateway`，Swagger UI 為 `Acme Gateway - Swagger UI`），以及 `/openapi.json` 中的 `info.title`。
+
+`DOCS_DESCRIPTION` 會取代標題下方的整段介紹，以及 `/openapi.json` 中的 `info.description`。預設介紹包含「Enterprise Edition」一行，以及 Admin UI、模型成本對照與 model hub 的連結，因此將 `DOCS_DESCRIPTION` 設定為您自己的文字，就是移除它們的方法。該值會以 Markdown 呈現。
+
+`DOCS_DESCRIPTION` 只會改變介紹。個別端點與結構描述的說明不會被改寫，其中少數仍會提及 Enterprise 功能或模型成本對照。
+
+#### 只顯示 OpenAI 相容端點 {#show-only-the-openai-compatible-endpoints}
+
+```env
+LITELLM_LICENSE="eyJ..."
+DOCS_FILTERED="True"
+LITELLM_DISABLE_LAZY_ROUTES="true"
+```
+
+`DOCS_FILTERED="True"` 會從 `/openapi.json` 移除金鑰、團隊、使用者、支出、健康、`/public/*` 與其他管理端點，因此也會從兩個頁面移除。值必須恰好為 `True`。保留的端點清單是固定的。您無法選擇要顯示或隱藏個別端點。
+
+請同時設定 `LITELLM_DISABLE_LAZY_ROUTES="true"` <SinceVersion v="1.105.0" />。防護欄、政策、代理程式、MCP 管理、SCIM 與提供者直通等可選功能會在首次使用時載入，預設情況下，篩選後的結構描述仍會列出它們的端點。在一項測試中，僅設定 `DOCS_FILTERED="True"` 的 proxy 列出了 416 個路徑，其中 283 個來自這些可選功能。同時設定 `LITELLM_DISABLE_LAZY_ROUTES="true"` 時列出了 139 個路徑：OpenAI 相容端點，加上永遠列出的六個 MCP 端點（`/mcp`、`/mcp/proxy` 與 `/mcp-rest/` 下的四個）。未篩選的 proxy 列出了 823 個。`LITELLM_DISABLE_LAZY_ROUTES` 會在啟動時載入每個可選功能，閒置時會使用更多記憶體。
+
+`DOCS_FILTERED` 只會改變文件內容。隱藏的端點仍存在且仍會回應請求，驗證方式與之前相同。若要封鎖端點，請使用[路由存取控制](./public_routes.md)，而不是此設定。
+
 ### 為 proxy 使用 CONFIG_FILE_PATH（更容易在 Azure container 部署） {#use-config_file_path-for-proxy-easier-azure-container-deployment}
 
 1. 設定 config.yaml

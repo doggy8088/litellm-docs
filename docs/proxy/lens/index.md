@@ -1,7 +1,7 @@
 ---
 slug: /proxy/lens
 title: LiteLLM Lens
-description: Lens 是 LiteLLM 的追蹤產品。在 Developer 檢視中檢查代理程式執行，並在 Executive 檢視中依團隊與工作類型追蹤 AI 支出。
+description: Lens 是 LiteLLM 的追蹤產品。在 Developer 檢視中檢查代理程式執行，並在 Internal 檢視中依團隊與工作類型追蹤 AI 支出。
 image: /img/lens/company-usage-demo.png
 ---
 
@@ -18,7 +18,7 @@ Lens 是您 LiteLLM 閘道的智慧層。[設定追蹤](./first-trace.md)，將�
 
 <LensHero />
 
-Lens 以兩種檢視呈現相同的追蹤。**Developer** 檢視是為建置代理程式的人而設。**Executive** 檢視是為需要瞭解公司如何使用 AI 及其成本的人而設。您可以隨時從頂部列[在兩者之間切換](#change-workspaces)。
+Lens 以兩種檢視呈現相同的追蹤。**Developer** 檢視是為建置代理程式的人而設。**Internal** 檢視是為需要瞭解公司如何使用 AI 及其成本的人而設。您可以隨時從頂部列[在兩者之間切換](#change-workspaces)。
 
 <span id="feature-guides" />
 
@@ -34,13 +34,15 @@ Lens 以兩種檢視呈現相同的追蹤。**Developer** 檢視是為建置代�
 
 **[以訊號標記執行](./alerts.md)。**在 **Signals** 中，標記超過某個持續時間、模型呼叫失敗，或符合您所描述條件（例如提示注入）的執行。
 
+**[管理與發佈提示詞](./prompt-management.md)。**將提示詞與模型設定一起版本管理、測試草稿，並在不重新部署應用程式的情況下發佈或回復。
+
 **[以 eval 測試變更](./evals.md)。**將具代表性的執行儲存到[資料集](./datasets.md)、加入您預期的回應，然後在您變更提示、工具或模型後執行相同的案例。
 
 **[比較模型](./model-optimizations.md)。**在變更代理程式的預設模型之前，先在其工作上比較答案品質、成本與延遲。
 
 <span id="how-lens-works" />
 
-## Executive 檢視 {#executive-view}
+## Internal 檢視 {#internal-view}
 
 瞭解團隊如何使用 AI，以及經費用到哪裡。請從公司支出開始，深入其背後的工作，並開啟能說明它的工作階段。此檢視會在 **Overview** 開啟。[AI 用量與效率指南](./company-usage.md)
 
@@ -66,12 +68,12 @@ Lens 以兩種檢視呈現相同的追蹤。**Developer** 檢視是為建置代�
 
 ## 切換檢視 {#change-workspaces}
 
-在頂部列選取 **Developer** 或 **Executive**，無論是在獨立 Lens 中還是在閘道內。Lens 會在瀏覽器中記住您的選擇。範圍下拉選單會隨檢視而變：在 Developer 檢視中依代理程式篩選，在 Executive 檢視中依團隊或人員篩選。側邊欄中的文件連結會從 Developer 檢視開啟 [Developer 檢視指南](./agent-development.md)，從 Executive 檢視開啟 [AI 用量指南](./company-usage.md)。
+在頂部列選取 **Developer** 或 **Internal**，無論是在獨立 Lens 中還是在閘道內。Lens 會在瀏覽器中記住您的選擇。範圍下拉選單會隨檢視而變：在 Developer 檢視中依代理程式篩選，在 Internal 檢視中依團隊或人員篩選。側邊欄中的文件連結會從 Developer 檢視開啟 [Developer 檢視指南](./agent-development.md)，從 Internal 檢視開啟 [AI 用量指南](./company-usage.md)。
 
 ## 背景分析 {#background-analysis}
 
 兩種檢視都會讀取已記錄的追蹤，這不需要模型。工作類型、Potential Skills 與決策訊號來自分析模型。管理員可以選擇哪些分析可以進行模型呼叫：開啟 **Settings > Background analysis**，將 **Run analysis for** 設定為 **Company usage only**、**Agent development only** 或 **Both experiences**，然後選取 **Save changes**。此選擇適用於工作區中的每個人。
 
-此設定也會決定每種檢視可以儲存什麼。設定為 **Company usage only** 時，Lens 會拒絕在 Developer 檢視中變更訊號、資料集、eval 與模型最佳化，並回覆 **Enable developer analysis in workspace Settings**。設定為 **Agent development only** 時，Lens 會停止在 Executive 檢視中分類工作、起草 Potential Skills 與評估決策訊號。若要使用兩種檢視，請選擇 **Both experiences**。
+此設定也會決定每種檢視可以儲存什麼。設定為 **Company usage only** 時，Lens 會拒絕在 Developer 檢視中變更訊號、資料集、eval 與模型最佳化，並回覆 **Enable developer analysis in workspace Settings**。設定為 **Agent development only** 時，Lens 會停止在 Internal 檢視中分類工作、起草 Potential Skills 與評估決策訊號。若要使用兩種檢視，請選擇 **Both experiences**。
 
-新安裝兩者皆未啟用。在 Executive 檢視中設定四個分析模型會開啟 **Company usage only**。已具備追蹤金鑰或訊號設定的已升級安裝，則會以 **Agent development only** 開始。
+新安裝兩者皆未啟用。在 Internal 檢視中設定四個分析模型會開啟 **Company usage only**。已具備追蹤金鑰或訊號設定的已升級安裝，則會以 **Agent development only** 開始。

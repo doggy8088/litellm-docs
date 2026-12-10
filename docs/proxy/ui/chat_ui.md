@@ -35,7 +35,7 @@ import Image from '@theme/IdealImage';
   style={{width: '100%', display: 'block', margin: '1.5rem 0'}}
 />
 
-當聊天介面開啟時，管理員介面頂端的檢視切換器會顯示 **Chat**。選取 **Chat** 以開啟聊天介面。您也可以前往 `PROXY_BASE_URL/ui/chat`。
+當聊天介面開啟時，管理員介面頂端的檢視切換器會顯示 **Chat**。在包含[持久化 Chat](../deploy/chat.md)的版本中，此選項會開啟 `/ui/conversations`。若要開啟此處所述、儲存在瀏覽器本機的聊天介面，請直接前往 `PROXY_BASE_URL/ui/chat`。
 
 <Image
   img={require('../../../img/chat_ui_switcher.png')}

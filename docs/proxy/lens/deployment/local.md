@@ -26,7 +26,7 @@ credentials-1  | Open http://localhost:4318/ui/ and paste this setup token: <you
 
 ## 查看追蹤 {#see-traces}
 
-在右上角開啟 **Demo data**，然後在旁邊的檢視切換器中選取 **Developer**。Lens 會開啟 **Traces**，顯示範例執行以供查看。新的安裝會從 **Executive** 檢視開始，在開啟 **Demo data** 時顯示範例公司用量。若要記錄您自己的代理程式，請依照 [傳送您的第一個 trace](../first-trace.md)。
+在右上角開啟 **Demo data**，然後在旁邊的檢視切換器中選取 **Developer**。Lens 會開啟 **Traces**，顯示範例執行以供查看。新的安裝會從 **Internal** 檢視開始，在開啟 **Demo data** 時顯示範例公司用量。若要記錄您自己的代理程式，請依照 [傳送您的第一個 trace](../first-trace.md)。
 
 ![Developer 檢視中的 Lens Traces 頁面，已開啟 Demo data，列出範例代理程式執行。](/img/lens/traces-list-demo.png)
 

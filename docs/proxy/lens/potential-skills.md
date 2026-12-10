@@ -13,7 +13,7 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 ## 尋找並檢查技能 {#find-and-review-a-skill}
 
-請在 Executive 檢視中開啟 **Potential Skills** 並選擇一個日期（UTC）。Lens 會查看過去七天的追蹤。如果您可以查看全組織的用量，請選擇 **Everyone** 以跨團隊查看，或將搜尋範圍縮小到某個團隊或人員。
+請在 Internal 檢視中開啟 **Potential Skills** 並選擇一個日期（UTC）。Lens 會查看過去七天的追蹤。如果您可以查看全組織的用量，請選擇 **Everyone** 以跨團隊查看，或將搜尋範圍縮小到某個團隊或人員。
 
 在 **Supporting traces** 下，請選擇 **View trace** 閱讀原始請求。請開啟 **Preview SKILL.md**，確認建議的步驟與人們的要求相符。30 天預估會顯示，如果載入技能取代了每次重複的說明，token 用量可能如何變化。
 

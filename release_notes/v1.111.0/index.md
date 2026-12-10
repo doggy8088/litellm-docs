@@ -220,7 +220,7 @@ pip install litellm==1.111.0
 
 ### Decisions 提供者 {#decisions-providers}
 
-- 新增 Nace `drex-max` 決策模型，以 Nace 可讀取的方式內嵌傳送圖片，並讓 Auto Router 可透過 `provider: nace` 以 `drex-max` 選擇層級 - [PR #48426](https://github.com/BerriAI/litellm/pull/48426)
+- 新增 Nace `drex-max` 與 `drex-max-v1.1` 決策模型，在除 `drex-v2.0` 外的每個 Drex 模型上以 data URL 內嵌傳送圖片，並將這些模型與先前的 Drex 模型定價為每百萬個輸入權杖 $0.03 - [PR #48426](https://github.com/BerriAI/litellm/pull/48426)
 - 新增 Vercel AI Gateway 作為 Decisions 提供者，因此針對其模型的 Decisions 請求會送達閘道，而非以 400 失敗，且支出會正確回報而非顯示為零 - [PR #50642](https://github.com/BerriAI/litellm/pull/50642)
 
 ### 新增提供者 {#new-providers}

@@ -3164,7 +3164,7 @@ litellm_settings:
 
 若某個欄位在特定請求中沒有值（例如沒有團隊的金鑰，其 `user_api_key_team_alias`），該欄位會被省略；而設為空字串的欄位會以空值送出。[Bedrock 身分清單](./bedrock.md#forward-key-team-and-org-identity-from-the-proxy) 中的其他文字 `user_api_key_*` 欄位也可以使用，但不適合作為標籤。`user_api_key_hash` 會被截斷為 63 個字元，因此不再與支出記錄相符；電子郵件與路由中的 `@`、`.` 與 `/` 會被替換為 `_`；而像 `user_api_key_end_user_id` 這類每位使用者專屬的 id，會碰到下方 Google 的值長度限制。呼叫者本身也會透過 `user` 欄位設定 `user_api_key_end_user_id`，因此它不是 proxy 所擔保的身分。`spend_logs_metadata` 是加入您自訂維度（例如成本中心）的方式。只需在金鑰或團隊的 `metadata` 中設定一次，LiteLLM 就會將它合併到以該金鑰發出的每個請求中，且請求上送出的值優先於金鑰與團隊的預設值。
 
-Vertex AI 會先收到身分標籤（依您列出的順序），接著是呼叫者來自上方[標籤](#labels)的標籤，最後是 `spend_logs_metadata` 鍵值對。兩者使用相同鍵時，先出現者優先。LiteLLM 最多送出 64 個標籤（這是 Vertex AI 在 Google 模型上接受的上限），在 Claude 與 Mistral 上最多 32 個，並放在 `X-Vertex-AI-Labels` 標頭中。身分標籤永遠保有一席。在 Claude 與 Mistral 上，呼叫者的標籤只來自 `/chat/completions` 的 `labels` 欄位，或呼叫者送出的 `X-Vertex-AI-Labels` 標頭，絕不來自 `metadata`；在 `/v1/messages` 上則只來自該標頭。呼叫者可以將該標頭放在請求本文的 `extra_headers` 中，或在 proxy 轉送用戶端標頭時將它作為 HTTP 標頭送出（在 `general_settings` 下設定 `forward_client_headers_to_llm_api: true`，或將模型群組列在 `litellm_settings.model_group_settings.forward_client_headers_to_llm_api` 下）。當標頭與 `labels` 欄位同時送達時，標頭會取代 `labels` 欄位。
+Vertex AI 會先收到身分標籤（依您列出的順序），接著是呼叫者來自上方[標籤](#labels)的標籤，最後是 `spend_logs_metadata` 鍵值對。兩者使用相同鍵時，先出現者優先。LiteLLM 最多送出 64 個標籤（這是 Vertex AI 在 Google 模型上接受的上限），在 Claude 與 Mistral 上最多 32 個，並放在 `X-Vertex-AI-Labels` 標頭中。身分標籤永遠保有一席。在 Claude 與 Mistral 上，呼叫者的標籤只來自 `/chat/completions` 的 `labels` 欄位，或呼叫者送出的 `X-Vertex-AI-Labels` 標頭；在 `/v1/messages` 上則只來自該標頭。Claude 也會送出您依[從請求 metadata 標記 Claude 請求](#label-claude-requests-from-request-metadata)所述列出的 `metadata` 鍵，Mistral 則絕不從 `metadata` 取得標籤。呼叫者可以將該標頭放在請求本文的 `extra_headers` 中，或在 proxy 轉送用戶端標頭時將它作為 HTTP 標頭送出（在 `general_settings` 下設定 `forward_client_headers_to_llm_api: true`，或將模型群組列在 `litellm_settings.model_group_settings.forward_client_headers_to_llm_api` 下）。當標頭與 `labels` 欄位同時送達時，標頭會取代 `labels` 欄位。
 
 此設定開啟時，以 `user_api_key_` 開頭（不分大小寫）的鍵會保留給 proxy 使用，因此呼叫者標籤或 `spend_logs_metadata` 鍵值對若使用這類鍵，會被捨棄，呼叫者無法透過標籤偽造身分。只有身分標籤受到這種保護。呼叫者仍可送出自己的 `spend_logs_metadata`，或使用相同鍵的標籤，來取代像 `cost-center` 這類 `spend_logs_metadata` 標籤，因此對於呼叫者不得更改的分攤用途，請使用團隊或專案身分標籤。在 Claude 與 Mistral 上，LiteLLM 會將呼叫者的 `X-Vertex-AI-Labels` 標頭讀作其標籤，並以自己的標頭取代它送出。若標頭不是 base64 編碼的 JSON，會被捨棄，LiteLLM 改用呼叫者的 `labels` 欄位。在其他所有 LiteLLM 加入標籤的地方，標籤會放在請求本文中，且呼叫者的 `X-Vertex-AI-Labels` 標頭會被捨棄，讓該標頭無法將偽造的身分標籤帶到 Vertex AI。
 
@@ -3173,6 +3173,44 @@ Vertex AI 會先收到身分標籤（依您列出的順序），接著是呼叫�
 Google 在帳單帳戶的整個生命週期內，每個標籤鍵最多保留 1,000 個不重複值，超過時可能逕行捨棄該鍵而不另行通知，因此請勿將每個請求專屬的 id 放入 `spend_logs_metadata` 與呼叫者標籤中。擁有超過 1,000 把虛擬金鑰的 proxy，也會在 `user_api_key_alias` 上碰到這個上限，因此請改列團隊、組織或專案欄位。標籤只有在隨用隨付的請求上才會送達 Cloud Billing。Google 依標籤計費的範圍包括：Gemini 的 `generateContent`、`streamGenerateContent` 與 `interactions.create`；Claude 與 Mistral 等夥伴模型的 `rawPredict` 與 `streamRawPredict`；Imagen 僅 `predict`；Veo 的 `predictLongRunning`。因此，Vertex AI 會忽略 LiteLLM 隨文字與多模態嵌入送出的標籤，它們不會出現在 Cloud Billing 中。至於 rerank 標籤（送往 Discovery Engine 排名 API）與批次工作標籤是否會出現在 Cloud Billing，Google 並未說明。
 
 此設定涵蓋 Gemini、Claude 與 Mistral（包括 Codestral）上的 `/chat/completions`、`/v1/messages`、`/v1/responses` 與 `/v1/completions`，Google GenAI 的 `generateContent` 與 `streamGenerateContent` 路由、Interactions API、文字與多模態嵌入、圖片生成與圖片編輯、Veo 影片生成、Gemini 音訊轉錄、rerank、批次，以及 `/vertex_ai` 直通路由，不涵蓋其他任何路由。在直通路由上，LiteLLM 只標記 POST 請求。它會在 `generateContent`、`streamGenerateContent`、`predict`、`predictLongRunning` 與批次工作建立時，將標籤加入請求本文；在 Claude 與 Mistral 的 `rawPredict` 與 `streamRawPredict` 上，則加入 `X-Vertex-AI-Labels` 標頭，呼叫者在本文中送出的 `labels` 也會移入該標頭。它也會改寫任何其他已帶有標籤的直通 POST 本文中的標籤，讓呼叫者無法在該處偽造身分。其他夥伴模型與自訂端點上的 `rawPredict` 與 `streamRawPredict`，以及 `PATCH` 與 `PUT` 請求，都會依呼叫者送出的原樣送出。批次工作的標籤只來自 proxy，絕不來自隨批次請求送出的 `metadata`。所有其他 Vertex AI 路由上的請求都不會取得身分標籤，包括 AI21、Llama 與其他夥伴模型、Gemma 與 Model Garden chat 模型、Agent Engine、RAG Engine 與向量儲存、微調、Chirp 音訊轉錄、語音與即時功能，以及 `gemini-embedding-2`。
+
+### 從請求 metadata 標記 Claude 請求 {#label-claude-requests-from-request-metadata}
+
+Gemini 會取請求 `metadata` 中的每個文字鍵值對，並依[使用方式](#usage)所述將其轉成標籤。Claude 不會這樣做，因為用戶端的 `metadata` 可能包含不應送往 Cloud Billing 的文字。請改在 `vertex_request_label_fields` 下列出 Claude 可送出的 `metadata` 鍵，與任何身分欄位並列 <SinceVersion v="1.115.0" />：
+
+```yaml
+litellm_settings:
+  vertex_request_label_fields:
+    - user_api_key_team_alias
+    - team
+    - env
+```
+
+使用該設定時，這個以團隊 `AI Platform` 的金鑰送出的請求：
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "vertex-claude",
+    "messages": [{"role": "user", "content": "hi"}],
+    "metadata": {"team": "Triage", "env": "prod", "customer_email": "jane@example.com"}
+  }'
+```
+
+抵達 Vertex AI 時會帶有這個 `X-Vertex-AI-Labels` 標頭（以下為解碼後顯示）：
+
+```json
+{"user_api_key_team_alias": "ai_platform", "team": "triage", "env": "prod"}
+```
+
+`customer_email` 不在清單上，因此不會被納入。使用 Python SDK 時，只需將鍵值對放入 `metadata={"requester_metadata": {...}}`。
+
+LiteLLM 會依用戶端送出的確切 `metadata` 鍵查詢每個列出的名稱，因此 `Team` 與 `team` 是不同的條目。標籤接著會套用與身分標籤相同的改寫，每個鍵／值會截斷為 128 位元組（若標籤會違反 Google 的規則，Claude 會回應 400）。這些標籤排在身分標籤與 `spend_logs_metadata` 標籤之後，依您列出的順序佔用 32 個名額中的剩餘名額。LiteLLM 自己的 id（例如 `session_id`、`trace_id`、`litellm_call_id`）、記錄整合讀取的每次呼叫 id（例如 `run_id`、`span_id`）、`user_ip` 或 `requester_ip_address` 中的最終使用者 IP，以及以 `user_api_key_` 開頭的鍵，即使被列出，也永遠不會成為 Claude 標籤。`labels` 欄位或呼叫者設定的 `X-Vertex-AI-Labels` 標頭會取代 `metadata` 標籤；若部署的 `additional_drop_params` 中包含 `labels`，則不會從 `metadata` 送出任何標籤。`/v1/messages` 上的 Claude 請求不會送出 `metadata` 標籤。
+
+列出 `metadata` 鍵會開啟此設定，因此也會影響上一節中的其他路由。Gemini 聊天、嵌入與 rerank 都會送出每個 `metadata` 文字鍵值對。Gemini 圖片生成、多模態嵌入與 Google GenAI 路由也都會送出（只要設定開啟就會如此）。
+
 
 ## 其他 {#extra}
 
