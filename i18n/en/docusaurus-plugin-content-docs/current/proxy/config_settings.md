@@ -334,6 +334,8 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | skip_batch_input_file_rate_limiting_for_models | array of strings | `[]` | Deprecated. This setting has no effect and produces a startup warning. Use `skip_batch_input_file_rate_limiting_for_providers` or `disable_batch_input_file_rate_limiting` instead. |
 | disable_budget_reservation | boolean | `false` | Default `false`. Set to `true` to disable pre-request cost reservation. This can allow concurrent requests to exceed a configured budget; requests are still rejected when the budget is already exhausted. LiteLLM logs a warning while this option is enabled. See [Budget reservation](./users#budget-reservation). |
 | allowed_routes | array of strings | `null` (all routes) | List of allowed proxy API routes a user can access [Doc on controlling allowed routes](/docs/proxy/public_routes#define-public-admin-only-and-allowed-routes)|
+| artifacts_enabled | boolean | `false` | <SinceVersion v="1.114.0" /> Set to `true` to let MCP clients publish HTML pages to the gateway and share them by link. [Artifacts](../mcp_artifacts.md#settings-reference) |
+| artifact_settings | mapping | `{}` | <SinceVersion v="1.114.0" /> Optional overrides for storage, public links, and the per-user limit. The default storage is Postgres. [Artifacts](../mcp_artifacts.md#settings-reference) |
 | key_management_system | string | `null` | Specifies the key management system. [Doc Secret Managers](../secret) |
 | master_key | string | `null` (falls back to `LITELLM_MASTER_KEY`) | The master key for the proxy. The proxy will not start when it is not set, is empty, or has a known unsafe value. [Set up Virtual Keys](virtual_keys), [Proxy refuses to start with a known unsafe master key](./master_key_rotations.md#proxy-refuses-to-start) |
 | meter_webrtc_calls | boolean | `true` | <SinceVersion v="1.112.0" /> If false, Realtime, GPT-Live, and translation WebRTC calls start without the proxy's billing connection, so they are not billed and not counted against budgets, and a call the proxy cannot join is no longer refused with `503`. [Doc](realtime_webrtc#billing-and-limits) |
@@ -1125,9 +1127,9 @@ Size for the total number of waiting requests across deployments and workers. Te
 | DISABLE_PRISMA_HEALTH_CHECK_ON_STARTUP | Flag to skip the `SELECT 1` verification query the proxy runs against the database once Prisma has connected and migrations have been applied. The Prisma connection itself is unaffected; only the extra reachability probe is skipped, so a database that accepts the connection but cannot serve queries is discovered on the first request instead of at startup. **Default is False**
 | DISABLE_SCHEMA_UPDATE | Toggle to disable schema updates
 | DYNAMIC_RATE_LIMIT_ERROR_THRESHOLD_PER_MINUTE | Threshold for deployment failures per minute before enforcing rate limits in parallel request limiter. Default is 1
-| DOCS_DESCRIPTION | Description text for documentation pages
-| DOCS_FILTERED | Flag indicating filtered documentation
-| DOCS_TITLE | Title of the documentation pages
+| DOCS_DESCRIPTION | Replaces the introduction text on the API reference and Swagger UI pages and `info.description` in `/openapi.json`. Rendered as Markdown. Requires an Enterprise license; ignored without one. See [Customize the API docs page](./configs.md#customize-the-api-docs-page)
+| DOCS_FILTERED | Set to `True` to list only the OpenAI-compatible endpoints in `/openapi.json` and on the API reference and Swagger UI pages. Endpoints of optional features that load on first use are still listed unless `LITELLM_DISABLE_LAZY_ROUTES` is also set. Hidden endpoints stay callable. Requires an Enterprise license; ignored without one. See [Customize the API docs page](./configs.md#customize-the-api-docs-page)
+| DOCS_TITLE | Replaces `LiteLLM API` as the heading and browser tab title of the API reference and Swagger UI pages and as `info.title` in `/openapi.json`. Requires an Enterprise license; ignored without one. See [Customize the API docs page](./configs.md#customize-the-api-docs-page)
 | DOCS_URL | Path to the Scalar API reference. Defaults to `/`.
 | EMAIL_LOGO_URL | URL for the logo used in emails
 | EMAIL_BUDGET_ALERT_TTL | Time-to-live for email budget alerts in seconds
