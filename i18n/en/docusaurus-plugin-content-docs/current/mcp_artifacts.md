@@ -6,7 +6,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.115.0" />
 
-LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets three tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
+LiteLLM Artifacts lets an agent publish a self-contained HTML page (a report, a dashboard, a diagram, a prototype) to the gateway and get back a link that it can update in place and share. Any client connected to the gateway's MCP endpoint gets five tools for it: `litellm_publish_artifact`, `litellm_list_artifacts`, `litellm_share_artifact`, `litellm_find_artifacts`, and `litellm_delete_artifact`. Pages are private to their owner until the owner shares them, and every view is checked against the gateway's own users and teams.
 
 Claude Code turns its built-in artifacts off whenever a session uses a gateway credential instead of a claude.ai login, so teams that route Claude Code through LiteLLM lose that feature. Artifacts on the gateway gives it back, and because the tools are plain MCP tools they work the same from Cursor, Codex, or a custom agent, with any model.
 
@@ -18,22 +18,14 @@ Claude Code turns its built-in artifacts off whenever a session uses a gateway c
 
 ## Quick start
 
-Artifacts need a gateway with a database and the dashboard. Turn them on with one line of config, then connect a client.
-
-```yaml title="1. config.yaml" showLineNumbers
-general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  artifacts_enabled: true
-```
-
-Restart the proxy. Pages are stored in the gateway's Postgres database by default. When `artifacts_enabled` is false or omitted, the gateway hides the tools and the artifact routes return 404.
+Artifacts are on by default on any gateway with a database and the dashboard. Pages are stored in the gateway's Postgres database by default, so you only need to connect a client. To turn artifacts off, set `artifacts_enabled: false` under `general_settings` in `config.yaml` and restart the proxy; the gateway then hides the tools and the artifact routes return 404.
 
 Export a user-owned LiteLLM virtual key as `LITELLM_API_KEY` in the shell that starts your client.
 
 <Tabs>
 <TabItem value="claude-code" label="Claude Code">
 
-```bash title="2. Connect the client" showLineNumbers
+```bash title="1. Connect the client" showLineNumbers
 claude mcp add --transport http litellm https://<your-gateway>/mcp \
   --header 'x-litellm-api-key: Bearer ${LITELLM_API_KEY}'
 ```
@@ -41,7 +33,7 @@ claude mcp add --transport http litellm https://<your-gateway>/mcp \
 </TabItem>
 <TabItem value="codex" label="Codex">
 
-```bash title="2. Connect the client" showLineNumbers
+```bash title="1. Connect the client" showLineNumbers
 codex mcp add litellm --url https://<your-gateway>/mcp \
   --bearer-token-env-var LITELLM_API_KEY
 ```
@@ -51,7 +43,7 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 This example uses Claude Code’s environment-variable syntax. For another client, use its documented syntax for a secret in an HTTP header.
 
-```json title="2. Connect the client" showLineNumbers
+```json title="1. Connect the client" showLineNumbers
 {
   "mcpServers": {
     "litellm": {
@@ -68,7 +60,7 @@ This example uses Claude Code’s environment-variable syntax. For another clien
 
 Users who already have the gateway added as an MCP server get the tools with no change. The key has to belong to a user, see [Which keys can use artifacts](#which-keys-can-use-artifacts).
 
-```text title="3. Ask for an artifact"
+```text title="2. Ask for an artifact"
 > make an artifact of last quarter's revenue numbers
 
 ● litellm - litellm_publish_artifact (MCP)
@@ -93,7 +85,11 @@ The **Artifacts** tab of the dashboard lists every page a user owns or was given
 
 `litellm_publish_artifact` stores a page and returns its link. `html` and `title` are required. `artifact_id` replaces the page of an artifact the caller owns and keeps its link. `visibility` and `share_with` set who can open it, and leaving them out on an update leaves the current sharing alone.
 
-`litellm_list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are on the dashboard's Artifacts tab and are left out here, so text written by someone else does not enter the agent's context.
+`litellm_list_artifacts` returns the pages the caller published, newest first, 100 at a time, with `has_more` and an `offset` argument for the next page. Pages that other people shared with the caller are left out here. `litellm_find_artifacts` returns those.
+
+`litellm_share_artifact` changes who can open a page the caller owns without sending the page again, and the link stays the same. `artifact_id` is required. `visibility` sets the audience, and `add_users` and `remove_users` change the invited people one at a time and leave everyone else as they are, so "also share this with Alex" keeps the people invited before. Each person is named by their exact email address or user ID, up to 10 names per call. A name that is only part of one, such as a first name, changes nothing. The answer lists the people it could be, even when there is only one, so the agent asks which person was meant and never shares a page on a guess. Names are looked up among the people the caller is allowed to invite: every user of the gateway, or, on a gateway that keeps organizations apart, the people who share an organization with the caller. Two calls that add different people at the same moment both take effect.
+
+`litellm_find_artifacts` returns the pages other people shared with the caller, newest first, 100 at a time. It is for a recipient who has no link or ID, for example "Mike shared an artifact with me, what's the link?" in a new session. `title` narrows the results by words from the title, `owner` by part of the owner's email address or user ID, and `offset` takes the `next_offset` of the result before. Each result has the page's title, its owner's user ID and email, when it last changed, and the dashboard link. The search returns exactly the pages the caller sees on the dashboard's Artifacts tab apart from their own, so a page that is public by link only is never found, and naming a title or an owner cannot reveal a page that was not shared with the caller. Titles are written by the people who published the pages, so this tool brings text written by someone else into the agent's context. The tool description tells the agent to treat titles as untrusted text, and a `post_mcp_call` guardrail can inspect the result.
 
 `litellm_delete_artifact` deletes a page the caller owns. Its link stops working.
 
@@ -107,10 +103,11 @@ A page is one HTML document with its CSS and JavaScript inline, up to 3 MB. It c
 |---|---|
 | `private` (default) | The owner, and the people the owner invited. |
 | `team` | Members of the team of the key that published it. |
+| `org` | Signed-in members of the page's organization who have the link. The page's organization is the one its team belongs to, or else the only organization its owner is a member of. |
 | `everyone` | Every signed-in user of the gateway. The dashboard calls this "Everyone on this gateway". |
 | `public` | Anyone with the link, without signing in. Only when the admin sets `allow_public_links: true`. |
 
-Invites work at any visibility. In the dashboard, the Share dialog has a people picker that searches gateway users by email or user ID. From an agent, `share_with` takes gateway user IDs and replaces the current list. An invite is tied to the account that was picked, so someone who later changes their profile email to an invited address gains nothing.
+Invites work at any visibility. In the dashboard, the Share dialog has a people picker that searches gateway users by email or user ID. From an agent, `litellm_share_artifact` adds or removes people by exact email address or user ID, and `share_with` on `litellm_publish_artifact` takes gateway user IDs and replaces the current list. An invite is tied to the account that was picked, so someone who later changes their profile email to an invited address gains nothing.
 
 <Image
   img={require('../img/mcp_artifacts_share.png')}
@@ -127,13 +124,56 @@ Turning `allow_public_links` off closes every public link the same way. The page
 
 Sharing applies to the artifact, not to one version of its page. The owner can keep updating a page after it is shared.
 
+A page shared with its organization is reached by its link, like a public one, so it is not listed on the Artifacts tab of the organization's members. Membership is checked each time the page is opened, so someone who leaves the organization loses access at once. The page's organization is worked out each time too. If an admin moves the page's team to another organization, or its owner's only membership when it has no team, the page then opens for that organization's members who have the link, and no longer for the old one's. A page whose team is in no organization, published by an owner who is in none or in several, cannot be shared this way.
+
+## Sharing limits
+
+A proxy admin can limit how widely pages may be shared. There is one limit for the whole gateway, and exceptions for a single organization, team, user, or artifact. Each limit names the widest audience allowed.
+
+| `max_audience` | What a page may be shared with |
+|---|---|
+| `none` | Nobody. Only the owner and proxy admins open it. |
+| `users` | Invited people. |
+| `team` | Invited people and the page's team. |
+| `org` | The above and the page's organization. |
+| `everyone` | The above and every signed-in user of the gateway. |
+| `public` | The above and anyone with the link. Public links also need `allow_public_links: true`. |
+
+For a page, the limit that applies is the first one set among the artifact itself, its owner, the team of the key that published it, that team's organization, and the gateway. An exception can widen or narrow what its scope would inherit, so a gateway limited to invited people can let one team share with its organization, and a gateway with no limit can turn sharing off for one user. A team's limit covers the pages published with that team's keys. With no limit set anywhere, sharing works as described above.
+
+```bash
+# Limit the whole gateway to invited people
+curl -X PUT "$LITELLM_BASE_URL/artifact/sharing_limit/gateway" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"max_audience": "users"}'
+
+# Let one team share with its organization. The level is organization, team, user, or artifact
+curl -X PUT "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"max_audience": "org"}'
+
+# See the limit on one artifact and where it comes from, or pass user_id and team_id for a page not published yet
+curl "$LITELLM_BASE_URL/artifact/sharing_limit/effective?artifact_id=$ARTIFACT_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY"
+
+# Remove the team's exception, so it inherits again
+curl -X DELETE "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY"
+```
+
+`GET /artifact/sharing_limit/list` returns every limit that is set. All of these routes are for proxy admins only.
+
+A share wider than the limit is refused when it is asked for, from the dashboard, the API, or an agent's `litellm_publish_artifact` or `litellm_share_artifact` call, and the answer says where the limit is set. A share made before the limit is not rewritten. It stops opening the page and stops listing it, on the Artifacts tab and in `litellm_find_artifacts`. The owner and proxy admins keep access, and the share works again when the limit is lifted. An owner can still update such a page or narrow its audience, since sending back the audience and invites a page already has is always accepted. The Share dialog offers only the audiences the limit allows, and under a limit of `none` it offers only the people already invited, who can still be removed.
+
+The limits are saved as one settings row, and at most 500 can be set. A limit can only be set for an organization, team, user, or artifact that exists. If that is deleted later, its limit stays until a proxy admin removes it with `DELETE`, so a user created again under the same ID picks the old limit up.
+
 ## Which keys can use artifacts
 
 The artifact tools are listed for any key that belongs to a gateway user, unless the key has opted out of MCP servers (`no-mcp-servers`) or the credential is an OAuth token scoped to named MCP servers. Keys with no user, such as service account keys, do not get the tools. The tools are on the gateway's main `/mcp` endpoint. A connection that asks for particular servers, through a server path, a toolset path, or the `x-mcp-servers` header, gets those servers' tools only.
 
 A key is its user. Every key of a user publishes as that user and can list, update, and delete all of that user's artifacts, whatever team the key belongs to. The key's team only decides which team a newly published page belongs to. This is the same rule the rest of the gateway follows, where a key calls models and spends budget as its user. It also means that whoever holds a key issued for a user, such as a team admin who created it, can reach that user's artifacts with it.
 
-A proxy admin's key acts on the admin's own artifacts through the tools, like anyone else's, so an agent running with an admin key cannot replace or delete other people's pages. Seeing and managing every user's artifacts is done from the dashboard.
+A proxy admin's key acts on the admin's own artifacts through the tools, like anyone else's, so an agent running with an admin key cannot replace, share, or delete other people's pages, and its search finds only what was shared with the admin. Seeing and managing every user's artifacts is done from the dashboard.
 
 ## How pages are shown
 
@@ -156,7 +196,6 @@ Pages are stored in Postgres by default. For heavier use, point artifacts at a b
 
 ```yaml title="config.yaml" showLineNumbers
 general_settings:
-  artifacts_enabled: true
   artifact_settings:
     storage_backend: s3
     s3_bucket_name: my-artifacts
@@ -174,7 +213,6 @@ If the bucket has versioning turned on, add a lifecycle rule that expires noncur
 
 ```yaml title="config.yaml" showLineNumbers
 general_settings:
-  artifacts_enabled: true
   artifact_settings:
     storage_backend: azure_storage
 ```
@@ -194,13 +232,13 @@ A page can be up to 3 MB, a title 200 characters, and an artifact can have 100 i
 
 ## Guardrails, logs, and rate limits
 
-Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: litellm_publish_artifact`, `MCP: litellm_list_artifacts`, or `MCP: litellm_delete_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
+Artifact tool calls go through the same pipeline as calls to an upstream MCP tool. `pre_mcp_call` and `during_mcp_call` guardrails see the page before it is stored and can block or rewrite it, and `post_mcp_call` guardrails see the tool result. Each call writes a spend log entry with the model `MCP: ` followed by the tool's name, such as `MCP: litellm_publish_artifact`, and a call the gateway refused is logged as a failure. The log keeps the size of the page, not the HTML. Key, team, and user rate limits apply as they do to any other tool call.
 
 Opening a public link is not counted against any key, since the visitor has none. Put the gateway's usual edge rate limiting in front of `/public/artifact` if you turn public links on.
 
 ## Settings reference
 
-Set `general_settings.artifacts_enabled: true` to turn artifacts on. Use the optional `general_settings.artifact_settings` mapping to override the defaults below.
+Artifacts are enabled by default when the gateway has a database. Set `general_settings.artifacts_enabled: false` to disable them. Use the optional `general_settings.artifact_settings` mapping to override the defaults below.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
@@ -216,11 +254,11 @@ Settings that do not validate leave artifacts off, with an error in the proxy lo
 
 ## When users and teams are deleted
 
-Deleting a user deletes the artifacts they own and the invites made out to them. The database does this through foreign keys, in the same statement that deletes the user, so a user created later under the same ID starts with nothing. Deleting a team leaves its artifacts with their owners. A page that was shared with that team no longer opens for its former members, and its owner can share it again another way.
+Deleting a user deletes the artifacts they own and the invites made out to them. The database does this through foreign keys, in the same statement that deletes the user, so a user created later under the same ID starts with no artifacts and no invites. A [sharing limit](#sharing-limits) set for that user is not deleted with them. Deleting a team leaves its artifacts with their owners. A page that was shared with that team no longer opens for its former members, and its owner can share it again another way.
 
 ## Troubleshooting
 
-**The tools are not listed.** Check that `artifacts_enabled` is true and the proxy was restarted, that the key belongs to a user, that the key has not opted out of MCP servers, and that the client connects to `/mcp` and not to one server's or toolset's path. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
+**The tools are not listed.** Check that `artifacts_enabled` is not set to false, that the gateway has a connected database, that the key belongs to a user, that the key has not opted out of MCP servers, and that the client connects to `/mcp` and not to one server's or toolset's path. A tool listing that fails because every MCP server granted to the key is unreachable does not list the artifact tools either.
 
 **"Artifacts need a key that belongs to a gateway user."** The key names a user ID that has no user on the gateway. Create the user, or use a key of an existing user.
 

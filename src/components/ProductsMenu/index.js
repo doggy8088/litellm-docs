@@ -81,7 +81,7 @@ function getProductsMenuContent(t) {
     {id: 'subscriptions', icon: 'subscriptions', title: 'AI Subscriptions', desc: t('Claude、Codex、Copilot、Cursor', 'Claude, Codex, Copilot, Cursor'), to: '/docs/subscriptions'},
     {id: 'logs', icon: 'logs', title: t('記錄與可觀測性', 'Logging & Observability'), short: t('記錄', 'Logging'), desc: t('記錄、支出與回呼', 'Logs, spend, and callbacks'), to: '/docs/proxy/logging'},
     {id: 'mcp', icon: 'mcp', title: 'MCP Gateway', desc: t('為代理程式提供受控管的工具存取權', 'Give agents governed access to tools'), to: '/docs/mcp'},
-    {id: 'agent', icon: 'agent', title: 'Agent Gateway', desc: t('註冊並調用 A2A 代理程式', 'Register and invoke A2A agents'), to: '/docs/a2a'},
+    {id: 'agent', icon: 'agent', title: t('代理程式身分與閘道', 'Agent Identity & Gateway'), short: 'Agent Gateway', desc: t('管理代理程式身分、存取權與支出', 'Manage agent identity, access, and spend'), to: '/docs/a2a'},
     {id: 'sdk', icon: 'sdk', title: 'Python SDK', desc: t('透過單一介面呼叫 100+ 個 LLM', 'Call 100+ LLMs with one interface'), to: '/docs/python_sdk'},
     {id: 'models', icon: 'models', title: t('模型型錄', 'Model Catalog'), desc: t('定價與上下文視窗', 'Pricing and context windows'), to: 'https://models.litellm.ai'},
   ];
@@ -101,7 +101,7 @@ const SECTION_MATCHERS = [
   ['home', ({pathname}) => normalizePath(pathname).startsWith('/docs/self_hosted_coding_agents')],
   ['logs', ({pathname}) => normalizePath(pathname).startsWith('/docs/proxy/logging')],
   ['mcp', ({pathname}) => normalizePath(pathname).startsWith('/docs/mcp')],
-  ['agent', ({pathname}) => normalizePath(pathname).startsWith('/docs/a2a')],
+  ['agent', ({pathname}) => normalizePath(pathname).startsWith('/docs/a2a') || normalizePath(pathname).startsWith('/docs/proxy/agent_identity/')],
   ['sdk', ({pathname, hash}) => normalizePath(pathname).startsWith('/docs/python_sdk') || hash === '#litellm-python-sdk'],
   ['router', ({pathname}) => normalizePath(pathname).startsWith('/docs/auto_router')],
   ['gateway', ({pathname}) => normalizePath(pathname).startsWith('/docs/proxy') || normalizePath(pathname).startsWith('/docs/simple_proxy')],

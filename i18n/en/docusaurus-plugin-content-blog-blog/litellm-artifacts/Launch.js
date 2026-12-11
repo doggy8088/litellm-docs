@@ -5,8 +5,8 @@ import {PostByline} from '@theme/BlogPostPage';
 import styles from './launch.module.css';
 
 const assets = '/img/blog/litellm-artifacts/';
-const config = `general_settings:
-  artifacts_enabled: true`;
+const disableConfig = `general_settings:
+  artifacts_enabled: false`;
 const connect = `codex mcp add litellm --url "$LITELLM_BASE_URL/mcp" \\
   --bearer-token-env-var LITELLM_API_KEY`;
 
@@ -18,7 +18,7 @@ export default function Launch() {
       <div className={styles.heroInner}>
         <h1>Artifacts</h1>
         <p>Publish interactive pages on your LiteLLM gateway with the agents and models you already use.</p>
-        <a className={styles.jump} href="#enable">Enable Artifacts <span aria-hidden="true">↓</span></a>
+        <a className={styles.jump} href="#use">Get started <span aria-hidden="true">↓</span></a>
       </div>
     </header>
     <div className={styles.reading}>
@@ -27,13 +27,7 @@ export default function Launch() {
         <h2>What is an artifact?</h2>
         <p className={styles.lead}>An artifact is an interactive HTML page your agent publishes on your LiteLLM gateway. It could be a support dashboard, a diagram, or a prototype. You get a link you can open again or share with a colleague.</p>
         <p>The publishing tool is native to LiteLLM. Claude Code, Codex, Cursor, and other MCP clients can call it. Use a tool-calling model from the provider your agent already works with. Switching providers leaves your published pages on the gateway.</p>
-        <p className={styles.release}>Artifacts will ship in LiteLLM v1.115.0. To try it before then, use a build that includes the <a href="https://github.com/BerriAI/litellm/pull/57337">merged Artifacts change</a>.</p>
-      </section>
-      <section id="enable">
-        <h2>Turn it on for your company</h2>
-        <p>Artifacts require LiteLLM 1.115 or later. On a gateway with Postgres and the dashboard enabled, set <code>artifacts_enabled</code> to <code>true</code> under <code>general_settings</code> in <code>config.yaml</code>.</p>
-        <CodeBlock language="yaml" title="config.yaml">{config}</CodeBlock>
-        <p>Restart the gateway with the updated config. Agents already connected to the gateway’s main <code>/mcp</code> endpoint with a user-owned LiteLLM key can now discover <code>litellm_publish_artifact</code>.</p>
+        <p className={styles.release}>Artifacts will ship in LiteLLM v1.115.0, enabled by default on gateways with Postgres and the dashboard. To try it before then, use a build that includes <a href="https://github.com/BerriAI/litellm/pull/57337">#57337</a> and <a href="https://github.com/BerriAI/litellm/pull/57870">#57870</a>.</p>
       </section>
       <section id="use">
         <h2>Publish your first page</h2>
@@ -59,6 +53,11 @@ Publish it as a LiteLLM artifact.`}</CodeBlock>
         <h2>Where artifacts are stored</h2>
         <p>LiteLLM saves each artifact’s HTML in Postgres by default. For object storage, you can use Amazon S3, an S3-compatible service such as Cloudflare R2 or MinIO, or Azure Blob Storage.</p>
         <p>Your bucket or container can stay private. Readers open the same LiteLLM link, and the gateway checks the ownership and sharing permissions in Postgres before it fetches the page. <Link to="/docs/mcp_artifacts#storage">See the S3 and Azure configuration examples</Link>.</p>
+      </section>
+      <section id="opt-out">
+        <h2>Turning artifacts off</h2>
+        <p>Artifacts are enabled by default on any LiteLLM 1.115+ gateway with Postgres and the dashboard. Agents already connected to the gateway’s main <code>/mcp</code> endpoint with a user-owned LiteLLM key discover <code>litellm_publish_artifact</code> with no config changes. To opt out, set <code>artifacts_enabled</code> to <code>false</code> under <code>general_settings</code> in <code>config.yaml</code> and restart the gateway.</p>
+        <CodeBlock language="yaml" title="config.yaml">{disableConfig}</CodeBlock>
       </section>
       <footer className={styles.credit}>Artwork adapted from Henri Rousseau’s <a href="https://www.nga.gov/artworks/61253-tropical-forest-monkeys"><i>Tropical Forest with Monkeys</i></a> (1910), National Gallery of Art, Washington. Public domain.</footer>
     </div>
