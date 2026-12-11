@@ -8,25 +8,6 @@
 
 ## 使用方式  {#usage}
 
-### 必要條件 - 以 Beta 標記啟動 LiteLLM Proxy {#prerequisites---start-litellm-proxy-with-beta-flag}
-
-:::warning[Beta 功能 - 必要]
-
-CLI 登入目前處於 beta 階段。啟動您的 LiteLLM Proxy 時，您必須設定這個環境變數：
-
-```bash
-export EXPERIMENTAL_UI_LOGIN="True"
-litellm --config config.yaml
-```
-
-或者將其加入您的 proxy 啟動命令：
-
-```bash
-EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
-```
-
-:::
-
 ### 設定 {#configuration}
 
 #### JWT 權杖到期時間 {#jwt-token-expiration}
@@ -36,14 +17,13 @@ EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
 ```bash
 # Set CLI JWT tokens to expire after 48 hours
 export LITELLM_CLI_JWT_EXPIRATION_HOURS=48
-export EXPERIMENTAL_UI_LOGIN="True"
 litellm --config config.yaml
 ```
 
 或者使用單一命令：
 
 ```bash
-LITELLM_CLI_JWT_EXPIRATION_HOURS=48 EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
+LITELLM_CLI_JWT_EXPIRATION_HOURS=48 litellm --config config.yaml
 ```
 
 **範例：**

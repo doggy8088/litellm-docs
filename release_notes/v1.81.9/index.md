@@ -56,7 +56,7 @@ pip install litellm==1.81.9
 - **Claude Opus 4.6** - [Anthropic、AWS Bedrock、Azure AI 與 Vertex AI 的完整支援，具備自適應思考與 1M 上下文視窗](../../blog/claude_opus_4_6)
 - **A2A Agent Gateway** - [透過標準 `/chat/completions` API 呼叫 A2A（Agent-to-Agent）已註冊的代理程式](../../docs/a2a_invoking_agents)
 - **在公網上公開 MCP 伺服器** - [以公開／私有可見性與基於 IP 的存取控制啟動 MCP 伺服器，適用於面向網際網路的部署](../../docs/mcp_public_internet)
-- **UI 團隊軟性預算警示** - [為團隊設定軟性預算，當支出跨越門檻時接收電子郵件警示，且不會封鎖請求](../../docs/proxy/ui_team_soft_budget_alerts)
+- **UI 團隊軟性預算警示** - [為團隊設定軟性預算，當支出跨越門檻時接收電子郵件警示，且不會封鎖請求](../../docs/proxy/budget_alerts#team-soft-budget-alerts)
 - **效能最佳化** - 多項效能改善，包括約 40% 的 Prometheus CPU 降低、LRU 快取，以及最佳化的記錄路徑
 - **LiteLLM Observatory** - [自動化 24 小時負載測試](../../blog/litellm-observatory)
 - **讓回呼密集型部署的請求處理速度快 30%** - [回呼密集型部署的效能改善][PR #20354](https://github.com/BerriAI/litellm/pull/20354)
@@ -90,7 +90,7 @@ style={{ maxWidth: '900px', width: '100%' }}
 
 為任何團隊設定軟性預算，當支出跨越門檻時即可收到電子郵件警示，且不會封鎖任何請求。可直接從 Admin UI 設定門檻與警示電子郵件，無需重新啟動 proxy。 
 
-[開始使用](../../docs/proxy/ui_team_soft_budget_alerts)
+[開始使用](../../docs/proxy/budget_alerts#team-soft-budget-alerts)
 
 <Image
 img={require('../../img/ui_team_soft_budget_alerts.png')}

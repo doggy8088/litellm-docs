@@ -221,11 +221,11 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
 
 ### `action` {#action}
 - **類型：** `String`
-- **說明：** 所執行動作的類型。「create」、「update」或「delete」之一。
+- **說明：** 所執行動作的類型。`"created"`、`"updated"`、`"deleted"`、`"blocked"`、`"unblocked"`、`"rotated"` 或 `"kill_switch_fired"` 之一。
 
 ### `table_name` {#table_name}
 - **類型：** `String`
-- **說明：** 此欄位儲存受稽核動作影響的資料表名稱。它可以是以下值之一：`LiteLLM_TeamTable`、`LiteLLM_UserTable`、`LiteLLM_VerificationToken`、`LiteLLM_GuardrailsTable`
+- **說明：** 此欄位儲存受稽核動作影響的資料表名稱。它可以是以下值之一：`LiteLLM_TeamTable`、`LiteLLM_UserTable`、`LiteLLM_VerificationToken`、`LiteLLM_ProxyModelTable`、`LiteLLM_GuardrailsTable`、`LiteLLM_ManagedFileTable`、`LiteLLM_ToolTable`、`LiteLLM_CacheConfig`、`LiteLLM_ConfigOverrides`、`LiteLLM_Config`、`LiteLLM_SSOConfig`、`LiteLLM_UISettings`、`LiteLLM_AgentsTable`。
 
 
 ### `object_id` {#object_id}

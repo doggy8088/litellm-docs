@@ -4,13 +4,11 @@ sidebar_label: 評估代理程式
 description: 使用 litellm.agent_eval()，在可重複的任務上比較代理程式 harness 與模型，並為其成功、成本與時間評分。
 ---
 
+import SinceVersion from '@site/src/components/SinceVersion';
+
 # 使用 `litellm.agent_eval()` 評估代理程式 {#evaluate-agents-with-litellmagent_eval}
 
-{/* keep-version-note */}
-
-:::info 未發布的 API 預覽
-`agent_eval()` 與 `aagent_eval()` 尚未出現在已發布的 LiteLLM 版本中。以下範例預覽此 API。本指南在發布前需要已驗證的發布版本與安裝說明。
-:::
+<SinceVersion v="1.112.0" />
 
 請使用 `litellm.agent_eval()`，在您自己的任務上比較代理程式 harness 與模型。在 `EvalTask` 中定義工作及其成功檢查，再以 `EvalTarget` 選擇 harness 與模型，並在成績卡中比較通過率、成本與耗時。
 

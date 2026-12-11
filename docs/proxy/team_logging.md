@@ -333,9 +333,9 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
 
 1. 建立虛擬金鑰，以記錄到特定的 GCS Bucket
 
-在您的環境中設定 `GCS_SERVICE_ACCOUNT` 為服務帳戶 json 的路徑
+在您的環境中設定 `GCS_PATH_SERVICE_ACCOUNT` 為服務帳戶 json 的路徑
   ```bash
-  export GCS_SERVICE_ACCOUNT=/path/to/service-account.json # GCS_SERVICE_ACCOUNT=/Users/ishaanjaffer/Downloads/adroit-crow-413218-a956eef1a2a8.json
+  export GCS_PATH_SERVICE_ACCOUNT=/path/to/service-account.json
   ```
 
   ```bash

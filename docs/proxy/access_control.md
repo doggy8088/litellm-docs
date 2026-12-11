@@ -3,39 +3,16 @@ keywords: [gateway permissions, gateway rbac]
 ---
 
 
-import { TenancyDiagram } from '@site/src/components/CloudArchitecture';
 
 # 以角色為基礎的存取控制（RBAC） {#role-based-access-controls-rbac}
 
 以角色為基礎的存取控制（RBAC）是建立在 Organizations、Teams 和 Internal User Roles 之上
 
+角色適用於[身分與租戶](./multi_tenant_architecture.md#identities)中所述的 organizations、teams、internal users 與金鑰，該頁也說明應使用哪種金鑰。
+
 ### 影片導覽 {#video-walkthrough}
 
 <iframe width="100%" height="415" src="https://www.loom.com/embed/a980e25027ad4ecc9e8db1af2777b2a2" frameBorder="0" allowFullScreen></iframe>
-
-<TenancyDiagram />
-
-
-- `Organizations` 是包含團隊的最上層實體。
-- `Team`：一個團隊由多位 `Internal Users` 組成。
-- `Internal Users`：可以建立金鑰、發出 LLM API 請求、在 LiteLLM 上檢視使用情況的使用者。使用者可以屬於多個團隊。
-- `Virtual Keys`：用於向 LiteLLM API 進行身分驗證的金鑰。每把金鑰可以選擇性地關聯 `user_id`、`team_id`，或兩者：
-  - **僅限使用者金鑰**：有 `user_id`，沒有 `team_id`。個別追蹤，使用者刪除時一併刪除。
-  - **團隊金鑰（服務帳號）**：有 `team_id`，沒有 `user_id`。由團隊共用，使用者移除時不會刪除。[深入了解服務帳號金鑰](https://docs.litellm.ai/docs/proxy/virtual_keys#service-account-keys)。
-  - **使用者＋團隊金鑰**：同時有 `user_id` 與 `team_id`。屬於團隊情境中的特定使用者。使用者從該團隊移除或被刪除時一併刪除。被移除的金鑰會出現在[已刪除金鑰](./deleted_keys_teams.md)稽核記錄中。
-
-### 何時使用每種金鑰類型 {#when-to-use-each-key-type}
-
-| 金鑰類型 | 使用情境 | 花費追蹤 | 生命週期 |
-|----------|----------|----------------|-----------|
-| **僅限使用者** | 個別開發者的個人 API 金鑰 | 追蹤至使用者 | 使用者刪除時一併刪除 |
-| **團隊（服務帳號）** | 正式環境應用程式、CI/CD 管線、共用服務 | 僅追蹤至團隊 | 團隊成員離開後仍保留 |
-| **使用者＋團隊** | 在團隊情境中工作的使用者 | 同時追蹤至使用者與團隊 | 使用者從團隊移除或被刪除時一併刪除 |
-
-**範例情境：**
-- 本機測試的開發者請使用**僅限使用者的金鑰**
-- 員工離職時不應中斷的正式環境應用程式請使用**團隊服務帳號金鑰**
-- 想在團隊預算內區分個人責任時請使用**使用者＋團隊金鑰**
 
 ---
 

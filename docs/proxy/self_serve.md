@@ -45,15 +45,7 @@ curl -X POST '<PROXY_BASE_URL>/user/new' \
 }
 ```
 
-以下是 LiteLLM 內部使用者可用的 UI 角色： 
-
-管理員角色：
-  - `proxy_admin`：平台管理員
-  - `proxy_admin_viewer`：可登入、檢視所有金鑰、檢視所有支出。**不能**建立/刪除金鑰、加入新使用者。
-
-內部使用者角色：
-  - `internal_user`：可登入、檢視/建立/刪除自己的金鑰、檢視自己的支出。**不能**加入新使用者。
-  - `internal_user_viewer`：可登入、檢視自己的金鑰、檢視自己的支出。**不能**建立/刪除金鑰、加入新使用者。
+[以角色為基礎的存取控制](./access_control.md#global-proxy-roles) 列出每個角色可以做什麼。
 
 </TabItem>
 </Tabs>
@@ -151,19 +143,8 @@ LiteLLM Enterprise：啟用 [SSO 登入](./admin_ui_sso.md)
 
 ## 可用角色 {#available-roles}
 
-以下是 LiteLLM 內部使用者的可用 UI 角色：
+[以角色為基礎的存取控制](./access_control.md#user-roles) 列出每個 proxy 角色與團隊角色可以做什麼，[身分與租戶](./multi_tenant_architecture.md#identities) 說明使用者、團隊與金鑰如何相關。
 
-**管理員角色：**
-  - `proxy_admin`：平台管理員
-  - `proxy_admin_viewer`：可以登入、查看所有金鑰、查看所有支出。**無法**建立／刪除金鑰、新增使用者。
-
-**內部使用者角色：**
-  - `internal_user`：可以登入、查看／建立／刪除自己的金鑰、查看自己的支出。**無法**新增使用者。
-  - `internal_user_viewer`：可以登入、查看自己的金鑰、查看自己的支出。**無法**建立／刪除金鑰、新增使用者。
-
-**團隊角色：**
-  - `admin`：可以為團隊新增成員、可以控制團隊權限、可以新增僅限團隊使用的模型（適合用來為團隊的微調模型辦理上線）。
-  - `user`：可以登入、查看自己的金鑰、查看自己的支出。**無法**建立／刪除金鑰（可透過團隊權限控制）、新增使用者。
 
 ## 自動將 SSO 使用者加入團隊 {#auto-add-sso-users-to-teams}
 
@@ -225,29 +206,10 @@ export PROXY_LOGOUT_URL="https://www.google.com"
 
 <Image img={require('../../img/ui_logout.png')}  style={{ width: '400px', height: 'auto' }} />
 
-### 為內部使用者設定預設最大預算  {#set-default-max-budget-for-internal-users}
+### 為內部使用者設定預設最大預算  {#set-default-max-budget-for-internal-users} 
 
-在內部使用者註冊時，自動套用每位使用者的預算。預設情況下，系統會每 10 分鐘檢查一次表格，以便讓使用者重設。若要修改此設定，請 [參閱這裡](./users.md#reset-budgets)
+設定 `litellm_settings.max_internal_user_budget` 與 `internal_user_budget_duration`，為新的內部使用者提供個人預算，如[預設預算](./default_budgets.md)所述。
 
-```yaml
-litellm_settings:
-  max_internal_user_budget: 10
-  internal_user_budget_duration: "1mo" # reset every month
-```
-
-這會在內部使用者註冊時，為其設定 10 美元的最大預算。
-
-您也可以在 UI 中以視覺化方式管理這些設定：
-
-<Image img={require('../../img/default_user_settings_admin_ui.png')}  style={{ width: '700px', height: 'auto' }} />
-
-此預算適用於個人請求，包括在 UI 上顯示於 `Default Team` 下的個人金鑰。
-
-<Image img={require('../../img/max_budget_for_internal_users.png')}  style={{ width: '500px', height: 'auto' }} />
-
-請參閱[身分與預算](./identities_and_budgets.md)，了解個人上限如何適用於團隊金鑰與原生 Claude Code 工作階段。
-
-使用者的個人 `max_budget` 也是他們從 UI 建立的個人金鑰上限。擁有 $500 預算的使用者可以建立一個 `max_budget` 為 $100 的個人金鑰，而 $600 的請求會以 `max_budget (600.0) cannot exceed the caller's own max_budget (500.0)` 被拒絕。沒有個人預算的使用者會退回到 UI 工作階段預算（[`max_ui_session_budget`](./config_settings.md)，預設為 $1；`null` 會移除此上限）作為明確金鑰 `max_budget` 的上限。將 `max_budget` 留空不會為該金鑰設定金鑰層級上限；該金鑰上的支出仍受使用者自身預算限制。透過 `max_budget`、`/user/update`，或 Internal Users 頁面變更使用者的 `/user/bulk_update` 會立即在處理該更新的執行個體上生效。若已設定 Redis，變更也會廣播到其他 proxy 執行個體；若未設定 Redis，其他執行個體仍可能持續套用先前的上限，直到其快取的使用者記錄過期（約 60 秒）
 
 ### 為團隊設定最大預算 {#set-max-budget-for-teams}
 
@@ -286,65 +248,11 @@ litellm_settings:
 
 ### 團隊成員預算 {#team-member-budgets}
 
-設定適用於團隊每位成員的預設最高預算。 
-
-您可以在建立新團隊時設定，或透過更新現有團隊來設定。
-
-`team_member_budget` 是單一的團隊層級預設值。新增且未設定自身 `max_budget_in_team` 的每位成員都會連結到它，因此透過 `/team/update`（或 UI 中團隊的 Default Budget 欄位）變更它，會在那些成員的下一個請求時套用，而不只是套用到之後新增的成員。若成員在 `/team/member_add` 上被指定 `max_budget_in_team`，或之後透過 [`/team/member_update`](./users.md#update-a-team-members-budget) 編輯，則會取得自己的預算並停止跟隨團隊預設值
-
-<Tabs>
-<TabItem value="ui" label="UI">
-
-<Image img={require('../../img/create_default_team.png')}  style={{ width: '600px', height: 'auto' }} />
-
-</TabItem>
-<TabItem value="api" label="API">
-
-```bash
-curl -X POST '<PROXY_BASE_URL>/team/new' \
--H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
--H 'Content-Type: application/json' \
--D '{
-    "team_alias": "team_1",
-    "budget_duration": "10d",
-    "team_member_budget": 10
-}'
-```
-
-</TabItem>
-</Tabs>
-
-:::info
-在既有團隊上設定 `team_member_budget` 會將其連結到每位尚未有預算的成員，而那些成員已累積的支出會立即計入其中。請參閱 [Existing spend counts against a budget added later](./users.md#existing-spend-counts-against-a-budget-added-later)，了解如何解除已超過新預算之成員的限制。
-:::
+在團隊上設定 `team_member_budget`，為其每位成員提供相同的預設預算，如[團隊成員預算](./team_member_budgets.md)所述。
 
 ### 團隊成員速率限制 {#team-member-rate-limits}
 
-為單一團隊成員設定預設 tpm/rpm 限制。 
-
-您可以在建立新團隊時設定，或透過更新現有團隊來設定。 
-
-<Tabs>
-<TabItem value="ui" label="UI">
-
-<Image img={require('../../img/create_team_member_rate_limits.png')}  style={{ width: '600px', height: 'auto' }} />
-
-</TabItem>
-<TabItem value="api" label="API">
-
-```bash
-curl -X POST '<PROXY_BASE_URL>/team/new' \
--H 'Authorization: Bearer <PROXY_MASTER_KEY>' \
--H 'Content-Type: application/json' \
--D '{
-    "team_alias": "team_1",
-    "team_member_rpm_limit": 100,
-    "team_member_tpm_limit": 1000
-}'
-```
-
-</TabItem>
-</Tabs>
+在團隊上設定 `team_member_rpm_limit` 與 `team_member_tpm_limit`，為其每位成員提供相同的預設速率限制，如[速率限制](./rate_limits.md#set-rate-limits)所述。
 
 ### 為新團隊設定預設參數 {#set-default-params-for-new-teams}
 

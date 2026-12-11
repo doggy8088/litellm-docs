@@ -1,3 +1,8 @@
+---
+title: 佈建身分與發放金鑰
+description: 使用 SCIM 或 JWT claim 佈建 LiteLLM 使用者與團隊、發放每位使用者的虛擬金鑰，並在沒有 SCIM 的情況下依等級設定每月 SSO 額度。
+---
+
 # 身分佈建與金鑰發放 {#provisioning-identities-and-issuing-keys}
 
 在 SSO 部署中常見的一個問題是，透過您的身分提供者（經由 SCIM）佈建的使用者，是否會自動在其筆電上獲得虛擬金鑰與憑證，並準備好呼叫閘道。LiteLLM 為此備齊了所有元件，但它們是可自行組合的獨立功能，而非單一的一鍵式流程。本頁是逐步指南，帶您從零開始建立可運作的設定：讓經由 SCIM 佈建的使用者從其裝置完成驗證並取得自己的虛擬金鑰，且每一步之後都有檢查點，讓您知道目前進度。
@@ -43,7 +48,7 @@ sequenceDiagram
 
 ## 必要條件 {#prerequisites}
 
-您需要一個由資料庫支援的 LiteLLM proxy（SCIM 與 `auto_register` 都會寫入其中）、Enterprise 授權（SCIM 與 JWT 驗證皆為 Enterprise 功能）、您的 proxy `master_key`，以及一個支援 JWT 的 OIDC 與支援 SCIM 2.0 佈建的身分提供者（Okta、Entra ID、OneLogin、Keycloak、Auth0、Google Workspace）。
+您需要一個由資料庫支援的 LiteLLM proxy（SCIM 與 `auto_register` 都會寫入其中）、Enterprise 授權（SCIM 與 JWT 驗證皆為 Enterprise 功能）、您的 proxy `master_key`，以及一個支援 JWT 的 OIDC 與支援 SCIM 2.0 佈建的身分提供者（Okta、Entra ID、OneLogin、Keycloak、Auth0、Google Workspace）。如果您的身分提供者無法連線到 proxy 進行 SCIM，請參閱[在沒有 SCIM 的情況下為 SSO 使用者設定每月額度](#set-monthly-allowances-for-sso-users-without-scim)。
 
 ---
 
@@ -162,6 +167,44 @@ curl 'https://your-litellm-proxy:4000/jwt/key/mapping/list?page=1&size=50' \
 若要將自動註冊的金鑰與正確的 SCIM provisioned 使用者關聯，請在 SCIM 與 JWT claims 之間設定一致的身分值。LiteLLM 會將 SCIM `userName` 儲存為 `user_id`，並將 `emails[0].value` 儲存為 `user_email`。`externalId` 屬性會在 `PUT` 和 `PATCH` 請求中儲存為 `sso_user_id`，但在初始 `POST` 期間不會；因此，在使用者更新之前，`sso_user_id` 可能會保持空白。請參閱 [屬性對應表](../tutorials/scim_litellm.md#user-attribute-mapping)。
 
 設定 `user_id_jwt_field` 以參照包含與 SCIM `userName` 所提供相同值的 JWT claim。當 `emails[0].value` 與由 `user_email_jwt_field` 設定的 JWT claim 相符時，LiteLLM 也可以透過電子郵件比對既有使用者。將 `virtual_key_claim_field` 設為全域唯一值，例如電子郵件地址或穩定的 subject 識別碼，以避免多個使用者共用相同的金鑰對應。
+
+---
+
+## 在沒有 SCIM 的情況下為 SSO 使用者設定每月額度 {#set-monthly-allowances-for-sso-users-without-scim}
+
+當身分提供者無法連線到 proxy 的 `/scim/v2` 端點時（例如在私有網路上），請使用 JWT 驗證（Enterprise）從人員的 token 佈建他們，設定方式如[步驟 1](#step-1-turn-on-jwt-auth)所述。某人的第一個請求接著會建立其 LiteLLM 使用者，而在檢查預算之前，LiteLLM 會將他們加入該請求所代表團隊的 `user` 成員，並連結到該團隊的預設成員預算。
+
+```yaml title="config.yaml"
+general_settings:
+  enable_jwt_auth: true
+  litellm_jwtauth:
+    user_id_jwt_field: "sub"
+    user_email_jwt_field: "email"
+    team_ids_jwt_field: "groups"
+    user_id_upsert: true
+litellm_settings:
+  default_internal_user_params:
+    user_role: internal_user
+    max_budget: 120
+    budget_duration: "1mo"
+```
+
+`team_ids_jwt_field` 命名列出該人員群組的 claim，而 LiteLLM 會略過不符合任何 `team_id` 的值。當多個值符合時，除非用戶端以 `x-litellm-team-id` 標頭選擇一個，否則請求會代表依團隊 ID 順序排列、第一個可以呼叫該模型的團隊。當沒有任何值符合時，請求會被拒絕，除非在 `litellm_jwtauth` 中設定了 `team_claim_fallback: true`。Microsoft Entra ID 會傳送群組物件 ID，因此請使用每個群組的物件 ID 作為 `team_id`。`user_id_upsert` 建立的使用者只會從 `default_internal_user_params` 取得其預設值，而[預設預算](./default_budgets.md)說明其他建立路徑。預算不需要虛擬金鑰，但[步驟 3](#step-3-turn-on-virtual-key-auto-registration)會以 `unregistered_jwt_client_behavior: "auto_register"` 為每個人新增一把。
+
+**建議：每個等級一個團隊。** 為每個額度建立一個團隊，例如每月 $120、$240 與 $1,000，並以身分提供者群組的 ID 作為其 `team_id`：
+
+```bash
+curl -X POST "$LITELLM_BASE_URL/team/new" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"team_id": "<group-id>", "team_alias": "tier-120", "team_member_budget": 120, "team_member_budget_duration": "1mo"}'
+```
+
+變更某個等級的 `team_member_budget` 會套用到每個沒有自己預算的成員。若要設定例外，請使用 `/team/member_update` 設定 `max_budget_in_team`，它會取代該人員的等級預設值。將每個人放入一個等級群組，並且只有在某個等級也需要總上限時才設定團隊 `max_budget`。除非開啟了 `apply_user_budget_to_team_keys`，否則團隊範圍的請求會略過個人 `max_budget`，如[預算優先順序](./access_management/inheritance.md#budgets)所述。
+
+相同的等級團隊也適用於 [Claude Code 閘道登入](../tutorials/claude_code_gateway.md#gateway-setup)，它會為該人員的團隊發放工作階段而不建立金鑰，並在登入時將其群組同步到團隊成員資格中，如 [Entra ID 群組同步](../tutorials/msft_sso.md#2-sync-entra-id-team-memberships)所示。屬於多個團隊的人會在登入時選擇一個 <SinceVersion v="1.109.0" />。其群組同步建立成員資格的那次登入，仍會從該使用者的先前團隊發放工作階段，因此新使用者的第一個工作階段沒有團隊，並以個人預算執行。請讓人員登入第二次。`default_internal_user_params.teams` 中列出的團隊會讓第一個工作階段使用該共用團隊的成員預算，而非等級的預算，而且該人員會留在該團隊中直到您將他們移除，因此之後的登入也會提供該團隊。群組同步只會新增成員資格，因此當某人移到另一個等級群組時，請使用 `/team/member_delete` 移除舊等級，否則他們在登入時仍可選擇它。
+
+**為每位使用者保留個人預算。** 即使有等級團隊，每個人的個人 `max_budget` 仍是沒有團隊的請求（例如沒有團隊的第一個工作階段，或無法解析出團隊的 JWT）唯一的人員上限，而上述 `default_internal_user_params` 會給每位新使用者每月 $120。使用 `/user/update`、`/user/bulk_update` 或 Internal Users 頁面上的 `max_budget` 提高個人額度，並自行在現有使用者上設定 `budget_duration`，因為預設值只在 LiteLLM 建立使用者時套用。使用者沒有 `budget_id`，因此每個額度都是分開的金額。沒有團隊 claim 的 token，在該人員恰好屬於一個團隊時仍會代表該團隊，而屆時適用的是團隊與成員預算。
 
 ---
 

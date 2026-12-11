@@ -84,7 +84,7 @@ agents:
 | `body` | no | 作為請求主體送出的 JSON 物件 |
 | `auth` | no | 下列驗證形式之一 |
 
-`auth` 區塊是在 `type` 上的標記聯集。`{"type": "bearer", "token": "..."}` 會送出 `Authorization: Bearer <token>`。`{"type": "api_key", "header_name": "X-API-Key", "key": "..."}` 會將金鑰放在您命名的標頭下。`{"type": "basic", "username": "...", "password": "..."}` 會送出 `Authorization: Basic` 標頭。若為未驗證的端點，請不要填入 `auth`。
+`auth` 區塊是在 `type` 上的標記聯集。`{"type": "bearer", "token": "..."}` 會送出 `Authorization: Bearer <token>`。`{"type": "api_key", "header_name": "X-API-Key", "api_key": "..."}` 會將金鑰放在您命名的標頭下。`{"type": "basic", "username": "...", "password": "..."}` 會送出 `Authorization: Basic` 標頭。若為未驗證的端點，請不要填入 `auth`。
 
 ## 觸發終止開關 {#fire-the-kill-switch}
 

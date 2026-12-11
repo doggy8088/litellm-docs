@@ -290,7 +290,7 @@ router_settings:
 | ssl_verify | boolean or string | `true` | 控制送往 LLM 的外送請求之 TLS 憑證驗證。設為 `false` 可停用驗證，或設為 CA bundle 的字串路徑。 |
 | return_response_headers | boolean | `false` | 若為 true，會在回應上顯示提供者的 rate-limit 回應標頭（例如 `x-ratelimit-remaining-requests`）。 |
 | max_budget | float | `0` (no cap) | 此執行個體跨所有提供者的全域支出上限（USD）。`0` 表示停用上限。 |
-| max_internal_user_budget | float | `null` | 套用於每位內部使用者的預設最大 budget（USD）。`null` 表示沒有每位使用者的上限。[進一步文件](./self_serve#set-default-max-budget-for-internal-users) |
+| max_internal_user_budget | float | `null` | 套用於每位內部使用者的預設最大 budget（USD）。`null` 表示沒有每位使用者的上限。[進一步文件](./default_budgets#set-default-budget-for-all-internal-users) |
 | default_max_internal_user_budget | float | `null` | 當 `max_internal_user_budget` 未設定時，供內部使用者使用的備用最大 budget（USD）。`null` 表示沒有上限。 |
 | max_ui_session_budget | float | `1.0` | 每次 Admin UI 登入 session 的最大支出（USD）（playground、test connection）。`null` 會停用上限。 |
 | store_audit_logs | boolean | `null` | 若為 true，會為金鑰、teams 和 users 的建立/更新/刪除動作寫入稽核記錄。需要企業授權，否則不會寫入任何稽核記錄。未設定時，會讀取 `LITELLM_STORE_AUDIT_LOGS` 環境變數；若該變數也未設定，則企業部署會開啟稽核記錄，否則關閉。 |
@@ -321,7 +321,7 @@ router_settings:
 | allow_unmanaged_response_ids | boolean | `false` | 若為 true，允許金鑰處理此 proxy 從未發出的 response ID，例如原始提供者 ID，或是在 response ID 加密啟用前發放的 ID。若為 false（預設），因為 proxy 無法辨識其擁有者，這些 ID 會以 403 拒絕。proxy 實際發出的 ID 不論哪種情況都會進行擁有者檢查。適用於 /v1/responses 端點 |
 | disable_auto_add_proxy_admin_to_teams | boolean | `false` | 當使用者呼叫 `/team/new` 時，LiteLLM 會自動將該呼叫者加入新團隊並設為團隊管理員。將此項設為 `true`，即可不再自動新增 proxy 管理員；您在 `members_with_roles` 中明確列出的成員仍會被新增，而非管理員呼叫者（例如內部使用者）仍會自動新增。也可在 Admin UI 的 **Settings > Router Settings > General Settings** 中切換。 |
 | search_tool_deny_by_default | boolean | `false` | 若為 true，請求只能使用其金鑰與團隊、無金鑰團隊成員所屬團隊，或使用者（若兩者皆無）在 `object_permission.search_tools` 中列出的搜尋工具。缺少或空白的清單不授予任何權限，而且網頁搜尋攔截不再回退到預設提供者。master key 與儀表板工作階段不受影響。[更多資訊請見此處](../search/index.md#restrict-search-tool-access) |
-| disable_fallbacks_on_per_model_rate_limits | boolean | `false` | 預設 `false`。當 `true` 時，被金鑰、team、組織或專案的個別模型速率限制（`model_rpm_limit` / `model_tpm_limit`）拒絕的請求會回傳 429，而不是在 `router_settings` 備援上重試。其他本機速率限制則維持原有的備援行為。[更多資訊請見此處](users#per-model-rate-limits-and-fallbacks) |
+| disable_fallbacks_on_per_model_rate_limits | boolean | `false` | 預設 `false`。當 `true` 時，被金鑰、team、組織或專案的個別模型速率限制（`model_rpm_limit` / `model_tpm_limit`）拒絕的請求會回傳 429，而不是在 `router_settings` 備援上重試。其他本機速率限制則維持原有的備援行為。[更多資訊請見此處](./rate_limits#per-model-rate-limits-and-fallbacks) |
 | enforce_fallback_model_access | boolean | `true` | 預設 `true`。配置在 `router_settings`（`fallbacks`、`context_window_fallbacks`、`content_policy_fallbacks`、`default_fallbacks`）中的備援只有在呼叫的金鑰、其團隊及其專案都被允許呼叫該備援模型時才會執行；未授權的目標會被略過，且當沒有剩餘目標時會回傳主要模型的錯誤。設定為 `false` 可讓備援不論模型存取權限為何都執行。[更多資訊請見此處](reliability#enforce-key-model-access-on-fallbacks) |
 | enforce_fallback_budget | boolean | `true` | 預設 `true`。配置在 `router_settings` 中的備援只有在呼叫的金鑰與使用者仍在預算內時才會執行；超出預算的目標會被略過，且當沒有剩餘目標時會回傳主要模型的錯誤。零成本的備援目標一律允許，且主要嘗試永遠不會被阻擋。設為 `false` 可讓備援不受預算限制執行。[更多資訊請見此處](reliability#enforce-budget-on-fallbacks) |
 | enable_jwt_auth | boolean | `false` | 允許 proxy 管理員透過在 claims 中包含 'litellm_proxy_admin' 的 jwt tokens 進行驗證。[JWT Tokens 文件](token_auth) |
@@ -334,10 +334,10 @@ router_settings:
 | disable_batch_input_file_rate_limiting | boolean | `false` | 預設 `false`。設為 `true` 可在提交批次輸入檔案時略過 TPM 與 RPM 計算。當 API key 有模型允許清單時，系統仍會讀取檔案。請參閱 [批次速率限制](../batches#how-rate-limiting-for-batches-api-works)。 |
 | skip_batch_input_file_rate_limiting_for_providers | array of strings | `[]` | 為列出的提供者略過批次輸入檔案的 TPM 與 RPM 計算，例如 `["hosted_vllm"]`。LiteLLM 會根據所選路由決定提供者。當 API key 有模型允許清單時，系統仍會讀取檔案。 |
 | skip_batch_input_file_rate_limiting_for_models | array of strings | `[]` | 已棄用。此設定沒有作用，且會產生啟動警告。請改用 `skip_batch_input_file_rate_limiting_for_providers` 或 `disable_batch_input_file_rate_limiting`。 |
-| disable_budget_reservation | boolean | `false` | 預設 `false`。設為 `true` 可停用請求前的成本預留。這可能使並行請求超出已設定的預算；但若預算已經耗盡，請求仍會被拒絕。啟用此選項期間，LiteLLM 會記錄警告。請參閱 [預算預留](./users#budget-reservation)。 |
+| disable_budget_reservation | boolean | `false` | 預設 `false`。設為 `true` 可停用請求前的成本預留。這可能使並行請求超出已設定的預算；但若預算已經耗盡，請求仍會被拒絕。啟用此選項期間，LiteLLM 會記錄警告。請參閱 [預算預留](./budget_reservation)。 |
 | allowed_routes | array of strings | `null`（所有路由） | 使用者可存取的允許 proxy API 路由清單 [控制允許路由的文件](/docs/proxy/public_routes#define-public-admin-only-and-allowed-routes)|
-| artifacts_enabled | boolean | `false` | <SinceVersion v="1.114.0" /> 設定為 `true`，讓 MCP 用戶端將 HTML 頁面發佈到閘道並以連結分享。[Artifacts](../mcp_artifacts.md#settings-reference) |
-| artifact_settings | mapping | `{}` | <SinceVersion v="1.114.0" /> 儲存、公開連結與每位使用者上限的可選覆寫。預設儲存為 Postgres。[Artifacts](../mcp_artifacts.md#settings-reference) |
+| artifacts_enabled | boolean | `true` | <SinceVersion v="1.115.0" /> 當閘道具有資料庫時預設啟用，讓 MCP 用戶端將 HTML 頁面發佈到閘道並以連結分享。設定為 `false` 以停用。[Artifacts](../mcp_artifacts.md#settings-reference) |
+| artifact_settings | mapping | `{}` | <SinceVersion v="1.115.0" /> 儲存、公開連結與每位使用者上限的可選覆寫。預設儲存為 Postgres。[Artifacts](../mcp_artifacts.md#settings-reference) |
 | key_management_system | string | `null` | 指定金鑰管理系統。[密鑰管理器文件](../secret) |
 
 | master_key | string | `null`（若未設定則回退至 `LITELLM_MASTER_KEY`） | 代理程式的主金鑰。若未設定、為空，或具有已知不安全值，代理程式將不會啟動。[設定 Virtual Keys](virtual_keys)、[代理程式因已知不安全的主金鑰而拒絕啟動](./master_key_rotations.md#proxy-refuses-to-start) |
@@ -353,8 +353,8 @@ router_settings:
 | database_extra_connection_params | object | `{}` | 逃生閥——額外的 key/value 配對會原樣附加到 Prisma `DATABASE_URL` / `DIRECT_URL` 查詢字串（例如 `sslmode`、`pgbouncer`、`statement_cache_size`）。此處的 key 會覆寫 LiteLLM 設定的任何預設值。 |
 | database_disable_prepared_statements | boolean | `false` | 將 `pgbouncer=true` 附加到 Prisma 連線 URL，停用伺服器端 prepared statements 的重用。請在 PgBouncer transaction pooling 後方使用，或避免 rolling schema migrations 期間的 `cached plan must not change result type` 錯誤。`pgbouncer` 中明確的 `database_extra_connection_params` key 具有優先權。[停用伺服器端 prepared statements](configs#disable-server-side-prepared-statements) |
 | allow_requests_on_db_unavailable | boolean | `false` | 若為 true，即使資料庫無法連線，也允許請求成功。**僅在您於自己的 VPC 中執行 LiteLLM 時使用此項**。即使 LiteLLM 無法連線到資料庫以驗證 Virtual Key，這也會讓請求仍可運作 [資料庫暫時無法使用時的文件](prod#gracefully-handle-db-unavailability) |
-| fail_closed_budget_enforcement | boolean | `false` | 當 `true` 時，預算檢查會對每個受預算限制的請求（key、team、user、organization、end-user、tag 與每個時間窗的預算）改以權威資料庫驗證支出，而不是只信任跨 pod 的 Redis 計數器；若目前支出無法從 Redis 或資料庫驗證，請求會以 `503` 被拒絕。當已設定的預算必須是硬性上限，即使 Redis 降級或重新啟動時也應如此，請使用此項；若要讓健康的、低於預算的流量不要碰到資料庫，請保持關閉。[預算強制執行文件](./users#hard-budget-enforcement-fail-closed) |
-| fail_closed_rate_limit_enforcement | boolean | `false` | 當 `true` 時，tpm、rpm 或 max_parallel_requests 計數器無法從 Redis 驗證的請求，會以 `503` 被拒絕，而不是由每個執行個體的記憶體內計數器放行；後者在 N 個執行個體上最多可放行 N 倍限制。當已設定的速率限制必須是硬性上限，即使 Redis 當機也應如此，請使用此項；若要在 Redis 中斷期間持續提供服務，請保持關閉。未配置 Redis 時無效。[速率限制強制執行文件](./users#hard-rate-limit-enforcement-fail-closed) |
+| fail_closed_budget_enforcement | boolean | `false` | 當 `true` 時，預算檢查會對每個受預算限制的請求（key、team、user、organization、end-user、tag 與每個時間窗的預算）改以權威資料庫驗證支出，而不是只信任跨 pod 的 Redis 計數器；若目前支出無法從 Redis 或資料庫驗證，請求會以 `503` 被拒絕。當已設定的預算必須是硬性上限，即使 Redis 降級或重新啟動時也應如此，請使用此項；若要讓健康的、低於預算的流量不要碰到資料庫，請保持關閉。[預算強制執行文件](./fail_closed_budgets) |
+| fail_closed_rate_limit_enforcement | boolean | `false` | 當 `true` 時，tpm、rpm 或 max_parallel_requests 計數器無法從 Redis 驗證的請求，會以 `503` 被拒絕，而不是由每個 worker 的記憶體內計數器放行；後者在 N 個 worker 上最多可放行 N 倍限制。當已設定的速率限制必須是硬性上限，即使 Redis 當機也應如此，請使用此項；若要在 Redis 中斷期間持續提供服務，請保持關閉。未配置 Redis 時無效。[速率限制強制執行文件](./rate_limits#hard-rate-limit-enforcement-fail-closed) |
 | custom_auth | string | `null` | 撰寫您自己的自訂驗證邏輯 [自訂驗證文件](./custom_auth) |
 | max_parallel_requests | integer | `null`（沒有限制） | 每個部署允許的最大平行請求數 |
 | global_max_parallel_requests | integer | `null`（沒有限制） | 代理程式整體允許的最大平行請求數 |
@@ -588,8 +588,6 @@ router_settings:
 | default_litellm_params | Optional[dict] | `null` | 要加入所有請求的預設 litellm 參數（例如 `temperature`、`max_tokens`）。 |
 | timeout | Optional[float] | `null` (uses `litellm_settings.request_timeout`) | 請求的預設逾時。預設為 10 分鐘。 |
 | stream_timeout | Optional[float] | `null` (uses `timeout`) | 串流請求的預設逾時。若未設定，則使用 'timeout' 值。 |
-| keepalive_seconds | Optional[float] | `null` (off) | 當上游模型靜默超過這麼多秒時，就在串流回應中送出一則 SSE `: ping` 註解，並每隔 `keepalive_seconds` 秒重複一次，直到真正內容恢復。用於防止負載平衡器或反向代理關閉看起來閒置的 SSE 連線，例如在第一個可見 token 出現前的長時間靜默思考。預設僅供操作人員使用：除非部署也設定 `allow_client_keepalive_override: true`，否則請求層級在請求主體中的 `keepalive_seconds` 會被忽略；若已設定，則請求可縮小或變更部署的值，包括透過明確的 `0` 將其停用。部署層級的 `0` 一律為硬性停用，無論是否允許覆寫，請求都無法覆寫。有效值會被限制在 1-300 秒範圍內。預設為 None（關閉）。 |
-| allow_client_keepalive_override | Optional[bool] | `false` | 是否允許請求的 `keepalive_seconds` 覆寫此部署的 `keepalive_seconds`。預設為 `false`，表示對此部署而言 `keepalive_seconds` 僅供操作人員使用，任何請求層級的值都會被靜默忽略。 |
 | debug_level | Literal["DEBUG", "INFO"] | `INFO` | 路由器中記錄函式庫的除錯等級。 |
 | client_ttl | int | `3600` (seconds) | 快取用戶端的存活時間（秒）。 |
 | cache_kwargs | dict | `{}` | 快取初始化的額外關鍵字引數。當透過 `REDIS_*` 環境變數設定時，若非字串 Redis 參數可能失敗，請使用此項。 |
@@ -616,7 +614,6 @@ router_settings:
 | model_group_affinity_config | Dict[str, List[str]] | `null` | 每個模型群組的親和性旗標。鍵為模型群組名稱；值為要啟用的檢查清單（`deployment_affinity`、`responses_api_deployment_check`、`session_affinity`）。未列出的群組會回退到全域 `optional_pre_call_checks`。[文件](../response_api.md#per-model-group-affinity-configuration) |
 | ignore_invalid_deployments | boolean | `true` 於 proxy（SDK 中為 `false`）| 若為 true，則忽略無效的部署。proxy 一律會設定此項，因此無效的模型不會阻止其餘 `model_list` 載入。 |
 | auto_router_capability_limit | Optional[AutoRouterCapabilityLimit] | `null` | 僅限 SDK。路由器在每次註冊與模型寫入時都會查詢的一個可呼叫 `() -> Optional[int]`，用來決定各複雜度路由器可聲稱的每個授權自動路由器能力數量（`classifier_type: heuristic_v2`，以及操作員定義的 `tier_definitions`）；None 代表不受限。每項能力各自保有自己的計數。proxy 會注入其自身以授權為後盾的解析器（一個能力一個路由器，除非授權 `allowed_features` 包含 `auto_router`），並在 `router_settings` 中忽略此鍵。 |
-| heuristic_v2_router_limit | Optional[HeuristicV2RouterLimit] | `null` | 僅限 SDK。`auto_router_capability_limit` 的目前名稱，直到 [BerriAI/litellm#39674](https://github.com/BerriAI/litellm/pull/39674) 重新命名 Router kwarg；在 `() -> Optional[int]` 路由器上的相同可呼叫 `classifier_type: heuristic_v2` 上限。 |
 | search_tools | List[SearchToolTypedDict] | `null` | 用於 Search API 整合的搜尋工具設定清單。每個工具指定 search_tool_name 與 litellm_params，包含 search_provider、api_key、api_base 等。 [進一步文件](../search/index.md) |
 | guardrail_list | List[GuardrailTypedDict] | `null` | 用於 guardrail 負載平衡的 guardrail 設定清單。可在多個具有相同 guardrail_name 的 guardrail 部署之間啟用負載平衡。 [進一步文件](./guardrails/guardrail_load_balancing.md) |
 | enable_health_check_routing | boolean | `false` | 若為 true，則啟用以健康檢查為驅動的部署篩選，以避免將請求路由到不健康的部署 |
@@ -671,7 +668,7 @@ router_settings:
 | AIMLAPI_KEY | AI/ML API 影像生成中 `AIML_API_KEY` 的其他拼寫；僅在 `AIML_API_KEY` 未設定時讀取
 | AIOHTTP_CONNECTOR_LIMIT | aiohttp 連接器的連線限制。設為 0 時，LiteLLM 不會傳遞限制，因此 aiohttp 使用其自身的預設值 100。在預設設定下，它也會將 Vertex AI Search 向量存放區搜尋限制為此值每 100 個一個 HTTP/2 連線（無條件進位），而 0 會移除該上限（[進一步文件](./server_tuning#vertex-ai-search-vector-stores)）。**預設為 1000**
 | AIOHTTP_CONNECTOR_LIMIT_PER_HOST | aiohttp 連接器每個主機的連線限制。設為 0 時，不套用限制。**預設為 500**
-| AIOHTTP_KEEPALIVE_TIMEOUT | 閒置的池化上游連線保留供重複使用的秒數，Python（aiohttp）和 Rust HTTP 用戶端皆適用。在預設設定下，它也適用於透過 HTTP/2 的 Vertex AI Search 向量存放區搜尋（[進一步文件](./server_tuning#vertex-ai-search-vector-stores)）。如果提供者前方的閘道或自架伺服器會更早關閉閒置連線，請將此值設為低於其閒置逾時，否則重複使用已關閉連線的請求會失敗。**預設為 15**（v1.107.0 之前為 120）
+| AIOHTTP_KEEPALIVE_TIMEOUT | 閒置的池化上游連線保留供重複使用的秒數，Python（aiohttp）和 Rust HTTP 用戶端皆適用。在預設設定下，它也適用於透過 HTTP/2 的 Vertex AI Search 向量存放區搜尋（[進一步文件](./server_tuning#vertex-ai-search-vector-stores)）。如果提供者前方的閘道或自架伺服器會更早關閉閒置連線，請將此值設為低於其閒置逾時，否則重複使用已關閉連線的請求會失敗。若要為單一部署覆寫此逾時而不變更其他提供者，請在 `model_list[].litellm_params` 下設定 `keepalive_timeout`（[上游連線 Keep-Alive 逾時](./timeout#upstream-connection-keep-alive-timeout)）。**預設為 15**（v1.107.0 之前為 120）
 | AIOHTTP_SO_KEEPALIVE | 在 aiohttp socket 上啟用 TCP `SO_KEEPALIVE`，讓閒置的提供者連線能在 NAT/負載平衡器靜默丟棄之前被偵測並回收。**預設為 False**
 | AIOHTTP_TCP_KEEPCNT | 在連線被視為已失效前，未確認的 TCP keepalive 探測次數（當 `AIOHTTP_SO_KEEPALIVE=True` 時適用）。**預設為 5**
 | AIOHTTP_TCP_KEEPIDLE | aiohttp TCP 連線在送出 keepalive 探測前必須閒置的秒數（當 `AIOHTTP_SO_KEEPALIVE=True` 時適用）。**預設為 60**
@@ -1460,7 +1457,7 @@ router_settings:
 | LITELLM_TELEMETRY_GROUPS | 要開啟的以逗號分隔的使用量遙測群組，例如 `heartbeat,request_success`。設定時會覆寫 Admin UI 設定。請參閱 [Usage telemetry](./telemetry)
 | LITELLM_TELEMETRY_RETENTION_DAYS | 使用量遙測報告在 proxy 資料庫中保留的天數。預設為 `30`
 | LITELLM_TELEMETRY_SETTLE_TIMEOUT_SECONDS | 已完成的請求在寫入其遙測 row 之前，等待其提供者嘗試被記錄的秒數。預設為 `2`
-| LITELLM_TPM_TOKEN_RESERVATION_ENABLED | 預設 `true`。設定為 `false` 時，會停用 v3 rate limiter 中的請求前 TPM 預留，並在每次即時請求完成後套用實際用量。這會讓每個請求少一次 Redis 操作，但併發請求可能暫時超過 TPM 限制。此設定不適用於 `POST /v1/batches`，後者使用[獨立的輸入檔案限制器](../batches#how-rate-limiting-for-batches-api-works)。請參閱[預估輸出 token](./users#estimated-output-tokens-requests-without-max_tokens)。 |
+| LITELLM_TPM_TOKEN_RESERVATION_ENABLED | 預設 `true`。設定為 `false` 時，會停用 v3 rate limiter 中的請求前 TPM 預留，並在每次即時請求完成後套用實際用量。這會讓每個請求少一次 Redis 操作，但併發請求可能暫時超過 TPM 限制。此設定不適用於 `POST /v1/batches`，後者使用[獨立的輸入檔案限制器](../batches#how-rate-limiting-for-batches-api-works)。請參閱[預估輸出 token](./rate_limits#estimated-output-tokens-requests-without-max_tokens)。 |
 | LITELLM_USE_CHAT_COMPLETIONS_URL_FOR_ANTHROPIC_MESSAGES | 設定為 "true" 時，將 OpenAI /v1/messages 請求透過 chat/completions 而非 Anthropic models 的 Responses API 路由。也可透過 `litellm_settings.use_chat_completions_url_for_anthropic_messages` 設定
 | LITELLM_ROUTE_ALL_CHAT_OPENAI_TO_RESPONSES | 設定為 "true" 時，將所有 OpenAI /chat/completions 請求透過 Responses API 橋接層路由。建議用於 OpenAI models。也可透過 `litellm_settings.route_all_chat_openai_to_responses` 設定
 
@@ -1541,7 +1538,6 @@ router_settings:
 | NO_MAX_TOKENS_TPM_RESERVATION_FRACTION | <SinceVersion v="1.109.0" /> 為未設定輸出上限的請求保留的 TPM 限制比例，以 0.01 到 1 的分數表示。在具有 `otpm` 的部署上，沒有 `max_tokens` 的請求會保留模型最大輸出和此 `otpm` 比例中較小者。在 proxy 上，當其金鑰、team 或專案的 TPM 限制低於 4096 時，它也會設定寫入沒有該值的請求中的 `max_tokens`。超出範圍的值會記錄警告並使用預設值。預設為 0.25。[文件](./io_token_rate_limits.md#pre-call-admission)
 | NO_OPENAPI | 停用 /openapi.json 端點的旗標
 | NO_PROXY | 要略過 proxy 的位址清單
-| NO_REDOC | 設定為 `true` 可停用 ReDoc，除非 `REDOC_URL` 設定為非空值 {/* keep-version-note */}
 | NO_SWAGGER | <SinceVersion v="1.112.0" /> 設定為 `true` 可停用 Swagger UI，除非已設定 `SWAGGER_URL`。
 | NON_LLM_CONNECTION_TIMEOUT | 非 LLM 服務連線的逾時秒數。預設為 15
 | OAUTH_TOKEN_INFO_ENDPOINT | 用於取得 OAuth 權杖資訊的端點
@@ -1582,8 +1578,7 @@ router_settings:
 | OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT | 控制是否在 OpenTelemetry traces 中擷取 prompts 與 completions。可接受 `NO_CONTENT`（依規格預設）、`SPAN_ONLY`、`EVENT_ONLY`、`SPAN_AND_EVENT`，或布林形式（`true` 對應 `EVENT_ONLY`，`false` 對應 `NO_CONTENT`）
 | OTEL_SEMCONV_STABILITY_OPT_IN | 設為 `gen_ai_latest_experimental` 以發出遵循最新 [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) 的 spans。將 LLM 呼叫 span 重新命名為 `{operation} {model}`，抑制 `raw_gen_ai_request`，新增 `gen_ai.provider.name`，並整合事件。依 OTEL 規格可用逗號分隔
 | USE_OTEL_LITELLM_REQUEST_SPAN | 當為 `true` 時，proxy 會為每次 LLM 呼叫發出獨立的 `litellm_request` span，作為 `Received Proxy Server Request` span 的子 span。預設 `false`（於 v1.81.0 變更）；LLM 呼叫屬性會直接設定在 proxy 根 span 上。請參閱 [為什麼我看不到 `litellm_request` span？](/docs/observability/opentelemetry_integration#why-dont-i-see-a-litellm_request-span)
-| OTEL_DEBUG | 當為 `true` 時，會將 exporter 與 span 建立診斷輸出到 stderr。當 traces 沒有送達後端時很有用。預設 `false`
-| DEBUG_OTEL | `OTEL_DEBUG` 的別名
+| DEBUG_OTEL | 當為 `true` 時，會將 OpenTelemetry exporter 與 span 建立診斷輸出到 stderr。當 traces 沒有送達後端時很有用。預設 `false`
 | PAGERDUTY_API_KEY | PagerDuty Alerting 的 API 金鑰
 | PANW_PRISMA_AIRS_API_KEY | PANW Prisma AIRS 服務的 API 金鑰
 | PANW_PRISMA_AIRS_API_BASE | PANW Prisma AIRS 服務的基底 URL
@@ -1651,7 +1646,6 @@ router_settings:
 | REDIS_TIMEOUT_LOG_INTERVAL | Redis 逾時記錄行之間的秒數。某一連續逾時的第一次逾時會以正常層級記錄，後續則以 DEBUG 記錄，而當間隔時間到達後，會有一行報告被抑制了多少筆。非逾時的 Redis 錯誤不會被節流。預設為 5.0
 | REDIS_GCP_SERVICE_ACCOUNT | 用於與 Redis 進行 IAM 驗證的 GCP 服務帳戶。格式："projects/-/serviceAccounts/name@project.iam.gserviceaccount.com"
 | REDIS_GCP_SSL_CA_CERTS | 用於安全 GCP Memorystore Redis 連線的 SSL CA 憑證檔案路徑
-| REDOC_URL | ReDoc 的自訂路徑。除非 `NO_REDOC` 為 true，否則預設為 `/redoc`。非空值會覆寫 `NO_REDOC` {/* keep-version-note */}
 | REPEATED_STREAMING_CHUNK_LIMIT | 用於偵測迴圈的重複串流分塊限制。預設為 100
 | REALTIME_CREDENTIAL_RESOLUTION_TIMEOUT_SECONDS | realtime 工作階段開始前，擷取 Vertex AI 存取權杖的逾時（秒）。預設為 20.0
 | REALTIME_WEBSOCKET_MAX_MESSAGE_SIZE_BYTES | realtime 連線中 WebSocket 訊息的最大大小（位元組）。預設為 None。

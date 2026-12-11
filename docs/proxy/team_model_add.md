@@ -6,7 +6,7 @@
 
 適合想要呼叫自己微調模型的團隊。
 
-## 在 `/model/add` 端點指定團隊 ID {#specify-team-id-in-modeladd-endpoint}
+## 在 `/model/new` 端點指定團隊 ID {#specify-team-id-in-modelnew-endpoint}
 
 ```bash
 # Authorization: Team API Key (has same 'team_id' as below)

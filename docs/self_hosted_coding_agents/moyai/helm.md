@@ -150,3 +150,5 @@ kubectl get pods -n moyai
 <span id="execution-and-recovery-evidence" />
 
 我們已在 [v0.2.1](https://github.com/BerriAI/moyai/releases/tag/v0.2.1) 中驗證使用叢集內 Job 的復原。EKS + Lambda 復原在這個版本仍需要實際測試。
+
+隨著 Temporal 佇列成長而需要新增工作者時，請[在您的 HA 版本上設定工作者池](./high_availability.md#scale-workers-independently)。

@@ -6,7 +6,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.115.0" />
 
-LiteLLM Artifacts 讓代理程式將自包含的 HTML 頁面（報告、儀表板、圖表、原型）發佈到閘道，並取得一個可以原地更新與分享的連結。任何連接到閘道 MCP 端點的用戶端都會取得三個工具：`litellm_publish_artifact`、`litellm_list_artifacts` 與 `litellm_delete_artifact`。頁面在擁有者分享之前僅對擁有者私人可見，每次檢視都會對照閘道自己的使用者與團隊進行檢查。
+LiteLLM Artifacts 讓代理程式將自包含的 HTML 頁面（報告、儀表板、圖表、原型）發佈到閘道，並取得一個可以原地更新與分享的連結。任何連接到閘道 MCP 端點的用戶端都會取得五個工具：`litellm_publish_artifact`、`litellm_list_artifacts`、`litellm_share_artifact`、`litellm_find_artifacts` 與 `litellm_delete_artifact`。頁面在擁有者分享之前僅對擁有者私人可見，每次檢視都會對照閘道自己的使用者與團隊進行檢查。
 
 只要工作階段使用閘道憑證而非 claude.ai 登入，Claude Code 就會關閉其內建 artifacts，因此透過 LiteLLM 路由 Claude Code 的團隊會失去該功能。閘道上的 Artifacts 將其找回，而且由於這些工具是一般的 MCP 工具，它們從 Cursor、Codex 或自訂代理程式使用時運作方式相同，可搭配任何模型。
 
@@ -18,22 +18,14 @@ LiteLLM Artifacts 讓代理程式將自包含的 HTML 頁面（報告、儀表�
 
 ## 快速開始 {#quick-start}
 
-Artifacts 需要具備資料庫與儀表板的閘道。以一行設定將其開啟，然後連接用戶端。
-
-```yaml title="1. config.yaml" showLineNumbers
-general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY
-  artifacts_enabled: true
-```
-
-重新啟動 proxy。頁面預設儲存在閘道的 Postgres 資料庫中。當 `artifacts_enabled` 為 false 或省略時，閘道會隱藏這些工具，artifact 路由回傳 404。
+Artifacts 在任何具備資料庫與儀表板的閘道上預設開啟。頁面預設儲存在閘道的 Postgres 資料庫中，因此您只需要連接用戶端。若要關閉 artifacts，請在 `config.yaml` 的 `general_settings` 下設定 `artifacts_enabled: false` 並重新啟動 proxy；閘道隨後會隱藏這些工具，artifact 路由回傳 404。
 
 在啟動您用戶端的 shell 中，將使用者擁有的 LiteLLM virtual key 匯出為 `LITELLM_API_KEY`。
 
 <Tabs>
 <TabItem value="claude-code" label="Claude Code">
 
-```bash title="2. Connect the client" showLineNumbers
+```bash title="1. Connect the client" showLineNumbers
 claude mcp add --transport http litellm https://<your-gateway>/mcp \
   --header 'x-litellm-api-key: Bearer ${LITELLM_API_KEY}'
 ```
@@ -41,7 +33,7 @@ claude mcp add --transport http litellm https://<your-gateway>/mcp \
 </TabItem>
 <TabItem value="codex" label="Codex">
 
-```bash title="2. Connect the client" showLineNumbers
+```bash title="1. Connect the client" showLineNumbers
 codex mcp add litellm --url https://<your-gateway>/mcp \
   --bearer-token-env-var LITELLM_API_KEY
 ```
@@ -51,7 +43,7 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 此範例使用 Claude Code 的環境變數語法。對於其他用戶端，請使用其文件記載的在 HTTP 標頭中放置密鑰的語法。
 
-```json title="2. Connect the client" showLineNumbers
+```json title="1. Connect the client" showLineNumbers
 {
   "mcpServers": {
     "litellm": {
@@ -68,7 +60,7 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 已經將閘道加入為 MCP 伺服器的使用者無需任何變更即可取得這些工具。金鑰必須屬於某位使用者，請參閱[哪些金鑰可以使用 artifacts](#which-keys-can-use-artifacts)。
 
-```text title="3. Ask for an artifact"
+```text title="2. Ask for an artifact"
 > make an artifact of last quarter's revenue numbers
 
 ● litellm - litellm_publish_artifact (MCP)
@@ -93,7 +85,11 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 `litellm_publish_artifact` 儲存頁面並回傳其連結。`html` 與 `title` 為必要欄位。`artifact_id` 取代呼叫者擁有的 artifact 的頁面並保留其連結。`visibility` 與 `share_with` 設定誰可以開啟它，在更新時省略它們會保持目前的分享狀態不變。
 
-`litellm_list_artifacts` 回傳呼叫者發佈的頁面，最新優先，一次 100 個，附 `has_more` 與用於下一頁的 `offset` 引數。其他人與呼叫者分享的頁面位於儀表板的 Artifacts 索引標籤上，並在此省略，讓他人撰寫的文字不會進入代理程式的上下文。
+`litellm_list_artifacts` 回傳呼叫者發佈的頁面，最新優先，一次 100 個，附 `has_more` 與用於下一頁的 `offset` 引數。其他人與呼叫者分享的頁面在此省略。`litellm_find_artifacts` 回傳那些頁面。
+
+`litellm_share_artifact` 變更誰可以開啟呼叫者擁有的頁面，無需再次傳送頁面，連結保持相同。`artifact_id` 為必要欄位。`visibility` 設定受眾，`add_users` 與 `remove_users` 一次變更一位受邀人員，並讓其他所有人保持原樣，因此「也與 Alex 分享這個」會保留先前受邀的人。每個人以其確切的電子郵件地址或使用者 ID 指名，每次呼叫最多 10 個名稱。僅為名稱一部分的名稱，例如名字，不會變更任何內容。回應列出它可能是的人，即使只有一位，因此代理程式會詢問指的是哪個人，絕不憑猜測分享頁面。名稱在呼叫者獲准邀請的人之中查找：閘道的每位使用者，或在將組織彼此隔離的閘道上，與呼叫者共用組織的人。同時新增不同人員的兩次呼叫都會生效。
+
+`litellm_find_artifacts` 回傳其他人與呼叫者分享的頁面，最新優先，一次 100 個。它供沒有連結或 ID 的接收者使用，例如在新工作階段中問「Mike 與我分享了一個 artifact，連結是什麼？」。`title` 依標題中的詞彙縮小結果，`owner` 依擁有者電子郵件地址或使用者 ID 的一部分縮小，`offset` 接受前一個結果的 `next_offset`。每個結果包含頁面的標題、其擁有者的使用者 ID 與電子郵件、上次變更時間，以及儀表板連結。搜尋回傳的正是呼叫者在儀表板 Artifacts 索引標籤上看到的頁面（其自己的除外），因此僅以連結公開的頁面永遠不會被找到，指名標題或擁有者也無法揭露未與呼叫者分享的頁面。標題由發佈頁面的人撰寫，因此這個工具會將他人撰寫的文字帶入代理程式的上下文。工具說明告訴代理程式將標題視為不受信任的文字，`post_mcp_call` 防護欄可以檢查結果。
 
 `litellm_delete_artifact` 刪除呼叫者擁有的頁面。其連結將停止運作。
 
@@ -107,10 +103,11 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 |---|---|
 | `private`（預設） | 擁有者，以及擁有者邀請的人。 |
 | `team` | 發佈它的金鑰所屬團隊的成員。 |
+| `org` | 持有連結的該頁面組織的已登入成員。頁面的組織是其團隊所屬的組織，否則是其擁有者作為成員的唯一組織。 |
 | `everyone` | 閘道的每個已登入使用者。儀表板稱此為「Everyone on this gateway」。 |
 | `public` | 任何持有連結的人，無需登入。僅當管理員設定 `allow_public_links: true` 時。 |
 
-邀請在任何可見性下都有效。在儀表板中，Share 對話框有一個人員選擇器，可依電子郵件或使用者 ID 搜尋閘道使用者。從代理程式，`share_with` 接受閘道使用者 ID 並取代目前清單。邀請綁定到被選取的帳號，因此日後將個人檔案電子郵件改為受邀地址的人不會獲得任何權限。
+邀請在任何可見性下都有效。在儀表板中，Share 對話框有一個人員選擇器，可依電子郵件或使用者 ID 搜尋閘道使用者。從代理程式，`litellm_share_artifact` 依確切的電子郵件地址或使用者 ID 新增或移除人員，`litellm_publish_artifact` 上的 `share_with` 接受閘道使用者 ID 並取代目前清單。邀請綁定到被選取的帳號，因此日後將個人檔案電子郵件改為受邀地址的人不會獲得任何權限。
 
 <Image
   img={require('../img/mcp_artifacts_share.png')}
@@ -127,13 +124,56 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 分享適用於 artifact，而非其頁面的某個版本。擁有者可以在分享後繼續更新頁面。
 
+與其組織分享的頁面透過其連結抵達，如同公開頁面，因此不會列在該組織成員的 Artifacts 索引標籤上。每次開啟頁面時都會檢查成員身分，因此離開組織的人立即失去存取權。頁面的組織也是每次重新計算。如果管理員將頁面的團隊移至另一個組織，或在它沒有團隊時移動其擁有者的唯一成員身分，頁面隨後會為持有連結的該組織成員開啟，不再為舊組織的成員開啟。團隊不在任何組織中、由不在任何組織或在多個組織中的擁有者發佈的頁面，無法以這種方式分享。
+
+## 分享限制 {#sharing-limits}
+
+proxy 管理員可以限制頁面可分享的範圍。整個閘道有一個限制，並有針對單一組織、團隊、使用者或 artifact 的例外。每個限制指名允許的最廣受眾。
+
+| `max_audience` | 頁面可與誰分享 |
+|---|---|
+| `none` | 無人。僅擁有者與 proxy 管理員開啟它。 |
+| `users` | 受邀人員。 |
+| `team` | 受邀人員與頁面的團隊。 |
+| `org` | 上述對象與頁面的組織。 |
+| `everyone` | 上述對象與閘道的每位已登入使用者。 |
+| `public` | 上述對象與任何持有連結的人。公開連結還需要 `allow_public_links: true`。 |
+
+對於頁面，適用的限制是依 artifact 本身、其擁有者、發佈它的金鑰的團隊、該團隊的組織，以及閘道的順序中第一個設定的限制。例外可以擴大或縮小其範圍本會繼承的範圍，因此限制為受邀人員的閘道可以讓一個團隊與其組織分享，沒有任何限制的閘道可以為一位使用者關閉分享。團隊的限制涵蓋以該團隊金鑰發佈的頁面。任何地方都沒有設定限制時，分享如上所述運作。
+
+```bash
+# Limit the whole gateway to invited people
+curl -X PUT "$LITELLM_BASE_URL/artifact/sharing_limit/gateway" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"max_audience": "users"}'
+
+# Let one team share with its organization. The level is organization, team, user, or artifact
+curl -X PUT "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"max_audience": "org"}'
+
+# See the limit on one artifact and where it comes from, or pass user_id and team_id for a page not published yet
+curl "$LITELLM_BASE_URL/artifact/sharing_limit/effective?artifact_id=$ARTIFACT_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY"
+
+# Remove the team's exception, so it inherits again
+curl -X DELETE "$LITELLM_BASE_URL/artifact/sharing_limit/team/$TEAM_ID" \
+  -H "Authorization: Bearer $LITELLM_ADMIN_KEY"
+```
+
+`GET /artifact/sharing_limit/list` 回傳每個已設定的限制。所有這些路由僅供 proxy 管理員使用。
+
+比限制更廣的分享在被要求時會被拒絕，無論來自儀表板、API，還是代理程式的 `litellm_publish_artifact` 或 `litellm_share_artifact` 呼叫，回應會說明限制設定在哪裡。在限制之前做出的分享不會被改寫。它會停止開啟頁面並停止列出它，無論在 Artifacts 索引標籤上還是在 `litellm_find_artifacts` 中。擁有者與 proxy 管理員保留存取權，當限制解除時分享再次運作。擁有者仍可以更新這樣的頁面或縮小其受眾，因為傳回頁面已有的受眾與邀請永遠會被接受。Share 對話框僅提供限制允許的受眾，在 `none` 限制下僅提供已受邀的人，他們仍可被移除。
+
+限制儲存為一列設定，最多可以設定 500 個。限制僅能為存在的組織、團隊、使用者或 artifact 設定。如果該對象日後被刪除，其限制會保留，直到 proxy 管理員以 `DELETE` 將其移除，因此以相同 ID 再次建立的使用者會承接舊限制。
+
 ## 哪些金鑰可以使用 artifacts {#which-keys-can-use-artifacts}
 
 artifact 工具會列給屬於閘道使用者的任何金鑰，除非該金鑰已選擇退出 MCP 伺服器（`no-mcp-servers`），或憑證是範圍限定於具名 MCP 伺服器的 OAuth 權杖。沒有使用者的金鑰，例如服務帳號金鑰，不會取得這些工具。這些工具位於閘道的主要 `/mcp` 端點上。要求特定伺服器的連線，無論是透過伺服器路徑、toolset 路徑，還是 `x-mcp-servers` 標頭，只會取得那些伺服器的工具。
 
 金鑰即其使用者。使用者的一把金鑰都以該使用者身分發佈，並可以列出、更新與刪除該使用者的所有 artifacts，無論金鑰屬於哪個團隊。金鑰的團隊僅決定新發佈的頁面屬於哪個團隊。這與閘道其餘部分遵循的規則相同：金鑰以其使用者身分呼叫模型並花費預算。這也意味著，持有為某使用者發出的金鑰的人，例如建立它的團隊管理員，可以用它存取該使用者的 artifacts。
 
-proxy 管理員的金鑰透過工具作用於管理員自己的 artifacts，與其他人相同，因此以管理員金鑰執行的代理程式無法取代或刪除他人的頁面。檢視與管理每個使用者的 artifacts 是從儀表板進行的。
+proxy 管理員的金鑰透過工具作用於管理員自己的 artifacts，與其他人相同，因此以管理員金鑰執行的代理程式無法取代、分享或刪除他人的頁面，其搜尋僅找到與管理員分享的內容。檢視與管理每個使用者的 artifacts 是從儀表板進行的。
 
 ## 頁面如何顯示 {#how-pages-are-shown}
 
@@ -156,7 +196,6 @@ proxy 管理員的金鑰透過工具作用於管理員自己的 artifacts，與�
 
 ```yaml title="config.yaml" showLineNumbers
 general_settings:
-  artifacts_enabled: true
   artifact_settings:
     storage_backend: s3
     s3_bucket_name: my-artifacts
@@ -174,7 +213,6 @@ general_settings:
 
 ```yaml title="config.yaml" showLineNumbers
 general_settings:
-  artifacts_enabled: true
   artifact_settings:
     storage_backend: azure_storage
 ```
@@ -194,13 +232,13 @@ general_settings:
 
 ## 防護欄、記錄與速率限制 {#guardrails-logs-and-rate-limits}
 
-Artifact 工具呼叫經過與呼叫上游 MCP 工具相同的管線。`pre_mcp_call` 與 `during_mcp_call` 防護欄在頁面儲存之前看到它，並可以封鎖或改寫它，`post_mcp_call` 防護欄看到工具結果。每次呼叫寫入一筆支出記錄項目，模型為 `MCP: litellm_publish_artifact`、`MCP: litellm_list_artifacts` 或 `MCP: litellm_delete_artifact`，閘道拒絕的呼叫記錄為失敗。記錄保留頁面大小，而非 HTML。金鑰、團隊與使用者速率限制如對任何其他工具呼叫一樣適用。
+Artifact 工具呼叫經過與呼叫上游 MCP 工具相同的管線。`pre_mcp_call` 與 `during_mcp_call` 防護欄在頁面儲存之前看到它，並可以封鎖或改寫它，`post_mcp_call` 防護欄看到工具結果。每次呼叫寫入一筆支出記錄項目，模型為 `MCP: ` 後接工具名稱，例如 `MCP: litellm_publish_artifact`，閘道拒絕的呼叫記錄為失敗。記錄保留頁面大小，而非 HTML。金鑰、團隊與使用者速率限制如對任何其他工具呼叫一樣適用。
 
 開啟公開連結不計入任何金鑰，因為訪客沒有金鑰。如果您開啟公開連結，請在 `/public/artifact` 前方放置閘道通常的邊緣速率限制。
 
 ## 設定參考 {#settings-reference}
 
-設定 `general_settings.artifacts_enabled: true` 以開啟 artifacts。使用選用的 `general_settings.artifact_settings` 對應表覆寫以下預設值。
+當閘道具有資料庫時，Artifacts 預設啟用。設定 `general_settings.artifacts_enabled: false` 以停用它們。使用選用的 `general_settings.artifact_settings` 對應表覆寫以下預設值。
 
 | 設定 | 類型 | 預設值 | 說明 |
 |---|---|---|---|
@@ -216,11 +254,11 @@ Artifact 工具呼叫經過與呼叫上游 MCP 工具相同的管線。`pre_mcp_
 
 ## 當使用者與團隊被刪除時 {#when-users-and-teams-are-deleted}
 
-刪除使用者會刪除他們擁有的 artifacts 以及對他們做出的邀請。資料庫透過外鍵在刪除使用者的同一個陳述式中完成這一點，因此日後以相同 ID 建立的使用者從零開始。刪除團隊會將其 artifacts 留給其擁有者。與該團隊分享的頁面不再為其前成員開啟，其擁有者可以以另一種方式再次分享它。
+刪除使用者會刪除他們擁有的 artifacts 以及對他們做出的邀請。資料庫透過外鍵在刪除使用者的同一個陳述式中完成這一點，因此日後以相同 ID 建立的使用者從沒有 artifacts 且沒有邀請開始。為該使用者設定的[分享限制](#sharing-limits)不會隨他們刪除。刪除團隊會將其 artifacts 留給其擁有者。與該團隊分享的頁面不再為其前成員開啟，其擁有者可以以另一種方式再次分享它。
 
 ## 疑難排解 {#troubleshooting}
 
-**工具未列出。** 檢查 `artifacts_enabled` 為 true 且 proxy 已重新啟動、金鑰屬於某位使用者、金鑰未選擇退出 MCP 伺服器，且用戶端連接到 `/mcp` 而非某個伺服器或 toolset 的路徑。因授予金鑰的每個 MCP 伺服器都無法抵達而失敗的工具清單，也不會列出 artifact 工具。
+**工具未列出。** 檢查 `artifacts_enabled` 未設定為 false、閘道具有已連接的資料庫、金鑰屬於某位使用者、金鑰未選擇退出 MCP 伺服器，且用戶端連接到 `/mcp` 而非某個伺服器或 toolset 的路徑。因授予金鑰的每個 MCP 伺服器都無法抵達而失敗的工具清單，也不會列出 artifact 工具。
 
 **「Artifacts need a key that belongs to a gateway user.」** 該金鑰指名的使用者 ID 在閘道上沒有使用者。建立該使用者，或使用既有使用者的金鑰。
 

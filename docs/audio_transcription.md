@@ -176,3 +176,32 @@ transcript = client.audio.transcriptions.create(
 :::
 
 若要透過 Proxy 驗證音訊轉錄備援，請在非正式環境中觸發實際的提供者錯誤，並以備援設定送出一般請求。
+
+## Enterprise LiteLLM Proxy - 設定最大請求檔案大小 {#enterprise-litellm-proxy---set-max-request-file-size}
+
+在部署的 `litellm_params` 上使用 `max_file_size_mb`，即可限制送往 `/v1/audio/transcriptions` 之請求的上傳檔案大小。需要 LiteLLM Enterprise 授權。
+
+```yaml
+- model_name: gpt-transcribe
+  litellm_params:
+    model: gpt-transcribe
+    api_key: os.environ/OPENAI_API_KEY
+    max_file_size_mb: 0.00001 # max file size in MB (set very small for testing)
+  model_info:
+    mode: audio_transcription
+```
+
+送出檔案超過上限的測試請求：
+
+```shell
+curl --location 'http://localhost:4000/v1/audio/transcriptions' \
+--header "Authorization: Bearer $LITELLM_API_KEY" \
+--form 'file=@"gettysburg.wav"' \
+--form 'model="gpt-transcribe"'
+```
+
+預期回應（HTTP 400）：
+
+```json
+{"error":{"message":"File size is too large. Please check your file size. Passed file size: 0.7392807006835938 MB. Max file size: 0.0001 MB","type":"bad_request","param":"file","code":400}}
+```

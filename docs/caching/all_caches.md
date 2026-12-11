@@ -1,7 +1,7 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# 快取 - 記憶體內、Redis、s3、gcs、Redis 語意快取、磁碟 {#caching---in-memory-redis-s3-gcs-redis-semantic-cache-disk}
+# 快取 - 記憶體內、Redis、s3、gcs、Redis 語意快取 {#caching---in-memory-redis-s3-gcs-redis-semantic-cache}
 
 [**查看程式碼**](https://github.com/BerriAI/litellm/blob/main/litellm/caching/caching.py)
 
@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 :::
 
-## 初始化快取 - 記憶體內、Redis、s3 Bucket、gcs Bucket、Redis 語意、磁碟快取、Qdrant 語意 {#initialize-cache---in-memory-redis-s3-bucket-gcs-bucket-redis-semantic-disk-cache-qdrant-semantic}
+## 初始化快取 - 記憶體內、Redis、s3 Bucket、gcs Bucket、Redis 語意、Qdrant 語意 {#initialize-cache---in-memory-redis-s3-bucket-gcs-bucket-redis-semantic-qdrant-semantic}
 
 <Tabs>
 
@@ -424,44 +424,6 @@ response2 = completion(
 
 </TabItem>
 
-<TabItem value="disk" label="disk cache">
-
-### 快速入門 {#quick-start-1}
-
-安裝 disk caching 額外套件：
-
-```shell
-uv add "litellm[caching]"
-```
-
-接著您可以如下使用磁碟快取。
-
-```python
-import litellm
-from litellm import completion
-from litellm.caching.caching import Cache
-litellm.cache = Cache(type="disk")
-
-# Make completion calls
-response1 = completion(
-    model="{{openai_small}}", 
-    messages=[{"role": "user", "content": "Tell me a joke."}],
-    caching=True
-)
-response2 = completion(
-    model="{{openai_small}}", 
-    messages=[{"role": "user", "content": "Tell me a joke."}],
-    caching=True
-)
-
-# response1 == response2, response 1 is cached
-
-```
-
-如果您將程式碼執行兩次，response1 將會使用第一次執行時儲存在快取檔案中的快取。
-
-</TabItem>
-
 </Tabs>
 
 ## 針對每次 LiteLLM 請求切換快取開啟 / 關閉  {#switch-cache-on--off-per-litellm-call}
@@ -565,7 +527,7 @@ litellm.enable_cache()
 
 ```python
 def enable_cache(
-    type: Optional[Literal["local", "redis", "s3", "gcs", "disk"]] = "local",
+    type: Optional[Literal["local", "redis", "s3", "gcs"]] = "local",
     host: Optional[str] = None,
     port: Optional[str] = None,
     password: Optional[str] = None,
@@ -590,7 +552,7 @@ litellm.disable_cache()
 
 ```python
 def update_cache(
-    type: Optional[Literal["local", "redis", "s3", "gcs", "disk"]] = "local",
+    type: Optional[Literal["local", "redis", "s3", "gcs"]] = "local",
     host: Optional[str] = None,
     port: Optional[str] = None,
     password: Optional[str] = None,
@@ -673,7 +635,7 @@ cache.get_cache = get_cache
 ```python
 def __init__(
     self,
-    type: Optional[Literal["local", "redis", "redis-semantic", "valkey-semantic", "s3", "gcs", "disk"]] = "local",
+    type: Optional[Literal["local", "redis", "redis-semantic", "valkey-semantic", "s3", "gcs"]] = "local",
     supported_call_types: Optional[
         List[Literal["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"]]
     ] = ["completion", "acompletion", "embedding", "aembedding", "atranscription", "transcription"],
@@ -720,8 +682,6 @@ def __init__(
     s3_aws_session_token: Optional[str] = None,
     s3_config: Optional[Any] = None,
 
-    # disk cache params
-    disk_cache_dir=None,
 
     # qdrant cache params
     qdrant_api_base: Optional[str] = None,

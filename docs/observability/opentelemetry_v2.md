@@ -960,7 +960,35 @@ callback_settings:
 
 `gen_ai.token.type` 絕不會被過濾掉。它是在 filter 執行後標記到 `gen_ai.client.token.usage` 上，因此輸入/輸出拆分會保留，不受您設定的清單影響，而在 `include_list` 或 `exclude_list` 中提及它都會被拒絕。
 
-v2 不支援 metadata 欄位內的路徑，例如 `metadata.requester_metadata.component`，而 [v1 在 `include_list` 中接受這種寫法](./opentelemetry_integration#emit-one-value-from-a-metadata-field)。v2 會記錄一則警告、忽略該路徑，並在不含該路徑的情況下發出指標。
+v2 不支援 metadata 欄位內的路徑，例如 `metadata.requester_metadata.component`，而 [v1 在 `include_list` 中接受這種寫法](./opentelemetry_integration#emit-one-value-from-a-metadata-field)。v2 會記錄一則警告、忽略該路徑，並在不含該路徑的情況下發出指標。改用 [`metric_metadata_keys`](#add-caller-metadata-keys-to-metrics)。
+
+### 將呼叫者 metadata 金鑰加入指標 {#add-caller-metadata-keys-to-metrics}
+
+<SinceVersion v="1.115.0" /> 若要依呼叫者在請求 `metadata` 中傳送的值（例如 `{"metadata": {"component": "gateway"}}`）細分指標，請將該金鑰列入 `metric_metadata_keys`。預設不會加入任何項目。
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    exporters:
+      - kind: otlp_http
+        endpoint: http://datadog-agent:4318
+      - kind: otlp_grpc
+        endpoint: http://tempo:4317
+      - kind: otlp_http
+        endpoint: https://collector.example.com
+        headers: os.environ/COLLECTOR_HEADERS
+```
+
+每個列出的金鑰都會以 `litellm.metadata.<key>` 形式加到每個指標上（包含失敗的呼叫），Prometheus 會顯示為 `litellm_metadata_<key>`。未傳送該金鑰的請求不會取得該標籤。若是巢狀值，請使用點分隔路徑：`requester_metadata.service.name` 讀取 `{"metadata": {"service": {"name": "..."}}}`。數字與布林值會以文字傳送，清單、物件與空字串會被略過。您也可以用逗號分隔的 `LITELLM_OTEL_METRIC_METADATA_KEYS` 設定此清單。若兩者皆設定，以 YAML 為準，而 `arize` 與 `langfuse_otel` 等預設目的地只讀取環境變數。
+
+這些值由您的呼叫者選擇，且每個新值都會啟動新的時間序列，因此只應列出值來自小型固定集合的金鑰。為使序列數量有界，每個 worker 只標記它看到的前 100 組相異標籤集，其中標籤集是列出的值加上指標的其他標籤（例如 model、key 與 team）。在此之後，具有新標籤集的請求會在不含列出金鑰的情況下記錄，且 worker 會記錄一則警告。因此，此設定每個指標最多加入 100 個序列，token 使用量則為 200 個，因為它分別記錄輸入與輸出。這 100 個由所有呼叫者共用，直到 worker 重新啟動為止，因此單一呼叫者傳送許多值，或 proxy 有超過 100 組金鑰與模型配對，都可能將其填滿。超過 128 個字元的值會被捨棄。LiteLLM 最多接受 20 個金鑰，並忽略不是 `requester_metadata.<key>` 形式、看起來像 proxy 身分欄位（例如 `requester_metadata.user_api_key_alias`），或指向請求標頭的項目。
+
+`include_list` 與 `exclude_list` 不適用於這些金鑰。請勿在任一清單中命名 `litellm.metadata.<key>`，因為其中出現未知名稱會關閉指標。
+
+若您曾使用 v1 的 `include_list: [metadata.requester_metadata.component]`，Prometheus 標籤會從 `metadata_requester_metadata_component` 變更為 `litellm_metadata_component`，因此請更新依其分組的儀表板。
 
 ## 追蹤哪些路由 {#which-routes-are-traced}
 

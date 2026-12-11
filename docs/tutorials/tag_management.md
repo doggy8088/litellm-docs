@@ -138,4 +138,4 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 - [在請求標頭中傳送標籤](https://docs.litellm.ai/docs/proxy/tag_routing#calling-via-request-header)
 - [基於標籤的路由](https://docs.litellm.ai/docs/proxy/tag_routing)
 - [依標籤追蹤支出](/docs/proxy/cost_tracking#custom-tags)
-- [為虛擬金鑰、團隊設定預算](/docs/proxy/users)
+- [為虛擬金鑰、團隊設定預算](/docs/proxy/budgets)

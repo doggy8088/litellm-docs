@@ -45,7 +45,7 @@ LiteLLM AI Gateway 是一台自託管伺服器。它為您的應用程式提供�
 | 2. 新增模型與提供者 | 新增您的使用者可以呼叫的模型。如有需要，新增 MCP 工具與代理程式。 | [模型管理](/docs/proxy/model_management)、[提供者](/docs/providers) |
 | 3. 連接用戶端 | 在您的應用程式與編碼工具中設定閘道 URL 與一把虛擬金鑰。 | [用戶端設定](/docs/proxy/client_setup/overview) |
 | 4. 設定驗證 | 新增虛擬金鑰。連接您的身分提供者以啟用單一登入。 | [虛擬金鑰](/docs/proxy/virtual_keys)、[管理介面 SSO](/docs/proxy/admin_ui_sso) |
-| 5. 追蹤支出並設定預算 | 將成本歸屬到團隊與專案。設定預算與速率限制。 | [支出追蹤](/docs/proxy/cost_tracking)、[預算](/docs/proxy/users) |
+| 5. 追蹤支出並設定預算 | 將成本歸屬到團隊與專案。設定預算與速率限制。 | [支出追蹤](/docs/proxy/cost_tracking)、[預算](/docs/proxy/budgets) |
 
 ## 呼叫閘道 {#call-the-gateway}
 

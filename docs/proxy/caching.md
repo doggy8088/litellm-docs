@@ -26,12 +26,11 @@ import TabItem from '@theme/TabItem';
 | Qdrant 語意快取 | `qdrant-semantic` | [語意快取](./caching_semantic.md) |
 | S3 儲存貯體 | `s3` | [S3 與 GCS](./caching_object_storage.md) |
 | GCS 儲存貯體 | `gcs` | [S3 與 GCS](./caching_object_storage.md) |
-| 記憶體中 | `local` | [下方](#in-memory-and-disk-caches) |
-| 磁碟 | `disk` | [下方](#in-memory-and-disk-caches) |
+| 記憶體中 | `local` | [下方](#in-memory-cache) |
 
 Redis 是超過單一 worker 時的正確預設選擇。記憶體中快取存在於單一 worker 程序內，因此執行四個 workers 的 proxy 會保有四個彼此獨立的快取，命中率大約會隨 worker 數量而下降。其餘 Redis 帶來的好處，請參閱 [需要 Redis 的項目](./redis_requirements.md)。
 
-完全匹配快取（`redis`、`s3`、`gcs`、`local`、`disk`）會以整個請求的雜湊作為鍵，因此對對話的任何變更都會造成未命中。語意快取會為提示詞建立嵌入，並提供相似度門檻以上最接近的匹配結果，這適合單輪提示詞，但在 agent 流量上很容易出問題；在啟用之前，請先閱讀 [語意快取](./caching_semantic.md)。
+完全匹配快取（`redis`、`s3`、`gcs`、`local`）會以整個請求的雜湊作為鍵，因此對對話的任何變更都會造成未命中。語意快取會為提示詞建立嵌入，並提供相似度門檻以上最接近的匹配結果，這適合單輪提示詞，但在 agent 流量上很容易出問題；在啟用之前，請先閱讀 [語意快取](./caching_semantic.md)。
 
 ## 快速開始 {#quick-start}
 
@@ -167,12 +166,9 @@ curl --location 'http://0.0.0.0:4000/embeddings' \
 在 `/v1/responses` 上，完全匹配快取會以請求本文作為鍵，因此帶有
 `previous_response_id` 的請求會與將對話內嵌的請求使用不同的鍵，而多輪對話的每一輪都會是自己的項目。
 
-## 記憶體中與磁碟快取 {#in-memory-and-disk-caches}
+## 記憶體中快取 {#in-memory-cache}
 
-兩者都不需要外部基礎架構，而且兩者都不會在 workers 或 replicas 之間共享，因此請將它們用於本機開發，而非正式環境。
-
-<Tabs>
-<TabItem value="local" label="In Memory Cache">
+記憶體中快取不需要外部基礎架構，也不會在 workers 或 replicas 之間共享，因此請將它用於本機開發，而非正式環境。
 
 ```yaml
 litellm_settings:
@@ -180,20 +176,6 @@ litellm_settings:
   cache_params:
     type: local
 ```
-
-</TabItem>
-<TabItem value="disk" label="Disk Cache">
-
-```yaml
-litellm_settings:
-  cache: True
-  cache_params:
-    type: disk
-    disk_cache_dir: /tmp/litellm-cache # OPTIONAL, default to ./.litellm_cache
-```
-
-</TabItem>
-</Tabs>
 
 ## 快取除錯 - `/cache/ping` {#debugging-caching---cacheping}
 

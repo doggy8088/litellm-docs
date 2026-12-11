@@ -97,11 +97,11 @@ general_settings:
 
 #### 預算警示類型 {#budget-alert-types}
 
-**低預算警示**：當金鑰超過其低預算上限時自動觸發。這些警示可協助您在達到關鍵門檻前監控支出。
+**低預算警示**：當金鑰或專案的支出達到其 `soft_budget` 時，寄送給提出請求的金鑰擁有者。這些警示可協助您在達到關鍵門檻前監控支出。
 
 **最高預算警示**：當金鑰達到其最高預算指定百分比時自動觸發（預設：80%）。這些警示會在您接近預算耗盡時提醒您。
 
-每個設定的百分比各有自己的 24 小時抑制視窗。固定金額警示有各自獨立的抑制視窗。
+[低預算與預算警示](./budget_alerts.md#settings)列出警示可重複寄送間隔，以及預設 80% 門檻的設定。
 
 #### 每個金鑰的門檻與收件者 {#per-key-thresholds-and-recipients}
 
@@ -123,9 +123,9 @@ curl -X POST 'http://0.0.0.0:4000/key/generate' \
   }'
 ```
 
-以上述金鑰為例，支出達到 $50 時會寄給擁有者，$75 時會寄給擁有者與財務，$100 時則會寄給 on-call。收件者可以是清單或以逗號分隔的字串，而且無論您設定了誰，金鑰擁有者的電子郵件一律會一併包含。每個門檻每個金鑰在每 `EMAIL_BUDGET_ALERT_TTL` 最多只會寄送一封電子郵件。100% 門檻仍會在耗盡預算的那個請求上觸發，因為警示檢查會在請求被拒絕之前執行。
+以上述金鑰為例，支出達到 $50 時會寄給擁有者，$75 時會寄給擁有者與財務，$100 時則會寄給 on-call。收件者可以是清單或以逗號分隔的字串，而且無論您設定了誰，金鑰擁有者的電子郵件一律會一併包含。100% 門檻仍會在耗盡預算的那個請求上觸發，因為警示檢查會在請求被拒絕之前執行。
 
-在金鑰上設定 `max_budget_alert_emails` 會取代該金鑰預設的 80% 警示。若要變更既有金鑰的門檻，請將相同的 `metadata` 區塊送至 `/key/update`。
+在金鑰上設定 `max_budget_alert_emails`，或為每個金鑰設定 `default_key_max_budget_alert_emails`，會取代預設的 80% 警示。若要變更既有金鑰的門檻，請將相同的 `metadata` 區塊送至 `/key/update`。
 
 請在金鑰建立／編輯表單中設定這些門檻，或透過 `/key/generate` 或 `/key/update` 設定。
 
@@ -158,17 +158,11 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
 
 以上述範例而言，當團隊合計支出達到 $500、$750 與 $900 時，警示即符合寄送條件。記錄的團隊支出會在下一次推論請求時檢查，因此一個請求可能同時寄出多個級別。非推論檢查（例如團隊資格與 MCP 授權者查詢）不會寄送這些電子郵件。只有設定的收件者會收到電子郵件；不會另外加入金鑰擁有者，`default_key_max_budget_alert_emails` 也不適用於團隊。
 
-每個百分比在每 `EMAIL_BUDGET_ALERT_TTL`（24 小時）內，每個團隊最多只會寄送一次，無論該團隊擁有或輪替多少金鑰。金鑰預算警示會另外追蹤。預算重設不會清除此視窗，因此當支出仍高於門檻時，警示可能在一天後再次寄送。
-
-這些警示僅以電子郵件寄送。硬性預算強制執行及其 Slack、Microsoft Teams 與 webhook 通知不受影響。
-
 若百分比不是 1 到 100 之間的單純整數（例如 `"050"` 會被拒絕）、某個百分比沒有收件者，或 `max_budget` 缺失或不是正數，團隊建立與更新請求會被拒絕。若要移除 `max_budget`，請在同一次更新中一併移除警示。若要關閉百分比警示，請從團隊的 metadata 中移除 `max_budget_alert_emails`。
 
 ##### 舊版固定金額團隊警示 {#legacy-fixed-dollar-team-alerts}
 
-固定金額團隊警示（`soft_budget` 搭配 `metadata.soft_budget_alerting_emails`）已棄用，建議改用百分比警示。它們仍可運作且仍可編輯，不會自動轉換任何內容。
-
-若兩者皆已設定，兩者都會寄送。百分比警示需要在 `general_settings.alerting` 中設定 `email`，舊版警示則不需要，因此請在移轉前先啟用它。若要移轉，請先新增百分比與收件者，再從團隊的 metadata 中移除 `soft_budget_alerting_emails`。百分比警示會跟著 `max_budget` 走：75% 警示在 $1,000 預算下會於 $750 觸發，但若預算變為 $2,000，則會於 $1,500 觸發。沒有最高預算的團隊可以繼續使用固定金額警示。
+固定金額團隊警示（`soft_budget` 搭配 `metadata.soft_budget_alerting_emails`）已棄用，建議改用百分比警示，而[團隊低預算警示](./budget_alerts.md#team-soft-budget-alerts)說明兩者如何共同運作。若要移轉，請將 `email` 加入 `general_settings.alerting`，新增百分比與收件者，再從團隊的 metadata 中移除 `soft_budget_alerting_emails`。
 
 #### 團隊成員預算門檻與收件者 {#team-member-budget-thresholds-and-recipients}
 
@@ -190,7 +184,7 @@ curl -X POST 'http://0.0.0.0:4000/team/update' \
   }'
 ```
 
-以上述團隊為例，某位成員花費了其 $100 預算中的 $50 時會收到電子郵件，而達到 $100 時，該成員與財務都會收到一封。成員自己的電子郵件（來自其使用者記錄）一律會包含在內，因此空白清單表示只有該成員會收到通知，而沒有留存電子郵件的成員則不會收到任何通知，儘管已設定的收件者仍會收到。警示會在 `EMAIL_BUDGET_ALERT_TTL` 內針對每位成員、每個團隊、每個門檻觸發一次，而 100% 警示會在耗盡預算的那個請求上送出，且在該請求被拒絕之前。當支出達到最低設定門檻時，Slack 與 webhook 目的地也會針對該成員收到一則 `Team Member Budget` 事件，時間點與其他預算類型使用的固定點相同（剩餘 15% 與 5%，以及超過預算），且 `event_group` 設為 `team_member`。
+以上述團隊為例，某位成員花費了其 $100 預算中的 $50 時會收到電子郵件，而達到 $100 時，該成員與財務都會收到一封。成員自己的電子郵件（來自其使用者記錄）一律會包含在內，因此空白清單表示只有該成員會收到通知，而沒有留存電子郵件的成員則不會收到任何通知，儘管已設定的收件者仍會收到。100% 警示會在耗盡預算的那個請求上送出，且在該請求被拒絕之前。
 
 同一區塊也可在 Admin UI 的該團隊 Team Member Settings 下使用，而 `/team/new` 也接受 `metadata`。無效項目（例如不是 1 到 100 之間整數的門檻）會被忽略。
 
@@ -205,19 +199,6 @@ general_settings:
 litellm_settings:
   default_key_max_budget_alert_emails:
     "80": ["platform-team@your-company.com"]
-```
-
-#### 設定選項 {#configuration-options}
-
-使用這些環境變數自訂預算警示行為：
-
-```bash showLineNumbers title=".env"
-# Percentage of max budget that triggers alerts (as decimal: 0.8 = 80%)
-# Only applies to keys without max_budget_alert_emails configured
-EMAIL_BUDGET_ALERT_MAX_SPEND_ALERT_PERCENTAGE=0.8
-
-# Time-to-live for alert deduplication in seconds (default: 24 hours)
-EMAIL_BUDGET_ALERT_TTL=86400
 ```
 
 ### 4. 設定金鑰到期警示（選用） {#4-configure-key-expiry-alerts-optional}

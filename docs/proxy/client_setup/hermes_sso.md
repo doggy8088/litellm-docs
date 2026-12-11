@@ -9,7 +9,7 @@ Hermes 可以透過其 [`key_cmd` 提供者設定](https://github.com/NousResear
 
 ## 登入 {#sign-in}
 
-安裝 [`lite` CLI](../management_cli.md#quick-start)。您的管理員必須設定閘道的 SSO 提供者，並啟用 [CLI 驗證](../cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag)。閘道必須支援[使用 PKCE 的瀏覽器登入](../cli_sso.md#browser-sign-in-with-pkce)，而您的 Hermes 版本必須支援自訂提供者上的 `key_cmd`。
+安裝 [`lite` CLI](../management_cli.md#quick-start)。您的管理員必須設定閘道的 SSO 提供者與 [CLI 驗證](../cli_sso.md#configuration)。閘道必須支援[使用 PKCE 的瀏覽器登入](../cli_sso.md#browser-sign-in-with-pkce)，而您的 Hermes 版本必須支援自訂提供者上的 `key_cmd`。
 
 ```bash
 lite --base-url https://litellm.example.com login --pkce

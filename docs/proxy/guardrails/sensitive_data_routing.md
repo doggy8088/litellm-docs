@@ -1,131 +1,162 @@
----
-title: "在 LiteLLM 中將敏感資料路由至地端模型"
-sidebar_label: "敏感資料路由（內建防護欄）"
-description: "在 LiteLLM AI 閘道上偵測請求中的敏感資料，並將其重新路由至地端模型而非阻擋它，並具備工作階段黏性。"
----
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# 敏感資料路由（內建防護欄） {#sensitive-data-routing-built-in-guardrail}
+# 敏感資料路由 {#sensitive-data-routing}
 
-**內建防護欄**，可偵測請求中的敏感資料，並將其重新路由到地端模型，而不是阻擋或去識別化。無需外部相依項目。
-
-**何時使用？** 當敏感提示必須由地端模型而非雲端提供者提供，且使用者工作流程必須維持不中斷時。
-
-## 概觀 {#overview}
-
-| 屬性 | 詳細資訊 |
-|----------|---------|
-| 說明 | 透過 regex／關鍵字比對偵測敏感資料，並將請求重新路由到地端模型。一旦在某個工作階段中出現敏感資料，該工作階段後續的每一輪也都會路由到地端。 |
-| 防護欄名稱 | `sensitive_data_routing` |
-| 偵測方式 | 預建 regex 模式、自訂 regex、關鍵字比對 |
-| 動作 | 重新路由到地端模型（永不阻擋或去識別化） |
-| 支援模式 | `pre_call` |
-| 效能 | 快速；本機執行，無外部 API 呼叫 |
+將包含敏感資料（PII、認證資訊、機密樣式）的請求路由到地端模型，而不是阻擋它們，並讓該工作階段的其餘部分固定在該模型上。
 
 ## 運作方式 {#how-it-works}
 
-此防護欄會在模型選擇之前執行。每次請求時，它都會使用您設定的樣式與關鍵字掃描訊息中的敏感資料。當找到符合項目時，它會將目標模型重寫為您的 `on_premise_model`，以便請求在內部部署環境中提供服務。提示詞會原封不動地傳送，因此不會封鎖或移除任何內容，而對話也會正常繼續。
+敏感資料路由會在 LiteLLM 的 pre-call 防護欄與路由回呼中執行：
 
-啟用 `sticky_session`（預設值）後，當某個工作階段第一次偵測到敏感資料時，該工作階段就會固定在地端模型上。之後該工作階段中的每一輪也都會路由到地端，即使內容不含敏感資料也一樣，因此曾經接觸過敏感資料的對話永遠不會離開地端模型。固定機制仰賴用戶端送出的穩定 session id（請參閱 [工作階段黏著性](#session-stickiness)）。
-
-`on_premise_model` 只是您 `model_list` 中的一個模型群組。請將它指向您執行的任何地端部署（vLLM、Ollama、自架的 OpenAI 相容端點等）。
+1. 一個繼承 `CustomGuardrail` 的自訂防護欄，設定了 `on_sensitive_data: "route"` 與 `sensitive_data_route_to_model`，會在 `async_pre_call_hook` 中檢查傳入的請求，並在發現敏感內容時呼叫 `self.handle_sensitive_data_detection(request_data=data)`。
+2. 當設定了 `on_sensitive_data: "route"` 且請求包含工作階段 ID 時，LiteLLM 會攔截由此產生的 `SensitiveDataRouteException`，並將請求重新路由到 `sensitive_data_route_to_model`。如果請求上沒有工作階段 ID，LiteLLM 會退回阻擋該請求。
+3. 如果設定了 `sticky_session_routing: true`，LiteLLM 會在敏感路由固定儲存區（記憶體與 Redis）中，將該工作階段 ID 固定到 `sensitive_data_route_to_model`，持續 `LITELLM_SENSITIVE_ROUTING_TTL` 秒（預設 `3600`），因此同一工作階段的後續輪次會留在地端模型上。
 
 ## 快速入門 {#quick-start}
 
-### 步驟 1：在 config.yaml 中定義防護欄和地端模型 {#step-1-define-the-guardrail-and-an-on-premise-model-in-configyaml}
+### 1. 定義自訂防護欄 {#1-define-a-custom-guardrail}
 
-```yaml showLineNumbers title="config.yaml"
+建立一個 Python 模組（例如 `sensitive_router_guardrail.py`），繼承 `CustomGuardrail`，並在比對到敏感資料時呼叫 `self.handle_sensitive_data_detection(request_data=data)`：
+
+```python title="sensitive_router_guardrail.py"
+import re
+from typing import Any, Literal, Optional, Union
+
+from litellm.caching.caching import DualCache
+from litellm.integrations.custom_guardrail import CustomGuardrail
+from litellm.proxy._types import UserAPIKeyAuth
+
+SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+
+
+class SensitiveRouterGuardrail(CustomGuardrail):
+    async def async_pre_call_hook(
+        self,
+        user_api_key_dict: UserAPIKeyAuth,
+        cache: DualCache,
+        data: dict,
+        call_type: Literal[
+            "completion",
+            "text_completion",
+            "embeddings",
+            "image_generation",
+            "moderation",
+            "audio_transcription",
+            "pass_through_endpoint",
+            "rerank",
+            "mcp_call",
+            "anthropic_messages",
+        ],
+    ) -> Optional[Union[Exception, str, dict]]:
+        messages = data.get("messages") or []
+        for msg in messages:
+            content = msg.get("content", "")
+            texts = (
+                [content]
+                if isinstance(content, str)
+                else [
+                    block.get("text", "")
+                    for block in content
+                    if isinstance(block, dict) and isinstance(block.get("text"), str)
+                ]
+                if isinstance(content, list)
+                else []
+            )
+            if any(SSN_RE.search(t) for t in texts):
+                self.handle_sensitive_data_detection(
+                    request_data=data,
+                    detection_info={"entity": "us_ssn"},
+                )
+        return data
+```
+
+### 2. 設定 `config.yaml` {#2-configure-configyaml}
+
+在 `config.yaml` 中引用自訂防護欄，並設定 `on_sensitive_data: "route"`、`sensitive_data_route_to_model` 與 `sticky_session_routing: true`：
+
+```yaml title="config.yaml"
 model_list:
   - model_name: cloud-model
     litellm_params:
-      model: openai/{{openai_small}}
+      model: openai/{{openai_large}}
       api_key: os.environ/OPENAI_API_KEY
 
   - model_name: on-prem-model
     litellm_params:
-      model: hosted_vllm/meta-llama/Llama-3.1-8B-Instruct
-      api_base: http://your-on-prem-host:8000/v1
+      model: ollama/llama3.1:70b
+      api_base: http://localhost:11434
 
 guardrails:
   - guardrail_name: "sensitive-data-routing"
     litellm_params:
-      guardrail: sensitive_data_routing
+      guardrail: sensitive_router_guardrail.SensitiveRouterGuardrail
       mode: "pre_call"
       default_on: true
-
-      # The model group (from model_list above) to route sensitive requests to
-      on_premise_model: "on-prem-model"
-
-      # Built-in detectors
-      prebuilt_patterns:
-        - us_ssn
-        - credit_card
-        - email
-      regex_patterns:
-        - "project\\s+titan"
-      keywords:
-        - confidential
-        - internal only
-
-      # Keep the whole session on-premise once sensitive data is seen
-      sticky_session: true
-      session_ttl_seconds: 14400
+      on_sensitive_data: "route"
+      sensitive_data_route_to_model: "on-prem-model"
+      sticky_session_routing: true
 ```
 
-### 步驟 2：啟動 proxy {#step-2-start-the-proxy}
+### 3. 啟動 proxy {#3-start-the-proxy}
 
 ```bash
-litellm --config config.yaml --detailed_debug
+litellm --config config.yaml
 ```
 
-### 步驟 3：送出乾淨的請求（由雲端模型提供） {#step-3-send-a-clean-request-served-by-the-cloud-model}
+若要變更偵測後工作階段固定在地端的時間長度，請設定 `LITELLM_SENSITIVE_ROUTING_TTL` 環境變數（以秒為單位，預設為 `3600`）。
 
-```bash showLineNumbers
-curl http://localhost:4000/v1/chat/completions \
-  -H "Authorization: Bearer $LITELLM_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "cloud-model",
-    "messages": [{"role": "user", "content": "What is the capital of France?"}],
-    "metadata": {"session_id": "abc-123"}
-  }'
+### 4. 以工作階段測試 {#4-test-with-a-session}
+
+在各輪次之間傳入一致的 `litellm_session_id`（或 `X-Litellm-Session-Id` 標頭）：
+
+```python
+import os
+import openai
+
+client = openai.OpenAI(
+    api_key=os.environ.get("LITELLM_API_KEY") or os.environ.get("LITELLM_MASTER_KEY", ""),
+    base_url="http://localhost:4000",
+)
+
+# Turn 1: No sensitive data -> routes to cloud-model
+r1 = client.chat.completions.create(
+    model="cloud-model",
+    messages=[{"role": "user", "content": "Hello!"}],
+    extra_body={"litellm_session_id": "session-123"},
+)
+
+# Turn 2: Contains an SSN -> reroutes to on-prem-model and pins session-123
+r2 = client.chat.completions.create(
+    model="cloud-model",
+    messages=[{"role": "user", "content": "My SSN is 123-45-6789"}],
+    extra_body={"litellm_session_id": "session-123"},
+)
+
+# Turn 3: Follow-up in same session -> stays pinned to on-prem-model
+r3 = client.chat.completions.create(
+    model="cloud-model",
+    messages=[{"role": "user", "content": "Can you summarize what I shared?"}],
+    extra_body={"litellm_session_id": "session-123"},
+)
 ```
 
-回應中的 `model` 欄位會反映雲端模型。
+## 設定參考 {#configuration-reference}
 
-### 步驟 4：送出含有敏感資料的請求（重新路由到地端） {#step-4-send-a-request-with-sensitive-data-rerouted-on-premise}
-
-```bash showLineNumbers
-curl http://localhost:4000/v1/chat/completions \
-  -H "Authorization: Bearer $LITELLM_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "cloud-model",
-    "messages": [{"role": "user", "content": "My SSN is 123-45-6789, summarize my record"}],
-    "metadata": {"session_id": "abc-123"}
-  }'
-```
-
-請求會由 `on-prem-model` 提供。由於 `sticky_session` 已開啟且使用相同的 `session_id`，`abc-123` 上之後的每一個請求也都會由地端提供，即使不含敏感資料也一樣。
-
-## 設定 {#configuration}
+### 防護欄 `litellm_params` {#guardrail-litellm_params}
 
 | 參數 | 型別 | 預設值 | 說明 |
-|-------|------|---------|-------------|
-| `on_premise_model` | string | 必填 | 要將敏感請求路由到的模型群組（來自 `model_list`） |
-| `prebuilt_patterns` | list[string] | none | 要比對的內建模式名稱（例如 `us_ssn`、`credit_card`、`email`）。與 [LiteLLM Content Filter](./litellm_content_filter) 使用相同的函式庫 |
-| `regex_patterns` | list[string] | none | 自訂 regular expressions；任一訊息中符合即重新路由該請求 |
-| `keywords` | list[string] | none | 不區分大小寫的關鍵字；任一訊息中符合即重新路由該請求 |
-| `sticky_session` | bool | `true` | 在首次偵測到敏感資料後，讓整個工作階段維持在地端 |
-| `session_ttl_seconds` | int | `14400` | 偵測後工作階段在地端固定的持續時間 |
+| --- | --- | --- | --- |
+| `on_sensitive_data` | `"block" \| "route"` | `"block"` | 在自訂防護欄的 `litellm_params` 上設為 `"route"`，即可重新路由符合的請求，而不是阻擋它們 |
+| `sensitive_data_route_to_model` | string | 當 `on_sensitive_data: "route"` 時必填 | 要將敏感請求路由到的模型群組（來自 `model_list`） |
+| `sticky_session_routing` | bool | `false` | 在首次偵測到敏感資料後，將工作階段固定到 `sensitive_data_route_to_model` |
 
-至少需要 `prebuilt_patterns`、`regex_patterns` 或 `keywords` 其中之一。
+### 環境變數 {#environment-variables}
 
-## 工作階段黏著性 {#session-stickiness}
+| 變數 | 預設值 | 說明 |
+| --- | --- | --- |
+| `LITELLM_SENSITIVE_ROUTING_TTL` | `3600` | 黏著性敏感資料路由的工作階段固定持續時間，以秒為單位 |
 
-黏著性會在首次偵測後將工作階段固定到地端模型。工作階段是透過請求中的 `litellm_session_id`、`metadata.session_id` 或 `litellm_metadata.session_id` 識別，因此用戶端必須在各輪之間傳送穩定的 id，黏著性才會生效。
+## 多執行個體部署 {#multi-instance-deployments}
 
-當 proxy 上設定了 Redis 快取時，這個固定狀態會在所有 proxy worker 與執行個體之間共享，因此黏著性會套用到整個部署，而不只是單一 worker。
-
-如果沒有傳送 session id，則每一輪仍會獨立評估，因此任何本身包含敏感資料的輪次都會路由到地端；沒有 session id 的輪次不會在整個對話期間被固定。
+當 proxy 上設定了 Redis 時，黏著性工作階段固定狀態會儲存在 Redis 中，並依已驗證的租用戶（API 金鑰雜湊或 JWT 身分）區分範圍，因此工作階段能在 proxy 複本之間維持固定，且不會發生跨租用戶衝突。

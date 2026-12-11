@@ -140,7 +140,7 @@ pip install litellm==1.101.0
 | `/team/spend/by_user` | GET | 團隊內每位使用者的花費，包含 JWT 流量，並可在 Team Usage 頁面下載 CSV | [Team Budgets](../../docs/proxy/team_budgets) |
 | `/public/autorouter_presets` | GET | 在執行時提供自動路由器預設目錄，因此預設更新不需要重新建置儀表板 | [Auto Router](../../docs/proxy/auto_routing) |
 | `/scim/v2/placeholders` and `/scim/v2/placeholders/{id}/merge` | GET, POST | 列出與真實帳號對應的 SCIM 佔位使用者，並將其中一個合併到該帳號上 | [SCIM](../../docs/tutorials/scim_litellm) |
-| `/v2/organization/{organization_id}` | PATCH | 組織更新的 merge-patch（null 會清除，省略則保持不變），現在已發佈於 `/openapi.json` | [Organizations](../../docs/proxy/users) |
+| `/v2/organization/{organization_id}` | PATCH | 組織更新的 merge-patch（null 會清除，省略則保持不變），現在已發佈於 `/openapi.json` | [Organizations](../../docs/proxy/organization_budgets) |
 | `/gigachat/{endpoint}` | ANY | 原生 GigaChat API 轉送，含花費記錄 | [GigaChat](../../docs/providers/gigachat) |
 
 ## 新模型 / 更新模型 {#new-models--updated-models}
@@ -592,7 +592,7 @@ pip install litellm==1.101.0
 
 ## 支出追蹤、預算與速率限制 {#spend-tracking-budgets-and-rate-limiting}
 
-- **[預算與速率限制](../../docs/proxy/users)**
+- **[預算與速率限制](../../docs/proxy/budgets)**
     - 在 `/key/info` 和 `/v2/key/info` 上顯示每個視窗的預算用量：新增的 `budget_limits_usage` 欄位會回報 `current_spend`，針對 `budget_duration` 中的每個 `budget_limits`，並從與強制執行使用相同的計數器讀取資料 - [PR #37044](https://github.com/BerriAI/litellm/pull/37044)
     - 當 `fail_closed_budget_enforcement: true` 的最壞情況估算超過 API 金鑰剩餘預算時，預先拒絕請求，回傳 429，並同時回傳已持久化的花費與預估成本，而不是縮減保留額度並讓花費超出 `max_budget` - [PR #39214](https://github.com/BerriAI/litellm/pull/39214)
     - 透過將每個模型預算（`model_max_budget`）的計數器移至 Redis 支援的花費計數器快取中，於複本間強制執行，讓有上限的 API 金鑰在每個複本上都會收到 429，且 `/key/info` 會回報共享的 `current_spend`，而不會 `enable_redis_auth_cache` - [PR #39375](https://github.com/BerriAI/litellm/pull/39375)

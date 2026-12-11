@@ -78,5 +78,5 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 ## 另請參閱 {#see-also}
 - [proxy 快速上手](./quick_start.md)
-- [使用者管理](./users.md)
+- [使用者管理](./identity_provisioning.md)
 - [金鑰管理](./virtual_keys.md)

@@ -47,6 +47,8 @@ curl -X POST "http://localhost:4000/v1/mcp/server/{server_id}/user-credential" \
 
 關於伺服器層級設定，請參閱 [MCP 非 OAuth 驗證](./mcp_authentication.md) 與 [MCP OAuth](./mcp_oauth.md)
 
+儲存的憑證會以從 `LITELLM_SALT_KEY` 衍生的金鑰加密。若要將該金鑰交由 AWS KMS 保管，請參閱[使用 KMS 保護儲存的 MCP 憑證](./secret_managers/aws_kms.md#protect-stored-mcp-credentials-with-kms)
+
 ## 每次請求標頭覆寫 {#per-request-header-override}
 
 對於靜態憑證與 BYOK 伺服器，呼叫者可以使用 `x-mcp-{server_alias}-{header_name}` 在每次請求中提供其上游憑證。範例來說，`x-mcp-github-authorization: Bearer ghp_xxx` 會為 `github` 伺服器提供 `Authorization` 標頭。傳送 `Authorization` 時請包含 scheme；其他憑證類型則請使用上游所要求的標頭名稱，例如 `x-api-key`

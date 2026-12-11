@@ -20,7 +20,7 @@ import styles from './launch.module.css';
 為您的團隊在 Claude Code、GitHub Copilot 與 Antigravity 之間設定一個共用預算。將它們的模型請求經由 LiteLLM AI Gateway 路由，設定團隊額度，並追蹤每位成員與每個工具的用量。
 
 :::note 版本供應情形
-您可以在 LiteLLM 中使用一個整體團隊或成員預算。各工具限額與用量檢視以即將推出的 [LiteLLM 1.113.0 版本](https://github.com/BerriAI/litellm/releases)為目標。請依照[設定指南](/docs/proxy/ai_tool_budgets)進行設定。
+本篇文章中的各工具限額與用量檢視展示的是未曾發布的預覽，且在任何 LiteLLM 版本中皆無法使用。您仍可為團隊或團隊成員設定一個整體預算。[預算指南](/docs/proxy/budgets)與[團隊成員預算](/docs/proxy/team_member_budgets)僅涵蓋該設定，不包含各工具限額。
 :::
 
 {/* truncate */}
@@ -81,4 +81,4 @@ import styles from './launch.module.css';
 
 在此範例中，Alex 已花費 **$122（共 $150）**，Engineering 已花費 **$275（共 $500）**。Copilot 限額會在任一整體預算用完之前擋下請求。已在傳輸中的請求仍可能使支出超出上限，而儀表板可能落後於支出更新。
 
-請先閱讀 [AI 工具預算設定指南](/docs/proxy/ai_tool_budgets)與[團隊預算設定](/docs/proxy/team_budgets)。
+若要使用目前可用的整體團隊與成員預算，請先閱讀[團隊成員預算](/docs/proxy/team_member_budgets)與[團隊預算設定](/docs/proxy/team_budgets)。

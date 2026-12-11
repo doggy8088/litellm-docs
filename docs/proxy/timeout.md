@@ -234,6 +234,30 @@ litellm_settings:
 - 狀態列會在結果尚未明朗時就被提交，因此第一個 ping 之後才失敗的請求，會以 `200` 下的 SSE 錯誤框架返回，而不是 HTTP 錯誤狀態。任何回呼套用的錯誤轉換仍然會套用到該框架
 - LiteLLM 的 `x-litellm-*` 回應標頭此時尚未知曉，因此在有 ping 的串流上會缺少這些標頭
 
+### 上游連線 Keep-Alive 逾時 {#upstream-connection-keep-alive-timeout}
+
+`AIOHTTP_KEEPALIVE_TIMEOUT`（預設 `15` 秒）設定 LiteLLM 在整個 proxy 中保持與上游 LLM 提供者的閒置集區 TCP 連線開啟多久。當某個提供者或自架閘道比其他提供者更積極地關閉閒置連線時，降低全域變數會使其他每個提供者承受額外的 TCP 與 TLS 交握，而提高它則可能對較嚴格的上游觸發過時連線錯誤。
+
+在部署的 `litellm_params` 下設定 `keepalive_timeout`，即可僅覆寫該部署的上游閒置 keep-alive 逾時。省略 `keepalive_timeout` 的部署會繼續使用 `AIOHTTP_KEEPALIVE_TIMEOUT`。此設定控制對上游提供者的對外連線集區，與 `keepalive_seconds` 不同；後者在無聲的串流間隔期間向用戶端傳送下游 SSE `: ping` 註解。
+
+```yaml
+model_list:
+  - model_name: self-hosted-vllm
+    litellm_params:
+      model: hosted_vllm/meta-llama/Llama-3.3-70B-Instruct
+      api_base: http://vllm-gateway.internal:8000/v1
+      api_key: os.environ/VLLM_API_KEY
+      keepalive_timeout: 5
+  - model_name: openai-default
+    litellm_params:
+      model: openai/{{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+```
+
+`keepalive_timeout` 接受任何非負秒數（例如 `5`，或 `0` 以停用該部署的閒置連線重用）。它僅供操作人員使用；API 呼叫者傳送的請求層級 `keepalive_timeout` 值會被移除並忽略。在 proxy 上，LiteLLM 依有效逾時維護獨立的共用 `aiohttp` 連線集區，並且在 `DISABLE_AIOHTTP_TRANSPORT=True` 或啟用 `http2` 時，也會將 `keepalive_expiry` 傳播至原生 `httpx` 用戶端（包含 OpenAI 與 Azure 非同步用戶端）。
+
+您也可以在 Admin UI 的 **Models + Endpoints** 下設定或清除 `keepalive_timeout`：選取模型，按一下 **Edit Settings**，然後更新 **Keep-Alive Timeout (seconds)**。清除該欄位會移除覆寫，使部署回到 `AIOHTTP_KEEPALIVE_TIMEOUT`。
+
 ### 設定動態逾時 - 每個請求 {#setting-dynamic-timeouts---per-request}
 
 LiteLLM 支援針對每個請求設定 `timeout` 

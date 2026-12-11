@@ -10,9 +10,17 @@ sidebar_label: 將身分對應到虛擬金鑰
 
 ## 運作方式 {#how-it-works}
 
-LiteLLM 使用您設定的簽章金鑰、issuer 與 audience 驗證 JWT，然後查找設定的 claim。相符的對應會識別出用於授權與用量追蹤的虛擬金鑰。透過[存取管理](./access_management/overview.md)設定該金鑰的權限。
+LiteLLM 使用您設定的簽章金鑰、issuer 與 audience 驗證 JWT，然後查找設定的 claim。相符的對應會識別出用於授權與用量追蹤的虛擬金鑰。透過[存取管理](./access_management/inheritance.md)設定該金鑰的權限。
 
 如果沒有對應存在，`unregistered_jwt_client_behavior` 會決定要拒絕請求、使用標準 JWT 授權、建立金鑰，還是連結現有的金鑰。
+
+:::warning 未對應的 JWT 預設會被接受
+
+`unregistered_jwt_client_behavior` 預設為 `fallback_team_mapping`。在該模式下，沒有對應的有效 JWT，或缺少對應 claim 的 JWT，不會被拒絕。它會落入標準 JWT 授權，且永遠不會取得虛擬金鑰的模型清單、預算或速率限制。除非您在 [JWT 權限](./access_management/jwt_permissions.md)中設定 `enforce_rbac` 或 `enforce_team_based_model_access`，否則無法解析出團隊或使用者的 token 可以呼叫 proxy 上的每個模型。
+
+當只有已註冊的用戶端應該取得存取權時，請設定 `unregistered_jwt_client_behavior: reject`。只有在您希望未對應的呼叫者受其 JWT 團隊、使用者與角色設定管理時，才保留預設值。
+
+:::
 
 ## 先決條件 {#prerequisites}
 
@@ -139,18 +147,18 @@ curl -X POST '<proxy-url>/jwt/key/mapping/new' \
 
 | `unregistered_jwt_client_behavior` | 沒有對應存在時 |
 | --- | --- |
-| `fallback_team_mapping` | 使用標準 JWT 授權。這是預設值。 |
+| `fallback_team_mapping` | 使用標準 JWT 授權，沒有虛擬金鑰限制。這是預設值，且它會[接受未對應的 JWT](#how-it-works)。 |
 | `reject` | 回傳 403。 |
 | `auto_register` | 在 JWT 授權後建立虛擬金鑰與對應。可選擇先嘗試現有的金鑰。 |
 | `link_only` | 連結符合資格的現有使用者金鑰，或回傳 403。絕不建立金鑰。 |
 
-在 `reject`、`auto_register` 與 `link_only` 模式中，缺少 claim 也會回傳 403。
+在 `reject`、`auto_register` 與 `link_only` 模式中，缺少 claim 也會回傳 403。在 `fallback_team_mapping` 模式中，缺少 claim 會像未對應的 claim 一樣，落入標準 JWT 授權。
 
 ### 自動建立對應 {#create-mappings-automatically}
 
 設定 `unregistered_jwt_client_behavior: auto_register`，即可在未對應身分的第一個請求時建立金鑰與對應。使用[身分 claim 設定](./jwt_auth_reference.md#tracking-end-users--internal-users--team--org)設定您希望新金鑰繼承的使用者、團隊與組織 claim。
 
-在建立任何東西之前，LiteLLM 會執行 JWT 授權，包括設定的角色與 scope 檢查、`custom_validate` 以及電子郵件網域限制。新金鑰會繼承解析出的身分。當管理員必須在金鑰的第一個請求之前設定它時，請使用手動對應；請參閱[存取管理](./access_management/overview.md)。
+在建立任何東西之前，LiteLLM 會執行 JWT 授權，包括設定的角色與 scope 檢查、`custom_validate` 以及電子郵件網域限制。新金鑰會繼承解析出的身分。當管理員必須在金鑰的第一個請求之前設定它時，請使用手動對應；請參閱[存取管理](./access_management/inheritance.md)。
 
 設定 `auto_register_map_existing_key: true`，會先重複使用符合資格的使用者金鑰，只有在沒有符合資格的金鑰時才建立新金鑰。若要重複使用，`virtual_key_claim_field` 必須與 `user_id_jwt_field` 或 `user_email_jwt_field` 相符。需要資料庫連線。未對應的 proxy 管理員 JWT 會直接通過驗證，不建立對應。
 
@@ -231,7 +239,7 @@ curl -X POST 'http://localhost:4000/jwt/key/mapping/update' \
 | 404 | 找不到對應。 |
 | 409 | 該 issuer、claim 名稱與 claim 值已有對應存在。 |
 
-簽章、issuer、audience 或簽章金鑰錯誤，請參閱 [JWT 疑難排解](./jwt_auth_reference.md#troubleshooting)。如果對應的憑證被接受，但其資源請求被拒絕，請在[存取管理](./access_management/overview.md)中檢查連結金鑰的權限。
+簽章、issuer、audience 或簽章金鑰錯誤，請參閱 [JWT 疑難排解](./jwt_auth_reference.md#troubleshooting)。如果對應的憑證被接受，但其資源請求被拒絕，請在[存取管理](./access_management/inheritance.md)中檢查連結金鑰的權限。
 
 ## 相關指南 {#related-guides}
 

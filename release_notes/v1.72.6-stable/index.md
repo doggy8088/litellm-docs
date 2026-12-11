@@ -179,11 +179,11 @@ pip install litellm==1.72.6.post2
 ## 管理端點 / UI {#management-endpoints--ui}
 
 #### 錯誤 {#bugs-3}
-- **[使用者](../../docs/proxy/users)**
+- **[使用者](../../docs/proxy/budgets)**
     - `/user/info` - 修正傳入使用者時，在使用者 ID 中包含 `+` 的情況
     - 新增由管理員啟動的密碼重設流程 - [PR](https://github.com/BerriAI/litellm/pull/11618)
     - 修正預設使用者設定 UI 渲染錯誤 - [PR](https://github.com/BerriAI/litellm/pull/11674)
-- **[預算](../../docs/proxy/users)**
+- **[預算](../../docs/proxy/budgets)**
     - 修正建立新使用者預算時的成功訊息 - [PR](https://github.com/BerriAI/litellm/pull/11608)
 
 #### 功能 {#features-2}
@@ -214,7 +214,7 @@ pip install litellm==1.72.6.post2
 #### 功能 {#features-3}
 - **[Lasso 防護欄](../../docs/proxy/guardrails/lasso_security)**
     - [NEW] Lasso Guardrails 支援 - [PR](https://github.com/BerriAI/litellm/pull/11565)
-- **[使用者](../../docs/proxy/users)**
+- **[使用者](../../docs/proxy/budgets)**
     - 在 `organizations` 上新增 `/user/new` 參數 - 可在建立時將使用者加入組織 - [PR](https://github.com/BerriAI/litellm/pull/11572/files)
 - **在使用 bridge 邏輯時防止重複記錄** - [PR](https://github.com/BerriAI/litellm/pull/11687)
 

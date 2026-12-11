@@ -25,7 +25,7 @@ LiteLLM 會使用提供者的簽署金鑰驗證 token 的簽章、發行者與�
 | 使用 Kubernetes ServiceAccount token 驗證 pod | [驗證 Kubernetes 工作負載](./jwt_auth_reference.md#kubernetes-serviceaccount-authentication) |
 | 使用 EC2、ECS、Lambda 與其他 AWS 工作負載的 IAM 角色驗證它們 | [驗證 AWS IAM 工作負載](./jwt_auth_reference.md#aws-iam-workload-authentication) |
 
-在進行宣告對應流程之前，請先完成下方的提供者設定。請在[存取管理](./access_management/overview.md)中設定對應身分的權限。
+在進行宣告對應流程之前，請先完成下方的提供者設定。請在[存取管理](./access_management/inheritance.md)中設定對應身分的權限。
 
 <a id="connect-your-identity-provider"></a>
 
@@ -73,7 +73,7 @@ general_settings:
 
 ### 3. 對應身分 {#3-map-the-identity}
 
-設定[使用者與團隊宣告](./jwt_user_team_auth.md)或 [Virtual Key 對應](./jwt_key_mapping.md)。在測試之前，請先完成對應身分的[存取設定](./access_management/overview.md)。
+設定[使用者與團隊宣告](./jwt_user_team_auth.md)或 [Virtual Key 對應](./jwt_key_mapping.md)。在測試之前，請先完成對應身分的[存取設定](./access_management/inheritance.md)。
 
 <a id="3-send-the-access-token"></a>
 

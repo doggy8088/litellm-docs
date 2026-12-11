@@ -610,7 +610,7 @@ flowchart TD
 2. 確認支出包含 LLM、MCP 與代理程式呼叫。
 3. 選用：將團隊 `max_budget` 設為非常低的值，例如 `$0.0001`。送出一次 LLM 請求，並確認閘道傳回預算錯誤。
 
-若要在團隊到達預算前寄電子郵件給團隊，請使用[軟性預算提醒](/docs/proxy/ui_team_soft_budget_alerts)。
+若要在團隊到達預算前寄電子郵件給團隊，請使用[軟性預算提醒](/docs/proxy/budget_alerts#team-soft-budget-alerts)。
 
 ### 5b. 專案 {#5b-projects}
 

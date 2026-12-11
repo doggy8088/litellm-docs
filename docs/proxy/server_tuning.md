@@ -260,6 +260,8 @@ docker run docker.litellm.ai/berriai/litellm:latest \
 
 或將 `KEEPALIVE_TIMEOUT=95` 設為環境變數。
 
+`--keepalive_timeout` 與 `KEEPALIVE_TIMEOUT` 適用於從用戶端與負載平衡器連入 LiteLLM 的連線。對於從 LiteLLM 連往上游 LLM 提供者的閒置連線，請全域設定 `AIOHTTP_KEEPALIVE_TIMEOUT`，或在 `litellm_params` 下為每個部署設定 `keepalive_timeout`；請參閱[上游連線 Keep-Alive 逾時](./timeout#upstream-connection-keep-alive-timeout)。
+
 ## 管線化請求 {#pipelined-requests}
 
 若要記錄警告並允許管線化請求通過，請啟用 [`--log_pipelined_requests`](./cli#--log_pipelined_requests)。若要在請求於連線上重疊時重設連線，請啟用 [`--reset_pipelined_requests`](./cli#--reset_pipelined_requests)。這兩個選項預設皆為關閉。若兩者皆啟用，proxy 會重設連線。

@@ -525,6 +525,69 @@ curl http://localhost:4000/mcp-rest/tools/call \
 | `token_validation` | 否 | 在 `/token` 交換之後，針對 OAuth token 回應檢查的鍵值規則字典。任何規則不符都會以 `token_validation_failed` 失敗。可用於斷言像 `{"team.enterprise_id": "T12345"}` 之類的 tenant claim。 |
 | `token_storage_ttl_seconds` | 否 | 覆寫每位使用者 token 快取（互動式流程）的 TTL。若未設定，LiteLLM 會使用 token 回應中的 `expires_in - buffer`。 |
 
+## 大型 OAuth 授權與 Redis 狀態 {#large-oauth-grants-and-redis}
+
+互動式 MCP OAuth 流程會在重新導向到身分提供者期間，將暫時登入狀態（重新導向 URI、issuer、nonce 與請求的 scope）儲存在瀏覽器 cookie 中。瀏覽器會默默捨棄大於 4,096 位元組的 cookie。當 MCP 伺服器請求數百個 scope（例如 300 個 Datadog scope）時，加密狀態會超過該上限。
+
+沒有 Redis 時，LiteLLM 會在 `/authorize` 防止 cookie 被默默捨棄。對於已到期的授權，LiteLLM 會將請求的 scope 縮小到能放入 4,096 位元組的最寬集合。對於無法放入的有效運作中授權，LiteLLM 會回傳 HTTP 400，而不是重新導向到 `Authentication incomplete` 回呼錯誤。
+
+當 proxy 的用量快取設定了 Redis 時，LiteLLM 會將小型狀態保留在瀏覽器 cookie 中，並自動將過大的狀態移入 Redis。
+
+| 上限或設定 | 值 | 行為 |
+|------------------|-------|----------|
+| 內嵌瀏覽器 cookie 上限 | 4,096 位元組 | 小於或等於 4,096 位元組的狀態會留在瀏覽器 cookie 中，完全不讀寫 Redis。 |
+| Redis 密封狀態上限 | 128 KiB（131,072 位元組） | 最大 128 KiB 的過大狀態會儲存在 Redis 中，並使用已簽署、單次使用的 cookie handle（`redis:<nonce>.<signature>`）。超過 128 KiB 的狀態會退回 cookie 路徑。 |
+| Redis 狀態 TTL | 600 秒 | 待處理的登入項目會在 10 分鐘後到期，並在第一次成功的 `/callback` 時刪除。 |
+| 回呼重新導向 URL 警告 | 8 KiB（8,192 位元組） | 當 `/callback` 重新導向 URL 超過 8 KiB 時，LiteLLM 會記錄警告。 |
+
+### 為 OAuth 狀態設定 Redis {#configure-redis-for-oauth-state}
+
+LiteLLM 會將過大的 OAuth 狀態儲存在 `redis_usage_cache` 中。使用以下任一選項啟用 `redis_usage_cache`：
+
+1. 在 `config.yaml` 中設定 `general_settings.coordination_redis`。
+2. 在 `config.yaml` 中設定 Redis `litellm_settings.cache`。
+3. 設定 `REDIS_HOST`、`REDIS_PORT` 與 `REDIS_PASSWORD` 環境變數。
+
+僅在 `router_settings` 下設定的 Redis 不會用於 OAuth 狀態。
+
+```yaml title="config.yaml"
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+```
+
+其中：
+
+- `REDIS_HOST` 是您的 Redis 執行個體主機名稱，例如 `redis.internal`。
+- `REDIS_PORT` 是 Redis TCP 連接埠，例如 `6379`。
+- `REDIS_PASSWORD` 是儲存在您的 secret manager 中的 Redis 密碼。
+
+### 提高反向代理對大型回呼重新導向的上限 {#raise-reverse-proxy-limits-for-large-callback-redirects}
+
+身分提供者讓使用者登入後，`/callback` 會將瀏覽器重新導向到 MCP 用戶端，並帶有 `?code=<sealed_envelope>`。該授權碼攜帶請求的 scope，以便提供者在 token 回應中省略 `scope` 時，`/token` 仍可儲存它們。
+
+使用 localhost 回呼的用戶端（例如 Claude Code 或 Cursor）會繞過反向代理，不受此 URL 大小影響。當授權達到約 400 個或更多 scope 時，反向代理後方的瀏覽器回呼可能會碰到代理的請求行或標頭緩衝區上限（nginx 預設為 8 KB）。如果您在回呼重新導向上看到 HTTP 400 或 414，請提高反向代理緩衝區上限，例如在 nginx 中：
+
+```nginx
+large_client_header_buffers 4 32k;
+```
+
+### 使用 proxy 記錄驗證 {#verify-with-proxy-logs}
+
+在您的 proxy 記錄中搜尋 `mcp oauth`，確認執行的是哪條儲存路徑，並診斷過大的登入：
+
+| 記錄前綴 | 層級 | 意義與修復方式 |
+|------------|-------|-----------------|
+| `mcp oauth state: stored <N>-byte sealed state in Redis (ttl=600s)` | `INFO` | 過大的登入狀態已如預期儲存在 Redis 中。 |
+| `mcp oauth state: oversized state exceeded the 4096-byte browser cookie limit and could not be stored in Redis; narrowed requested scopes` | `WARNING` | 狀態超過 4,096 位元組且無法儲存在 Redis 中，因此 LiteLLM 縮小了請求的 scope。請設定 `general_settings.coordination_redis`、Redis `litellm_settings.cache`，或 `REDIS_*` 環境變數。 |
+| `mcp oauth: refusing to authorize server <id>, since its sealed state passes the browser's 4096-byte cookie limit` | `WARNING` | 登入因 HTTP 400 失敗，因為即使最窄的 scope 也超過 4,096 位元組，且 Redis 無法使用。請設定 `general_settings.coordination_redis`、Redis `litellm_settings.cache`，或 `REDIS_*` 環境變數。 |
+| `mcp oauth state: refusing to stash <N>-byte sealed state above the 131072-byte Redis limit` | `WARNING` | 密封狀態超過 128 KiB，並退回 cookie 處理。請減少請求的 scope 或用戶端 `state` 大小。 |
+| `mcp oauth callback: redirect URL is <N> bytes (<M> scopes), exceeding 8192 bytes` | `WARNING` | `/callback` 重新導向 URL 超過 8 KiB。如果瀏覽器回呼回傳 HTTP 400 或 414，請提高反向代理 URI 與標頭上限。 |
+
 ## OAuth 除錯 {#debugging-oauth}
 
 當 LiteLLM proxy 遠端代管，且無法存取伺服器記錄時，請啟用**除錯標頭**，以在 HTTP 回應中取得已遮蔽的驗證診斷資訊。

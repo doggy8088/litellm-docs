@@ -260,7 +260,7 @@ curl --fail-with-body --silent --show-error --get \
 
 <CustomerBudgetFallback />
 
-在金鑰上以您設定的模型別名設定 `model_max_budget` 與 `budget_fallbacks`。這些[依模型的金鑰預算](/docs/proxy/users#-virtual-key-model-specific)需要 Enterprise。共享金鑰會在呼叫者之間共用其模型預算；客戶組織、團隊與成員的硬上限在耗盡時仍會停止請求。API 設定請見 [Budget Fallbacks](/docs/proxy/budget_fallbacks)。
+在金鑰上以您設定的模型別名設定 `model_max_budget` 與 `budget_fallbacks`。這些[依模型的金鑰預算](/docs/proxy/per_model_budgets#add-model-specific-budgets-to-keys)需要 Enterprise。共享金鑰會在呼叫者之間共用其模型預算；客戶組織、團隊與成員的硬上限在耗盡時仍會停止請求。API 設定請見 [Budget Fallbacks](/docs/proxy/budget_fallbacks)。
 
 ## OSS 與 Enterprise {#oss-and-enterprise}
 

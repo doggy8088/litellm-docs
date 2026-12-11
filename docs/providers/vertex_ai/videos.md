@@ -299,7 +299,7 @@ print(response.usage)  # {"duration_seconds": 5.0}
 
 ## 速率限制 {#rate-limits}
 
-在 proxy 上，建立一段 Veo 影片、每次編輯、每次狀態檢查與每次內容下載，都各算一次請求，會記入 RPM 限制；TPM 限制不會阻擋 Veo，因為影片呼叫回報 0 個 token。請參閱[影片生成的速率限制](../../proxy/users.md#rate-limits-for-video-generation)。
+在 proxy 上，建立一段 Veo 影片、每次編輯、每次狀態檢查與每次內容下載，都各算一次請求，會記入 RPM 限制；影片呼叫回報 0 個 token，因此不會用掉任何 TPM 限制，不過若 TPM 限制已被其他流量填滿，仍會拒絕這些呼叫。請參閱[影片生成的速率限制](../../proxy/rate_limits.md#rate-limits-for-video-generation)。
 
 ## 疑難排解 {#troubleshooting}
 

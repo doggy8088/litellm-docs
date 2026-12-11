@@ -44,4 +44,8 @@ description: 在 LiteLLM 中為每個 AI 代理程式賦予各自的 Okta 或 Mi
 | Microsoft Entra | v1.105.0（v1.108.28 LTS） | Entra API 應用程式（v2 權杖）、代理程式應用程式、`service_principal_id`、Microsoft SSO、`config.yaml` 與測試呼叫 | [Microsoft Entra 設定](./entra_setup.md) |
 | Okta | v1.114.0（dev 版本） | Okta 自訂授權伺服器、代理程式應用程式、`config.yaml`、註冊與測試呼叫 | [Okta 設定](./okta_setup.md) |
 | 子代理程式與 MCP | v1.114.0（Okta 鏈／ID-JAG） | 多代理程式鏈（Okta `act` 權杖）、MCP 伺服器憑證模式，以及傳入的 Okta ID-JAG | [子代理程式與 MCP](./subagents_and_mcp.md) |
-| 正式環境與錯誤 | v1.105.0+ | 安全性檢查清單、封鎖受管理代理程式的新呼叫、常見陷阱與確切的錯誤修正方式 | [最佳做法與疑難排解](./best_practices.md) |
+| 正式環境與錯誤 | Microsoft Entra v1.105.0+；Okta v1.114.0+ | 安全性檢查清單、封鎖受管理代理程式的新呼叫、常見陷阱與確切的錯誤修正方式 | [最佳做法與疑難排解](./best_practices.md) |
+
+## 追蹤代理程式支出 {#track-agent-spend}
+
+對於以 Okta Agent Identity 驗證的模型請求，請在 Customer Management 中[追蹤客戶支出](./spend_tracking_customers.md)，或從委派的 Okta 權杖[追蹤員工支出](./spend_tracking_internal_users.md)。委派請求可以同時記錄客戶與已驗證的員工。

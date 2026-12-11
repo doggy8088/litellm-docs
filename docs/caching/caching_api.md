@@ -1,8 +1,8 @@
 # 托管快取 - api.litellm.ai（已移除） {#hosted-cache---apilitellmai-removed}
 
-由 api.litellm.ai 支援的托管快取已從 LiteLLM 中移除。`"hosted"` 不是有效的 `Cache(type=...)` 值，傳入它會使快取失去後端，因此下一個 `completion()` 請求會引發 `AttributeError: 'Cache' object has no attribute 'cache'`
+由 api.litellm.ai 支援的托管快取已從 LiteLLM 中移除。`"hosted"` 不是有效的 `Cache(type=...)` 值。
 
-請改用下列支援的後端之一：`local`（預設，記憶體中）、`redis`、`redis-semantic`、`valkey-semantic`、`qdrant-semantic`、`s3`、`gcs`、`azure-blob` 或 `disk`。請參閱 [快取 - 記憶體中、Redis、s3、gcs、Redis 語意快取、磁碟](./all_caches.md) 以了解各自的設定方式。以下範例使用預設的記憶體中快取
+請改用下列支援的後端之一：`local`（預設，記憶體中）、`redis`、`redis-semantic`、`valkey-semantic`、`qdrant-semantic`、`s3`、`gcs` 或 `azure-blob`。請參閱 [快取 - 記憶體中、Redis、s3、gcs、Redis 語意快取](./all_caches.md) 以了解各自的設定方式。以下範例使用預設的記憶體中快取。
 
 ## 快速開始使用 - Completion {#quick-start-usage---completion}
 ```python

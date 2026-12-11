@@ -35,7 +35,7 @@ LiteLLM 支援兩個獨立的 trace-id 標記，並在代理程式上於 `litell
 4. 設定 **Max Iterations** 以限制每個工作階段的 LLM 請求次數
 5. 設定 **Max Budget Per Session ($)** 以限制每個工作階段的支出
 
-trace-id 標記會儲存在代理程式的 `litellm_params` 上。預算控制（`max_iterations`、`max_budget_per_session`）則儲存在虛擬金鑰的中繼資料中。
+trace-id 標記與預算控制（`max_iterations`、`max_budget_per_session`）都儲存在代理程式的 `litellm_params` 上。
 
 ## 透過 API 設定 {#configuring-via-api}
 
@@ -174,7 +174,7 @@ curl -X POST 'http://localhost:4000/chat/completions' \
 {
   "error": {
     "message": "Session budget exceeded for session session-abc-123. Current spend: $5.0032, max_budget_per_session: $5.00.",
-    "type": "budget_exceeded",
+    "type": "throttling_error",
     "code": 429
   }
 }

@@ -256,32 +256,3 @@ curl http://0.0.0.0:4000/v1/audio/speech \
 AWS Polly 提供神經式與標準文字轉語音引擎，支援多種語音與語言。
 
 請參閱 [AWS Polly 提供者文件](../docs/providers/aws_polly) 以取得詳細的使用範例。
-
-## Enterprise LiteLLM Proxy - 設定最大請求檔案大小  {#enterprise-litellm-proxy---set-max-request-file-size}
-
-當您想要限制送往 `audio/transcriptions` 的請求檔案大小時，請使用此功能
-
-```yaml
-- model_name: gpt-transcribe
-  litellm_params:
-    model: gpt-transcribe
-    api_key: sk-*******
-    max_file_size_mb: 0.00001 # max file size in MB  (Set this intentionally very small for testing)
-  model_info:
-    mode: audio_transcription
-```
-
-使用有效檔案送出測試請求
-```shell
-curl --location 'http://localhost:4000/v1/audio/transcriptions' \
---header "Authorization: Bearer $LITELLM_API_KEY" \
---form 'file=@"/Users/ishaanjaffer/Github/litellm/tests/gettysburg.wav"' \
---form 'model="gpt-transcribe"'
-```
-
-
-預期會看到以下回應 
-
-```shell
-{"error":{"message":"File size is too large. Please check your file size. Passed file size: 0.7392807006835938 MB. Max file size: 0.0001 MB","type":"bad_request","param":"file","code":500}}%  
-```

@@ -19,7 +19,7 @@ import SinceVersion from '@site/src/components/SinceVersion';
 | ----------- | ---------------- | --------------------------------------------------------------------------------- |
 | `ttl`       | _Optional(int)_  | 會將回應快取使用者定義的時間長度（以秒為單位）          |
 | `s-maxage`  | _Optional(int)_  | 只會接受在使用者定義範圍內（以秒為單位）的快取回應 |
-| `no-cache`  | _Optional(bool)_ | 不會將回應儲存在快取中。                                             |
+| `no-cache`  | _Optional(bool)_ | 為 true 時，略過快取查詢並取得新的回應。                                             |
 | `no-store`  | _Optional(bool)_ | 不會快取回應                                                       |
 | `namespace` | _Optional(str)_  | 會將回應快取在使用者定義的命名空間下                            |
 

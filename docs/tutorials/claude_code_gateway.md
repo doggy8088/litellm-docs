@@ -12,7 +12,7 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 使用 [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) 登入流程，由 LiteLLM 實作其閘道通訊協定。請求會從 Claude Code 直接送到 LiteLLM，由 LiteLLM 處理提供者憑證，並依使用者與團隊追蹤使用量。
 
-參閱[身分與預算](../proxy/identities_and_budgets.md#set-monthly-allowances-for-sso-users-without-scim)，為這些工作階段選擇個人預算或團隊成員預算，無需發行虛擬金鑰或設定 SCIM。
+參閱[為沒有 SCIM 的 SSO 使用者設定每月額度](../proxy/identity_provisioning.md#set-monthly-allowances-for-sso-users-without-scim)，為這些工作階段選擇個人預算或團隊成員預算，無需發行虛擬金鑰或設定 SCIM。
 
 <span id="1-turn-the-gateway-on" />
 
@@ -58,7 +58,7 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 使用您組織的 SSO 登入 LiteLLM。推論使用閘道的提供者憑證，費用由您的組織承擔。不需要 Claude 訂閱。
 
-**先決條件：** [`lite` CLI](../proxy/management_cli.md)，以及已 [啟用 CLI SSO](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag) 的閘道。
+**先決條件：** [`lite` CLI](../proxy/management_cli.md)，以及已[設定 CLI SSO](../proxy/cli_sso.md#configuration) 的閘道。
 
 ### 設定一次 {#configure-once}
 
@@ -83,7 +83,7 @@ lite claude
 
 使用您自己的 Claude 訂閱進行推論，同時透過 LiteLLM 路由請求。您的 claude.ai 登入會保持有效。
 
-**先決條件：** [`lite` CLI](../proxy/management_cli.md)，以及已設定 [CLI 登入](../proxy/cli_sso.md#prerequisites---start-litellm-proxy-with-beta-flag) 與 [Claude 訂閱路由](./claude_code_max_subscription.md#step-1-configure-litellm-proxy) 的閘道。
+**先決條件：** [`lite` CLI](../proxy/management_cli.md)，以及已設定 [CLI 登入](../proxy/cli_sso.md#configuration) 與 [Claude 訂閱路由](./claude_code_max_subscription.md#step-1-configure-litellm-proxy) 的閘道。
 
 ### 設定一次 {#configure-once-1}
 

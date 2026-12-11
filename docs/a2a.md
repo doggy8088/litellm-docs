@@ -5,7 +5,9 @@ import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
 
 # Agent Gateway (A2A Protocol) - 概覽 {#agent-gateway-a2a-protocol---overview}
 
-在 LiteLLM AI Gateway 新增 A2A Agents、透過 A2A Protocol 呼叫 agents，並在 LiteLLM Logs 追蹤 request/response logs。管理哪些 Teams、Keys 可以存取哪些已上線的 Agents。
+透過 LiteLLM 註冊並呼叫 A2A 代理程式。控制哪些團隊與金鑰可以呼叫每個代理程式，並在 Logs 中檢視請求與回應。
+
+使用 [Agent Identity](./proxy/agent_identity/overview.md) 將代理程式連接到 Okta 或 Microsoft Entra。對於以 Okta Agent Identity 驗證的模型請求，請依[客戶](./proxy/agent_identity/spend_tracking_customers.md)或[員工](./proxy/agent_identity/spend_tracking_internal_users.md)追蹤支出。
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} highlight="A2A agents" />
 

@@ -19,6 +19,12 @@ import TabItem from '@theme/TabItem';
 
 請保留本參考文件以查閱 `/customer/*`、舊版身分欄位、預算、模型限制與物件權限。如需現有儀表板，請參閱[舊版客戶用量](./customer_usage.md)。
 
+:::info 客戶與 internal users
+
+本頁的客戶 ID 欄位絕不會使請求以 LiteLLM internal user 身分執行，即使該 ID 與某位 internal user 相符。請參閱[客戶與 internal users](./multi_tenant_architecture.md#customers-vs-internal-users)。
+
+:::
+
 ## 追蹤客戶花費 + 權限 {#tracking-customer-spend--permissions}
 
 ### 1. 使用客戶 ID 發出 LLM API 請求 {#1-make-llm-api-call-w-customer-id}
@@ -508,7 +514,7 @@ curl -X POST 'http://localhost:4000/chat/completions' \
 
 該 customer 會受預設 budget 限制（RPM、TPM 與 $ budget）約束。具有明確 budget 的 customer 不受影響，而預設值也適用於資料庫中尚不存在的 customer。LiteLLM 會快取 budget 物件 60 秒，因此對其所做的編輯最多需要一分鐘才會生效。
 
-浮點設定 `max_end_user_budget` 不再強制；如果您的設定中有它，請依上方所示將其改為 `max_end_user_budget_id`。
+如果您的設定中有 `max_end_user_budget`，請參閱[客戶預算](./access_management/inheritance.md#customer-budget-resolution)。
 
 此預設會套用到所有進入 customer tracking 的 ID，包括 agent client 傳送的每次 session ID。若您想讓這些 ID 不進入 customer table，同時讓真實客戶保留預設 budget，請參閱 [限制哪些 ID 會成為客戶](#restricting-which-ids-become-customers)。
 

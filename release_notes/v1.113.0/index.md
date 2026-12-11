@@ -56,7 +56,22 @@ pip install litellm==1.113.0
 
 自 [`v1.112.0`](/release_notes/v1.112.0/v1-112-0)（前一個穩定版本）以來的變更，升級時需要採取行動。
 
-**路由至 OpenAI 模型的 `/v1/messages` 請求若傳送 `container`、`top_k`、`inference_geo` 或程式碼執行 `allowed_callers`，現在會回應 400。** 過去這些欄位會被忽略。請從路由至 OpenAI 模型的 `/v1/messages` 請求中移除這些欄位。在同一項變更中，1 小時快取標記會以 2 倍寫入 OpenAI 的 12 小時快取，且金鑰允許清單、工具政策與內容防護欄現在會對任何模型的 MCP 生效。請參閱 [PR #54173](https://github.com/BerriAI/litellm/pull/54173)。
+**當參數捨棄功能關閉時，透過 Responses API 路由至 OpenAI 模型的 `/v1/messages` 請求若包含 `container`、`top_k`、`inference_geo` 或不受支援的工具 `allowed_callers` 值，現在會回傳 HTTP 400。**`allowed_callers: ["direct"]` 的工具仍可運作。為確保既有用戶端繼續運作，請在相關部署上設定 `drop_params: true`。LiteLLM 將如 v1.113.0 之前一樣捨棄不受支援的欄位。
+
+在 `config.yaml` 中，將 `drop_params: true` 加入 `model_list` 內該部署既有的 `litellm_params`，然後重新啟動 proxy 以載入設定。
+
+```yaml
+model_list:
+  - model_name: my-openai-model
+    litellm_params:
+      model: openai/gpt-5-mini
+      api_key: os.environ/OPENAI_API_KEY
+      drop_params: true
+```
+
+對於資料庫支援的部署，請在 Admin UI 中開啟該模型，選取 **Edit Settings**，將 `"drop_params": true` 加入 **LiteLLM Params** JSON，然後選取 **Save Changes**。若要全 proxy 啟用，請在 `config.yaml` 的 `litellm_settings` 下設定 `drop_params: true`。請參閱 [Drop Unsupported Params](/docs/completion/drop_params)。
+
+用戶端也可以直接在請求中省略不受支援的欄位。作為同一變更的一部分，1 小時快取標記會以 2 倍寫入 OpenAI 的 12 小時快取，而金鑰允許清單、工具政策與內容防護欄現在適用於任何模型上的 MCP。請參閱 [PR #54173](https://github.com/BerriAI/litellm/pull/54173)。
 
 **非管理員金鑰需要在 `allowed_passthrough_routes` 中加入 `/watsonx` 與 `/langfuse`。** 這些傳遞路由會以 proxy 自身的憑證轉發，過去任何有效的金鑰都可以使用它們。非管理員金鑰現在會失去 `/watsonx` 與 `/langfuse`，直到管理員授予該路由，因此請為使用這些路由的金鑰將兩個路由都加入 `allowed_passthrough_routes`。請參閱 [PR #55007](https://github.com/BerriAI/litellm/pull/55007)。
 
@@ -313,7 +328,7 @@ pip install litellm==1.113.0
 - 修正 Rust 閘道上 `metadata.user_id` 中指名的終端使用者跳過預算與模型檢查的問題 - [PR #54818](https://github.com/BerriAI/litellm/pull/54818)
 - 修正 Rust 閘道提供的 `/v1/messages` 答案缺少 `x-litellm-response-cost` 標頭的問題 - [PR #54963](https://github.com/BerriAI/litellm/pull/54963)
 - 將啟用 `enable_pre_call_checks` 的 `/v1/messages` 改為保持原生，且 400 不再列出 token 數量 - [PR #53039](https://github.com/BerriAI/litellm/pull/53039)
-- 將通往 OpenAI 模型的 `/v1/messages` 改為以 400 拒絕 `container`、`top_k` 與 `inference_geo` - [PR #54173](https://github.com/BerriAI/litellm/pull/54173)
+- 變更經 Responses API 路由至 OpenAI 模型的 `/v1/messages`，在參數捨棄功能關閉時以 HTTP 400 拒絕 `container`、`top_k` 與 `inference_geo` - [PR #54173](https://github.com/BerriAI/litellm/pull/54173)
 - 將 `/v1/messages` 改為在 thinking 未回報 token 數時將 `reasoning_tokens` 記錄為 0 - [PR #54954](https://github.com/BerriAI/litellm/pull/54954)
 - 改善 Rust 閘道以原生方式將 `safeguards` 轉發給提供者，如 Claude Code 自動模式所傳送 - [PR #55110](https://github.com/BerriAI/litellm/pull/55110)
 

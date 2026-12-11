@@ -1027,7 +1027,7 @@ general_settings:
 
 Proxy 會在嘗試每個備援目標之前，重新檢查呼叫用 key 與使用者的預算，因此這不需要任何設定。超出預算的目標會被略過。當沒有可負擔的目標可用時，呼叫者會收到主要模型本身的錯誤。主要嘗試本身永遠不會被阻擋，因此零成本模型在上限下仍可運作，而零成本的備援目標則一律允許。此檢查涵蓋 `fallbacks`、`context_window_fallbacks`、`content_policy_fallbacks` 和 `default_fallbacks`。
 
-此備援檢查涵蓋金鑰與使用者的整體 `max_budget`，以及團隊成員的每模型上限。它不會重新檢查團隊或團隊成員的整體預算、終端使用者／組織／全域預算、一般的金鑰／使用者／團隊 `model_max_budget`，或金鑰的滾動式 `budget_limits`。它會在不預留資金的情況下讀取支出，因此並行的備援可能會跨越上限。不要將原始模型別名的預算視為橫跨所有備援群組的一個強制上限；請參閱[別名報表與預算](./cost_tracking.md#track-a-public-model-alias)。
+此備援檢查涵蓋金鑰的整體 `max_budget`、使用者在涵蓋該金鑰時的整體 `max_budget`，以及團隊成員的每模型上限，外加組織、專案與標籤的每模型上限 <SinceVersion v="1.114.0-rc.1" />。它不會重新檢查團隊或團隊成員的整體預算、終端使用者／組織／全域預算、一般的金鑰／使用者／團隊 `model_max_budget`，或金鑰的滾動式 `budget_limits`。它會在不預留資金的情況下讀取支出，因此並行的備援可能會跨越上限。不要將原始模型別名的預算視為橫跨所有備援群組的一個強制上限；請參閱[別名報表與預算](./cost_tracking.md#track-a-public-model-alias)。
 
 ```yaml keep-model-ids
 model_list:

@@ -1,102 +1,49 @@
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+---
+title: 預算備援
+description: 當虛擬金鑰對所請求模型的每模型預算耗盡時，將該金鑰的請求重新導向備援鏈中的下一個模型。
+---
 
 # 預算備援 {#budget-fallbacks}
 
 <SinceVersion v="1.92.0" />
 
-當金鑰的 [`model_max_budget`](./users#-virtual-key-model-specific) 超出上限時，將請求重新路由到備援模型，而不是回傳 `budget_exceeded` 錯誤。
+虛擬金鑰上的 `budget_fallbacks` 會在金鑰對所請求模型的[每模型預算](./per_model_budgets.md)耗盡時，將請求傳送到另一個模型，而不是以 [`budget_exceeded` 錯誤](./budget_exceeded_errors.md)拒絕它。它與金鑰的其他欄位一同設定，僅作用於金鑰自己的 `model_max_budget`，而該功能需要 Enterprise 授權。
 
-預設情況下，金鑰在某個模型上的花費一旦超過上限，`model_max_budget` 就會阻擋請求。`budget_fallbacks` 可讓您直接在金鑰上設定依模型的備援鏈，請求會悄悄重新路由到鏈中第一個仍有預算的備援。支出會歸屬於備援模型，而不是已耗盡的模型。
+## 運作方式 {#when-it-triggers}
 
-這是虛擬金鑰設定，不需要變更 `config.yaml` 或路由器層級的備援。
+<span id="chained-fallbacks" />
 
-## 觸發時機 {#when-it-triggers}
+LiteLLM 在驗證請求時檢查金鑰的每模型預算。當所請求模型的 `model_max_budget` 項目已達到其 `budget_limit`，且 `budget_fallbacks` 有該模型的鏈時，LiteLLM 依序嘗試該鏈。它取第一個仍在金鑰每模型預算內的模型，無論是因為沒有項目涵蓋它，還是因為其項目還有空間，並將請求的 `model` 改寫為它。回應、支出記錄與每模型支出都記錄備援模型。如果鏈中沒有模型有空間，請求會得到原始的 `budget_exceeded` 錯誤。
 
-備援會在下列條件全部成立時套用：
+所選的備援必須是金鑰及其團隊可以呼叫的模型。如果不是，請求會以原始錯誤失敗，LiteLLM 不會嘗試後續項目。`config.yaml` 中的路由器 `fallbacks` 是獨立功能。除了提供者錯誤之外，當[團隊成員的每模型預算](./per_model_budgets.md#limits)耗盡時，它們也會接手。
 
-金鑰已為所請求的模型設定 `model_max_budget`，且該模型上的累積花費已超過其 `budget_limit`。金鑰在 `budget_fallbacks` 中也有該請求模型的項目。鏈中第一個本身仍在預算內的備援（可能是因為它沒有 `model_max_budget` 項目，也可能是因為其上限尚未達到）會被選中；若每個備援都超出預算，就會引發原始的 `BudgetExceededError`。
+## 支援的範圍 {#supported-scopes}
 
-路由器層級的備援（`config.yaml` 中的 `fallbacks: [{model: [...]}]`）不受影響，仍會在下游提供者發生錯誤時運作。`budget_fallbacks` 僅適用於驗證層內、針對每個金鑰的 `model_max_budget` 檢查。
+僅虛擬金鑰。當 `/user/new` 建立金鑰時，它會將 `budget_fallbacks` 複製到該金鑰上。其他範圍的每模型預算在[每模型預算](./per_model_budgets.md)中說明。
+
+## 設定 {#settings}
+
+<span id="updating-an-existing-key" />
+
+| 欄位 | 設定位置 | 作用 |
+| --- | --- | --- |
+| `budget_fallbacks` | 金鑰，在 `/key/generate`、`/key/update` 或 `/user/new` 上。在 Admin UI 中，建立金鑰時 **Optional Settings** 下的 **Budget Fallbacks**，以及金鑰的編輯頁面 | 將模型名稱對應到金鑰對該模型的上限耗盡後要嘗試的有序模型清單 |
+| `model_max_budget` | 金鑰，在 `budget_fallbacks` 旁。在 Admin UI 中為 **Per-Model Budgets** | 觸發備援的每模型上限，格式為 `{"<model>": {"budget_limit": <usd>, "time_period": "<duration>"}}` |
 
 ## 快速開始 {#quick-start}
 
-### 1. 建立一個具有每模型預算與備援鏈的金鑰 {#1-generate-a-key-with-a-per-model-budget-and-a-fallback-chain}
+這把金鑰每天可以在 `{{anthropic_large}}` 上花費 $0.01。一旦耗盡，它對 `{{anthropic_large}}` 的請求會在 `{{openai_large}}` 上執行，呼叫者不會看到錯誤。
 
 ```bash
-curl 'http://0.0.0.0:4000/key/generate' \
-  --header "Authorization: Bearer $LITELLM_API_KEY" \
-  --header 'Content-Type: application/json' \
-  --data '{
-    "model_max_budget": {
-      "anthropic-haiku-4-5": {"budget_limit": 0.01, "time_period": "1d"}
-    },
-    "budget_fallbacks": {
-      "anthropic-haiku-4-5": ["{{openai_large}}"]
-    }
+curl -X POST "$LITELLM_BASE_URL/key/generate" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model_max_budget": {"{{anthropic_large}}": {"budget_limit": 0.01, "time_period": "1d"}},
+    "budget_fallbacks": {"{{anthropic_large}}": ["{{openai_large}}"]}
   }'
 ```
 
-`budget_fallbacks` 是以主要模型名稱為鍵的 `Dict[str, List[str]]`，其值是該模型的有序備援鏈。
+## 限制 {#limits}
 
-### 2. 傳送請求 {#2-send-a-request}
-
-照常將用戶端指向主要模型：
-
-```bash
-curl 'http://0.0.0.0:4000/v1/chat/completions' \
-  --header 'Authorization: Bearer <sk-generated-key>' \
-  --header 'Content-Type: application/json' \
-  --data '{
-    "model": "anthropic-haiku-4-5",
-    "messages": [{"role": "user", "content": "hello"}]
-  }'
-```
-
-只要金鑰仍在其 `anthropic-haiku-4-5` 上限之下，請求就會在 `anthropic-haiku-4-5` 上執行。一旦超過上限，後續請求就會由 `{{openai_large}}` 透明地提供服務，呼叫端不會看到任何 `budget_exceeded` 錯誤。
-
-### 3. 確認重新導向 {#3-confirm-the-reroute}
-
-`/spend/logs?api_key=<sk-generated-key>` 會將備援後的用量歸屬於 `{{openai_large}}`（包括部署與 `model_group`），因此成本追蹤、標記與每模型預算仍可保持準確。
-
-## 串聯備援 {#chained-fallbacks}
-
-每個清單項目會依序嘗試，第一個仍在自身 `model_max_budget` 內的備援會勝出。也就是說，您可以定義一條分層鏈，依序降級到越來越便宜或上限越來越高的模型：
-
-```bash
-curl 'http://0.0.0.0:4000/key/generate' \
-  --header "Authorization: Bearer $LITELLM_API_KEY" \
-  --header 'Content-Type: application/json' \
-  --data '{
-    "model_max_budget": {
-      "{{openai_large}}":   {"budget_limit": 5.0,  "time_period": "1d"},
-      "{{anthropic}}": {"budget_limit": 2.0,  "time_period": "1d"},
-      "{{openai_small}}":    {"budget_limit": 1.0,  "time_period": "1d"}
-    },
-    "budget_fallbacks": {
-      "{{openai_large}}": ["{{anthropic}}", "{{openai_small}}"]
-    }
-  }'
-```
-
-對 `{{openai_large}}` 的請求會停留在 `{{openai_large}}`，直到用完每天 $5，接著切換到 `{{anthropic}}`，直到該金鑰達到每天 $2，再切換到 `{{openai_small}}`。如果 `{{openai_small}}` 也超過每天 $1 的上限，請求最終會回傳 `budget_exceeded`。
-
-金鑰上沒有任何 `model_max_budget` 項目涵蓋的備援，在這項預算檢查中會被視為無上限，因此一旦走訪到它，一定會被選中。
-
-## 更新既有金鑰 {#updating-an-existing-key}
-
-使用 `/key/update` 來變更備援鏈，而不必重新產生金鑰：
-
-```bash
-curl 'http://0.0.0.0:4000/key/update' \
-  --header "Authorization: Bearer $LITELLM_API_KEY" \
-  --header 'Content-Type: application/json' \
-  --data '{
-    "key": "sk-generated-key",
-    "budget_fallbacks": {"anthropic-haiku-4-5": ["{{openai_large}}", "{{openai_small}}"]}
-  }'
-```
-
-## 相關內容 {#related}
-
-[虛擬金鑰 model_max_budget](./users#-virtual-key-model-specific)、[備援管理端點](./fallback_management)與[可靠性與備援](./reliability)。
+LiteLLM 依金鑰或團隊的 `router_settings.model_group_alias` 解析後剩下的模型名稱查找鏈，並且僅當該名稱是請求主體的頂層 `model` 時才重新導向。在請求其他地方指名的模型，例如 `session.model`，會以 `budget_exceeded` 失敗。當它遍歷鏈時，LiteLLM 僅檢查金鑰自己的每模型預算。其他每模型預算，例如擁有者與團隊的預算，隨後會在備援模型上執行，仍可拒絕它。

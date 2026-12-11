@@ -517,7 +517,7 @@ database:
 ### --local {#--local}
   - **預設值：** `False`
   - **類型：** `bool`（旗標）
-  - 用於本機除錯用途。
+  - 為向後相容性保留的無作用旗標。
   - **用法：** 
      ```shell
      litellm --local
@@ -527,7 +527,7 @@ database:
 
 ### --test {#--test}
   - **類型：** `bool`（旗標）
-  - 用於進行測試請求的 Proxy chat completions URL。
+  - 向本機 proxy 傳送測試 chat completion 請求（使用 `--host` 與 `--port`，若有設定則使用 `LITELLM_MASTER_KEY`）。
   - **用法：** 
      ```shell
      litellm --test

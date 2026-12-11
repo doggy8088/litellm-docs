@@ -21,9 +21,15 @@ import Image from '@theme/IdealImage';
 | 中的 `service_account_id` metadata | 未設定 | 一旦設定即不可變更 |
 | `team_member_key_duration` | 繼承 | 不繼承 |
 
+:::info 服務帳戶不能持有管理員角色
+
+服務帳戶金鑰絕不會以 proxy 管理員或團隊管理員身分運作。[服務帳戶](./multi_tenant_architecture.md#service-accounts)說明了原因，以及管理員自動化應改用什麼。
+
+:::
+
 ## 預算與限制 {#budgets--limits}
 
-服務帳戶金鑰使用團隊的限制，也可以有自己的限制。請參閱[身分與預算](./identities_and_budgets.md)，了解這些上限如何組合，以及服務帳戶金鑰為何不會繼承 proxy 管理員角色。
+服務帳戶金鑰使用團隊的限制，也可以有自己的限制。請參閱[預算優先順序](./access_management/inheritance.md#budgets)，了解這些上限如何組合。
 
 - 在金鑰上設定 `max_budget`、`tpm_limit` 或 `rpm_limit`，以新增金鑰專屬限制。
 - `team_member_key_duration`（一項控制團隊成員金鑰有效期長度的企業功能）不適用於服務帳戶金鑰。

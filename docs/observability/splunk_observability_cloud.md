@@ -61,7 +61,7 @@ litellm --config /path/to/config.yaml
 
 1. 在 Splunk Observability Cloud 中，開啟 **APM** / **Traces**（產品名稱可能會因版本而異）。
 2. 依服務名稱篩選（`OTEL_SERVICE_NAME`，若未設定則預設為 `litellm`）。
-3. 視需要在 LiteLLM 的環境中設定 `OTEL_DEBUG=True`，以便在記錄中顯示 exporter 問題（請參見 [OpenTelemetry troubleshooting](/docs/observability/opentelemetry_integration#not-seeing-traces-land-on-integration)）。
+3. 視需要在 LiteLLM 的環境中設定 `DEBUG_OTEL=True`，以便在記錄中顯示 exporter 問題（請參見 [OpenTelemetry troubleshooting](/docs/observability/opentelemetry_integration#not-seeing-traces-land-on-integration)）。
 
 ## 另請參閱 {#see-also}
 
