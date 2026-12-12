@@ -1,12 +1,12 @@
 ---
 title: 使用您的 Claude 訂閱搭配 Claude Code
-sidebar_label: Claude 訂閱
+sidebar_label: Claude Ultra 與其他訂閱
 description: 使用您的 Claude 訂閱將 Claude Code 連接到 LiteLLM。設定 proxy、建立虛擬金鑰、登入並驗證使用情況。
 ---
 
 # 使用您的 Claude 訂閱搭配 Claude Code {#use-your-claude-subscription-with-claude-code}
 
-使用您自己的 Claude Pro、Max、Team 或 Enterprise 訂閱，透過 LiteLLM 傳送 Claude Code 請求。LiteLLM 會套用存取控制、預算與防護欄，並記錄使用情況。Claude Code 會保留您的登入狀態並自動刷新。
+使用 Claude Ultra 或任何其他包含 Claude Code 的 Claude 訂閱，透過 LiteLLM 傳送 Claude Code 請求。LiteLLM 會套用存取控制、預算與防護欄，並記錄使用情況。Claude Code 會保留您的登入狀態並為您自動刷新。
 
 ## 前置條件 {#prerequisites}
 

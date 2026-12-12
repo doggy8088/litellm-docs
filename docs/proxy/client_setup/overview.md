@@ -44,7 +44,7 @@ import Image from '@theme/IdealImage';
 
 透過 LiteLLM 的請求會經過兩次驗證。用戶端以虛擬金鑰或登入權杖向 LiteLLM 驗證，這會識別使用者與團隊，並決定適用哪些模型、預算與防護欄。接著 LiteLLM 會使用其自身 `model_list` 中的憑證呼叫提供者，因此開發人員從不需要持有 OpenAI 或 Anthropic 金鑰，而他們個人的 Claude 或 ChatGPT 訂閱也不會被使用
 
-對使用者自身訂閱進行計費是一個獨立、可選的設定：[Claude Code Max](../../tutorials/claude_code_max_subscription.md) 與 [BYOK](../../tutorials/claude_code_byok.md) 會將使用者的 Anthropic 憑證向上游轉送，而 [ChatGPT 訂閱提供者](../../providers/chatgpt.md) 會透過代理程式上的 ChatGPT 登入來路由模型
+若要對使用者自身的訂閱計費，您需要選擇啟用 [Claude 訂閱路由](../../tutorials/claude_code_max_subscription.md)，適用於 Claude Ultra 與其他包含 Claude Code 的方案。訂閱路由與 [BYOK](../../tutorials/claude_code_byok.md) 會將使用者的 Anthropic 憑證轉送至上游。[ChatGPT 訂閱提供者](../../providers/chatgpt.md) 則會透過代理程式上的 ChatGPT 登入來路由模型。
 
 ## 選擇使用者的登入方式 {#choose-how-users-sign-in}
 

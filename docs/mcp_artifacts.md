@@ -6,7 +6,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.115.0" />
 
-LiteLLM Artifacts 讓代理程式將自包含的 HTML 頁面（報告、儀表板、圖表、原型）發佈到閘道，並取得一個可以原地更新與分享的連結。任何連接到閘道 MCP 端點的用戶端都會取得五個工具：`litellm_publish_artifact`、`litellm_list_artifacts`、`litellm_share_artifact`、`litellm_find_artifacts` 與 `litellm_delete_artifact`。頁面在擁有者分享之前僅對擁有者私人可見，每次檢視都會對照閘道自己的使用者與團隊進行檢查。
+LiteLLM Artifacts 讓代理程式將 Markdown 文件或自包含的 HTML 頁面發佈到閘道，並取得一個可以原地更新與分享的連結。任何連接到閘道 MCP 端點的用戶端都會取得五個工具：`litellm_publish_artifact`、`litellm_list_artifacts`、`litellm_share_artifact`、`litellm_find_artifacts` 與 `litellm_delete_artifact`。頁面在擁有者分享之前僅對擁有者私人可見，每次檢視都會對照閘道自己的使用者與團隊進行檢查。
 
 只要工作階段使用閘道憑證而非 claude.ai 登入，Claude Code 就會關閉其內建 artifacts，因此透過 LiteLLM 路由 Claude Code 的團隊會失去該功能。閘道上的 Artifacts 將其找回，而且由於這些工具是一般的 MCP 工具，它們從 Cursor、Codex 或自訂代理程式使用時運作方式相同，可搭配任何模型。
 
@@ -83,7 +83,17 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 ## 工具 {#tools}
 
-`litellm_publish_artifact` 儲存頁面並回傳其連結。`html` 與 `title` 為必要欄位。`artifact_id` 取代呼叫者擁有的 artifact 的頁面並保留其連結。`visibility` 與 `share_with` 設定誰可以開啟它，在更新時省略它們會保持目前的分享狀態不變。
+`litellm_publish_artifact` 儲存頁面並回傳其連結。傳入 `title`，並在 `markdown` 或 `html` 其中之一（恰好一個）傳入完整檔案內容。報告、指南與筆記請選 Markdown。需要自訂版面或互動式儀表板請選 HTML。`artifact_id` 取代呼叫者擁有的 artifact 的頁面並保留其連結。`visibility` 與 `share_with` 設定誰可以開啟它，在更新時省略它們會保持目前的分享狀態不變。
+
+例如，傳送這些引數以發佈一份 Markdown 報告。開啟回傳的 URL，使用 **Outline** 跳到某個章節，或選取文字並選擇 **Link to selection** 以分享一段文字。段落連結使用該 artifact 既有的權限。如果來源變更，較早的段落連結會開啟文件並告訴讀者它已變更。
+
+```json
+{
+  "litellm_tool_target": "litellm_artifacts",
+  "title": "Rollout notes",
+  "markdown": "# Rollout notes\n\n## Next step\n\nReview the canary after the next traffic peak."
+}
+```
 
 `litellm_list_artifacts` 回傳呼叫者發佈的頁面，最新優先，一次 100 個，附 `has_more` 與用於下一頁的 `offset` 引數。其他人與呼叫者分享的頁面在此省略。`litellm_find_artifacts` 回傳那些頁面。
 
@@ -95,7 +105,7 @@ codex mcp add litellm --url https://<your-gateway>/mcp \
 
 直接呼叫工具的用戶端也必須在其引數中傳入 `"litellm_tool_target": "litellm_artifacts"`。MCP 用戶端會在工具結構描述中看到這個必要欄位。
 
-一個頁面是一份 CSS 與 JavaScript 內嵌的 HTML 文件，最大 3 MB。它無法從其他網站載入指令碼、樣式、字型或圖片，無法呼叫後端，也無法連結到另一個網站。工具說明會告訴模型這一點，因此代理程式撰寫的頁面符合規範。
+兩種格式皆接受最大 3 MiB 的 UTF-8 文字。HTML 頁面將其 CSS 與 JavaScript 內嵌。它無法從其他網站載入指令碼、樣式、字型或圖片，無法呼叫後端，也無法連結到另一個網站。工具說明會告訴模型這一點，因此代理程式撰寫的頁面符合規範。
 
 ## 誰可以開啟頁面 {#who-can-open-a-page}
 
@@ -177,7 +187,9 @@ proxy 管理員的金鑰透過工具作用於管理員自己的 artifacts，與�
 
 ## 頁面如何顯示 {#how-pages-are-shown}
 
-頁面是模型撰寫的 HTML，因此閘道絕不會將其作為自己的文件提供給瀏覽器。連結開啟儀表板的一個頁面，該頁面在檢查存取權後以 JSON 擷取 artifact，顯示一則通知，指名發佈它的使用者並警告檢視者不要輸入密碼或 API 金鑰，然後將 artifact 放入兩個巢狀的沙箱框架中，附嚴格的內容政策。
+Markdown 會在儀表板閱讀器中開啟。它會顯示表格、清單與程式碼區塊，並將內嵌 HTML 視為文字。外部圖片會顯示其替代文字。
+
+對於模型撰寫的 HTML 頁面，閘道絕不會將其作為自己的文件提供給瀏覽器。連結開啟儀表板的一個頁面，該頁面在檢查存取權後以 JSON 擷取 artifact，顯示一則通知，指名發佈它的使用者並警告檢視者不要輸入密碼或 API 金鑰，然後將 artifact 放入兩個巢狀的沙箱框架中，附嚴格的內容政策。
 
 在那些框架內，頁面無法以檢視者身分行事。它以不透明來源執行，因此無法讀取檢視者的閘道 cookie 或儲存空間，無法以檢視者的工作階段呼叫閘道 API，也無法讀取或導覽其周圍的儀表板頁面。它也無法從其他網站載入指令碼、樣式、圖片或字型，無法以 `fetch` 或 WebSockets 傳送請求，無法提交表單，也無法開啟彈出視窗。
 
@@ -189,7 +201,7 @@ proxy 管理員的金鑰透過工具作用於管理員自己的 artifacts，與�
 
 ## 儲存空間 {#storage}
 
-頁面預設儲存在 Postgres 中。對於較重的使用量，將 artifacts 指向儲存桶。資料庫隨後為每個 artifact 保留一列小資料，HTML 則存在儲存桶中。儲存桶保持私人：檢視者只能透過閘道抵達頁面，閘道在讀取物件之前檢查存取權。
+頁面預設儲存在 Postgres 中。對於較重的使用量，將 artifacts 指向儲存桶。資料庫隨後為每個 artifact 保留一列小資料，文件內容則存在儲存桶中。儲存桶保持私人：檢視者只能透過閘道抵達頁面，閘道在讀取物件之前檢查存取權。
 
 <Tabs>
 <TabItem value="s3" label="S3 and S3-compatible">
@@ -232,7 +244,7 @@ general_settings:
 
 ## 防護欄、記錄與速率限制 {#guardrails-logs-and-rate-limits}
 
-Artifact 工具呼叫經過與呼叫上游 MCP 工具相同的管線。`pre_mcp_call` 與 `during_mcp_call` 防護欄在頁面儲存之前看到它，並可以封鎖或改寫它，`post_mcp_call` 防護欄看到工具結果。每次呼叫寫入一筆支出記錄項目，模型為 `MCP: ` 後接工具名稱，例如 `MCP: litellm_publish_artifact`，閘道拒絕的呼叫記錄為失敗。記錄保留頁面大小，而非 HTML。金鑰、團隊與使用者速率限制如對任何其他工具呼叫一樣適用。
+Artifact 工具呼叫經過與呼叫上游 MCP 工具相同的管線。`pre_mcp_call` 與 `during_mcp_call` 防護欄在頁面儲存之前看到它，並可以封鎖或改寫它，`post_mcp_call` 防護欄看到工具結果。每次呼叫寫入一筆支出記錄項目，模型為 `MCP: ` 後接工具名稱，例如 `MCP: litellm_publish_artifact`，閘道拒絕的呼叫記錄為失敗。記錄會記錄文件大小，並對兩種格式的內容進行遮蔽。金鑰、團隊與使用者速率限制如對任何其他工具呼叫一樣適用。
 
 開啟公開連結不計入任何金鑰，因為訪客沒有金鑰。如果您開啟公開連結，請在 `/public/artifact` 前方放置閘道通常的邊緣速率限制。
 

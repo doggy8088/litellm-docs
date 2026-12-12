@@ -36,7 +36,7 @@ import SubscriptionCards from '@site/src/components/SubscriptionCards';
       title: 'Claude',
       description: '在 Claude Code 中使用 Claude 登入。',
       listDescription: [
-        'Claude Pro、Max、Team 或 Enterprise',
+        'Claude Ultra 與其他包含 Claude Code 的方案',
         '已安裝 Claude Code',
       ],
       since: '1.81.14',

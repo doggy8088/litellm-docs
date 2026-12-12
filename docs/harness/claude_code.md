@@ -119,4 +119,4 @@ Claude Code 支援 Anthropic Messages。它會取得 `ANTHROPIC_BASE_URL`，指�
 
 ## 限制 {#limits}
 
-自訂 Python `tools=` 和 `history()` 會引發 `CapabilityUnsupported`。不會使用訂閱登入（Claude Max），因為每次模型呼叫都會經過 LiteLLM。
+自訂 Python `tools=` 和 `history()` 會引發 `CapabilityUnsupported`。訂閱登入（包括 Claude Ultra）目前無法使用，因為每次模型呼叫都會經由 LiteLLM。

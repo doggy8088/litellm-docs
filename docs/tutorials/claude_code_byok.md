@@ -1,6 +1,6 @@
 # Claude Code 搭配自帶金鑰（BYOK） {#claude-code-with-bring-your-own-key-byok}
 
-透過 LiteLLM proxy 使用您自己的 Anthropic 憑證搭配 Claude Code。Claude Code 會以兩種方式之一向 Anthropic 驗證：`/login` 會將 OAuth 權杖以 `Authorization: Bearer <token>` 傳送（與您的 Claude.ai Free、Pro、Max 或 Enterprise 席位綁定），而已設定的 Anthropic API key 則會以 `x-api-key` 傳送。LiteLLM 會將任一憑證轉送給 Anthropic，而不是使用 proxy 設定的金鑰，因此您仍可直接向 Anthropic 付費，同時享有 LiteLLM 的路由、記錄與防護欄。
+透過 LiteLLM proxy，使用您自己的 Anthropic 憑證搭配 Claude Code。Claude Code 可以兩種方式之一向 Anthropic 驗證：`/login` 會將 OAuth 權杖以 `Authorization: Bearer <token>` 傳送（與您的 Claude 帳戶綁定），而已設定的 Anthropic API key 則會以 `x-api-key` 傳送。LiteLLM 會使用轉送的憑證向 Anthropic 發出請求，因此您可直接向 Anthropic 付費，同時仍享有 LiteLLM 的路由、記錄與防護欄。
 
 ## 運作方式 {#how-it-works}
 
@@ -149,4 +149,4 @@ x-litellm-user-id: my-user-id"
 ## 相關內容 {#related}
 
 - [轉送用戶端標頭](./../proxy/forward_client_headers.md) — BYOK 與標頭轉送的完整文件
-- [Claude Code Max 訂閱](./claude_code_max_subscription.md) — 透過 LiteLLM 搭配 OAuth/Max 訂閱使用 Claude Code
+- [搭配 Claude Code 使用 Claude Ultra 與其他 Claude 訂閱](./claude_code_max_subscription.md)

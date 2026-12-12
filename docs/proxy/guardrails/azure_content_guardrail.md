@@ -17,6 +17,76 @@ LiteLLM 透過 [Azure Content Safety API](https://learn.microsoft.com/en-us/azur
 - [Prompt Shield](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-jailbreak?pivots=programming-language-rest)
 - [Text Moderation](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-text?tabs=visual-studio%2Clinux&pivots=programming-language-rest)
 
+## 驗證 {#authentication}
+
+這兩個防護欄都能以 API 金鑰或 Microsoft Entra ID 連線 Azure Content Safety
+
+<Tabs>
+<TabItem value="api-key" label="API 金鑰">
+
+將 `api_key` 設定為其中一把資源金鑰。LiteLLM 會以 `Ocp-Apim-Subscription-Key` 標頭傳送它
+
+```yaml
+guardrails:
+  - guardrail_name: azure-text-moderation
+    litellm_params:
+      guardrail: azure/text_moderations
+      mode: [pre_call, post_call]
+      api_key: os.environ/AZURE_GUARDRAIL_API_KEY
+      api_base: os.environ/AZURE_GUARDRAIL_API_BASE
+```
+
+</TabItem>
+<TabItem value="entra-id" label="Microsoft Entra ID">
+
+省略 `api_key`，或將它留空。LiteLLM 會從 Azure 憑證鏈取得 token，並以 `Authorization: Bearer` 傳送它。當您的組織封鎖以金鑰為基礎的 Azure AI 資源存取時，請使用此方式
+
+```yaml
+guardrails:
+  - guardrail_name: azure-text-moderation
+    litellm_params:
+      guardrail: azure/text_moderations
+      mode: [pre_call, post_call]
+      api_base: os.environ/AZURE_GUARDRAIL_API_BASE
+```
+
+#### 設定 {#setup}
+
+1. 將 `api_base` 設定為資源的自訂子網域，例如 `https://your-resource.cognitiveservices.azure.com`。`https://australiaeast.api.cognitive.microsoft.com` 這類區域端點不接受 Entra ID token
+2. 給予 proxy 一個身分。Azure 憑證鏈中的任何來源都可以：
+   - 服務主體，來自 `AZURE_CLIENT_ID`、`AZURE_CLIENT_SECRET` 與 `AZURE_TENANT_ID`
+   - AKS 上的 workload identity
+   - Azure VM、Container Apps 與 App Service 上的受控身分
+   - 開發機器上的 `az login`
+3. 給予該身分資源上的 **Cognitive Services User** 角色
+
+```shell
+az role assignment create \
+  --assignee <principal-id> \
+  --role "Cognitive Services User" \
+  --scope $(az cognitiveservices account show --name <your-resource> --resource-group <your-rg> --query id -o tsv)
+```
+
+token 是針對 `https://cognitiveservices.azure.com/.default` 請求的。在其他 Azure 雲端上，請設定 `AZURE_SCOPE`，例如 `https://cognitiveservices.azure.us/.default`
+
+Entra ID 驗證需要 `azure-identity` 套件，它隨 `litellm[proxy]` 安裝一併提供
+
+#### 設定錯誤時會發生什麼 {#when-something-is-misconfigured}
+
+| 問題 | 會發生什麼 |
+| --- | --- |
+| `api_base` 不是 HTTPS Azure 端點（`*.cognitiveservices.azure.com`、`.azure.us`、`.azure.cn` 或 `*.services.ai.azure.com`） | proxy 會在沒有此防護欄的情況下啟動，並記錄 `Skipping guardrail` |
+| 缺少 `azure-identity`，或 `AZURE_*` 變數無法建構憑證 | proxy 會在沒有此防護欄的情況下啟動，並記錄 `Skipping guardrail` |
+| 請求抵達時沒有可用的身分 | 使用此防護欄的請求會以 500 失敗 |
+| 身分在資源上沒有該角色 | 使用此防護欄的請求會以 Azure 的 401 失敗 |
+
+Entra ID token 適用於身分可觸及的每個 Cognitive Services 資源，因此 LiteLLM 只會將它傳送到上述 Azure 主機。如果您在 Content Safety 前方放置自己的閘道，請改為在該防護欄上設定 `api_key`，因為資源金鑰只適用於其自己的資源
+
+若要讓金鑰完全無法運作，請在資源上[停用本機驗證](https://learn.microsoft.com/en-us/azure/ai-services/disable-local-auth)
+
+</TabItem>
+</Tabs>
+
 ## 快速開始 {#quick-start}
 
 ### 1. 在您的 LiteLLM config.yaml 中定義防護欄 {#1-define-guardrails-on-your-litellm-configyaml}
@@ -80,8 +150,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 ### 通用參數 {#common-params}
 
-- `api_key` - str - Azure Content Safety API 金鑰
-- `api_base` - str - Azure Content Safety API 基礎 URL
+- `api_key` - Optional[str] - Azure Content Safety API 金鑰。省略它或將它留空，以使用 Microsoft Entra ID 驗證，請參閱[驗證](#authentication)
+- `api_base` - str - Azure Content Safety API 基礎 URL。必要
 - `default_on` - bool - 是否預設執行此防護欄。預設值為 `false`。
 - `mode` - Union[str, list[str]] - 執行防護欄的模式。可為 `pre_call` 或 `post_call`。預設值為 `pre_call`。
 

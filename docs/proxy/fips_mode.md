@@ -1,44 +1,64 @@
 ---
-description: 了解如何在 LiteLLM 中啟用 FIPS 模式、目前支援的範圍，以及仍在開發中的部分。
+description: 開啟 FIPS 模式，讓 LiteLLM 在經 FIPS 140-3 驗證的模組中執行其加密運算，並了解它改變了什麼、未涵蓋什麼。
 ---
 
-# FIPS 模式（開發中） {#fips-mode-work-in-progress}
+# FIPS 模式 {#fips-mode}
 
 <SinceVersion v="1.110.0" />
 
-:::danger[FIPS 支援尚未完整]
-FIPS 模式仍在開發中，且本頁的某些變更尚未進入穩定版。有些設定在開啟 FIPS 模式時不受支援，少數功能的部分加密運算在 FIPS 模組之外執行。兩者都列在[已知限制](#known-limitations)之下。
+FIPS 模式讓 LiteLLM 在經 FIPS 140-3 驗證的模組中執行其加密運算：Python 使用環境的 OpenSSL FIPS 提供者，FIPS 建置則將 AWS-LC FIPS 模組編譯進 LiteLLM 的 Rust 層。LiteLLM 本身未取得 FIPS 140-3 認證。本頁說明如何開啟 FIPS 模式、它改變了什麼，以及它未涵蓋哪些設定與操作。
 
-**FIPS 模式僅適用於新部署。** 在現有部署上啟用不受支援。現有的密碼、加密祕密與 token 不會被遷移：在未開啟 FIPS 模式時儲存的密碼列與祕密，在開啟後無法讀取。
-
-LiteLLM 本身未取得 FIPS 140-3 認證。它仰賴經 FIPS 140-3 驗證的加密模組：Python 使用環境的 OpenSSL FIPS 提供者，FIPS 建置則將 AWS-LC FIPS 模組編譯進 LiteLLM 的 Rust 層。
+:::warning[僅限新部署]
+請為新部署開啟 FIPS 模式。在現有部署上開啟不受支援：在未開啟 FIPS 模式時儲存的密碼、加密祕密與 token，在開啟後無法讀取，也沒有任何機制會遷移它們。
 :::
 
-## 啟用 FIPS 模式 {#enabling-fips-mode}
+## 開啟 FIPS 模式 {#turn-on-fips-mode}
 
-若要啟用 FIPS 模式，請將以下內容加入您的 LiteLLM 組態：
+在 `config.yaml` 中設定 `fips_mode`：
 
 ```yaml
 general_settings:
   fips_mode: true
 ```
 
-啟用後，LiteLLM 會在啟動期間檢查加密環境。在以下情況下，proxy 將拒絕啟動：
+<SinceVersion v="1.113.3" /> 您也可以改為在程序環境中設定 `LITELLM_FIPS_MODE=true`。當啟動在讀取組態檔之前就進行 AWS 呼叫時，請使用它，例如從 S3 擷取組態、KMS 解密、組態載入期間的 AWS Secrets Manager 讀取，或 RDS IAM 登入 token。只有 `true`（不分大小寫）會開啟它，它的任何值都不會關閉組態中的 `fips_mode: true`。proxy 與 Rust 閘道都會讀取它，因此在分別設定每個元件的 Helm 或 Terraform 部署中，請在兩者上都設定它，否則它們會為儲存的祕密衍生出不同的金鑰。
 
-- Python 的 OpenSSL 未在啟用 FIPS 提供者的情況下執行，且 `default_properties = fips=yes`。
-- `cryptography` 程式庫未使用可運作的 FIPS 提供者。
-- `LITELLM_SALT_KEY` 未設定或短於 14 位元組。FIPS 模式從它衍生加密金鑰，絕不從主金鑰衍生。
-- `fips_mode` 未設定為有效的布林值，或參照了缺失的環境變數。
+FIPS 模式也需要 salt 金鑰與主金鑰，各至少 14 位元組：
 
-若有任何一項檢查失敗，LiteLLM 會擲出 `FipsModeError` 說明問題。
+```shell
+export LITELLM_SALT_KEY="sk-$(openssl rand -hex 32)"
+export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
+```
 
-主金鑰也必須至少有 14 個字元。啟動時不會檢查它，但 FIPS 模式以它簽署管理 UI 登入 cookie、邀請連結與其他 HS256 token，當它較短時，這些操作會以 `general_settings.fips_mode is on and needs an HMAC key of at least 112 bits` 失敗。
+FIPS 模式從 `LITELLM_SALT_KEY` 衍生其加密金鑰，絕不從主金鑰衍生，因此請保持 salt 金鑰穩定並加以備份。主金鑰簽署管理 UI 登入 cookie、邀請連結與其他 HS256 token。當它較短時，這些操作會以 `general_settings.fips_mode is on and needs an HMAC key of at least 112 bits` 失敗。
 
-## FIPS 模式下有什麼改變 {#what-changes-in-fips-mode}
+## 啟動檢查 {#startup-checks}
 
-開啟 FIPS 模式時，管理 UI 密碼以 PBKDF2 雜湊，且登入會逐一檢查，因此大量登入會排隊。儲存的祕密以 AES-256-GCM 加密，不論 `encryption_algorithm` 的設定為何，金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生。MCP 工作階段與 OAuth 橋接金鑰也以 KBKDF 衍生，因此輪替 `LITELLM_SALT_KEY` 會結束開啟中的 MCP 工作階段。HS256 token 以 FIPS 提供者的 HMAC 簽署。
+開啟 FIPS 模式時，proxy 會在啟動時檢查加密環境。在以下情況下，它會以說明如何修復的 `FipsModeError` 拒絕啟動：
 
-Python 的對外 TLS 使用 TLS 1.2 或更新版本，不使用 RSA 金鑰交換或 ChaCha20。若 `SSL_SECURITY_LEVEL` 沒有留下任何 TLS 1.2 密碼套件，則只提供 TLS 1.3，只支援 TLS 1.2 的伺服器會失敗。Rust 層的 TLS 在 AWS-LC FIPS 模組中執行，並忽略 `SSL_ECDH_CURVE=X25519` 與 ChaCha20 密碼套件。在 FIPS 建置中，JWT 驗證拒絕小於 2048 位元或位元數為奇數的 RSA 金鑰。
+| 檢查 | 拒絕啟動的情況 |
+|---|---|
+| Python 的 OpenSSL | FIPS 提供者未以 `default_properties = fips=yes` 啟用 |
+| `cryptography` 程式庫 | 未使用可運作的 FIPS 提供者 |
+| `LITELLM_SALT_KEY` | 未設定，或短於 14 位元組 |
+| `fips_mode` | 不是布林值，或參照了缺失的環境變數 |
+
+啟動時不會檢查主金鑰的長度。
+
+## FIPS 模式改變了什麼 {#what-fips-mode-changes}
+
+| 領域 | 開啟 FIPS 模式時 |
+|---|---|
+| 管理 UI 密碼 | 以 PBKDF2 雜湊。登入會逐一檢查，因此大量登入會排隊 |
+| 儲存的祕密 | 以 AES-256-GCM 加密，不論 `encryption_algorithm` 的設定為何，金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生 |
+| MCP 工作階段 | 金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生，因此輪替它會結束開啟中的 MCP 工作階段 |
+| MCP OAuth 橋接 | 金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生。<SinceVersion v="1.113.3" /> `dcr_bridge: true` 的授權以 FIPS 提供者的 AES-256-GCM 封存，升級前核發的橋接 token 會以 401 被拒絕，因此用戶端需重新登入 |
+| HS256 token | 以 FIPS 提供者的 HMAC 簽署 |
+| AWS Signature Version 4 | <SinceVersion v="1.113.3" /> 在 FIPS 模組內簽署，由 LiteLLM 的 Rust 簽署器與 botocore 進行。botocore 需要至少 10 個字元的 AWS secret access key，否則會以 `fips_mode needs an AWS secret access key of at least 10 characters` 失敗 |
+| Python 的對外 TLS | TLS 1.2 或更新版本，不使用 RSA 金鑰交換或 ChaCha20。若 `SSL_SECURITY_LEVEL` 沒有留下任何 TLS 1.2 密碼套件，則只提供 TLS 1.3，只支援 TLS 1.2 的伺服器會失敗 |
+| Rust 層的 TLS | 在 AWS-LC FIPS 模組中執行，並忽略 `SSL_ECDH_CURVE=X25519` 與 ChaCha20 密碼套件 |
+| JWT 驗證 | 拒絕小於 2048 位元或位元數為奇數的 RSA 金鑰 |
+| UI 外掛工作階段 claim | 以 KBKDF 衍生的金鑰加密，請參閱 [UI 外掛金鑰](#ui-plugin-keys) |
 
 ### UI 外掛金鑰 {#ui-plugin-keys}
 
@@ -51,9 +71,7 @@ print(base64.urlsafe_b64encode(KBKDFHMAC(hashes.SHA256(), Mode.CounterMode, 32, 
 
 外掛以與未開啟 FIPS 模式時相同的方式解密其 claim。
 
-## 已知限制 {#known-limitations}
-
-FIPS 支援仍在實作中，因此有些設定尚不受支援。
+## FIPS 模式不支援的設定 {#setups-fips-mode-doesnt-support}
 
 ### PostgreSQL 登入 {#postgresql-logins}
 
@@ -86,14 +104,23 @@ openssl pkcs8 -topk8 -v2 aes-256-cbc -v2prf hmacWithSHA256 -in client.key -out c
 
 LiteLLM 仍會以被拒絕的金鑰啟動，並記錄 `Redis is not usable from the Rust stores, their state stays in memory` 與原因。在您更換金鑰之前，LiteLLM Rust 層中的儲存（例如速率限制、支出計數器與路由器冷卻）會將狀態保留在每個執行個體的記憶體中而非 Redis，因此每個執行個體執行自己的限制。
 
-### 在 FIPS 模組之外執行的操作 {#operations-that-run-outside-the-fips-module}
+## FIPS 模組之外的操作 {#operations-outside-the-fips-module}
 
-以下操作在開啟 FIPS 模式時可運作，但其部分加密運算在經 FIPS 140-3 驗證的模組之外執行。若您的政策要求每個加密操作都使用該模組，請勿使用這些功能。
+以下操作在開啟 FIPS 模式時可運作，但其部分加密運算在經 FIPS 140-3 驗證的模組之外執行。若您的政策要求每個加密操作都使用該模組，請勿使用它們。
 
-**AWS Signature Version 4。** LiteLLM 的 Rust 層自行簽署某些 AWS 請求：`/v1/messages` 上的 Bedrock 呼叫與音訊轉錄、Textract OCR、Redis 的 ElastiCache IAM token、STS 角色承擔，以及 `s3_v2` 記錄回呼的上傳。它們的 HMAC-SHA-256 步驟，以及其中大多數的 SHA-256 雜湊，在模組之外的 Rust 實作中執行，而 `s3_v2` 也在模組之外計算每次上傳的 `Content-MD5` 檢查碼。`/v1/chat/completions` 上的 Bedrock 呼叫與較舊的 `s3` 記錄回呼由 AWS SDK for Python（botocore）簽署，它以 Python 的 `hmac.new` 計算每個 HMAC。該 HMAC 在 OpenSSL 中執行，位於 FIPS 提供者的 HMAC 服務之外。
+### AWS 簽署 {#aws-signing}
 
-**源自 AWS 的 Google Cloud 憑證。** 當 `vertex_credentials` 持有 credential_source 為 AWS 的 Workload Identity Federation 憑證（`"type": "external_account"`）時，LiteLLM 以 Signature Version 4 簽署 AWS `GetCallerIdentity` 請求，以取得 Google 存取 token。在 Rust 層服務的路由上，例如 `/v1/messages` 上的 Vertex AI 呼叫，該簽章（包括其 SHA-256 雜湊）在模組之外計算。在其他路由上，Google 的 Python 驗證程式庫以 `hmac.new` 計算其 HMAC，方式與 botocore 相同。
+從 v1.113.3 起，LiteLLM 在模組內簽署 AWS Signature Version 4 請求，以下情況除外：
 
-## 後續計畫 {#whats-next}
+- **僅以組態開啟 FIPS 模式時的啟動呼叫。** 當 `fips_mode: true` 只在 `config.yaml` 中時，在讀取組態之前進行的 AWS 呼叫，例如從 S3 擷取組態、KMS 解密與 RDS IAM 登入 token，會在模組之外簽署。設定 `LITELLM_FIPS_MODE=true` 以涵蓋它們。
+- **SigV4a。** 對 S3 Multi-Region Access Points 的請求由 `awscrt` 簽署。
+- **Bedrock 知識庫擷取與 Bedrock realtime。** 它們以自己的程式碼簽署，知識庫擷取使用 `requests_aws4auth`。
+- **`s3_v2` 上傳。** `s3_v2` 記錄回呼在模組之外計算每次上傳的 `Content-MD5` 檢查碼。
 
-我們正在著手發佈預先建置的 LiteLLM FIPS Docker 映像。可用時我們會更新此頁面。
+在 v1.113.3 之前，每個 AWS 簽章，無論來自 LiteLLM 的 Rust 層或 botocore，都是在模組之外計算的。
+
+### 源自 AWS 的 Google Cloud 憑證 {#google-cloud-credentials-sourced-from-aws}
+
+當 `vertex_credentials` 持有 `credential_source` 為 AWS 的 Workload Identity Federation 憑證（`"type": "external_account"`）時，LiteLLM 簽署 AWS `GetCallerIdentity` 請求，以取得 Google 存取 token。在 Python 層服務的路由上，Google 的 Python 驗證程式庫以 `hmac.new` 計算該簽章的 HMAC，位於 FIPS 提供者的 HMAC 服務之外。在 v1.113.3 之前，Rust 層服務的路由，例如 `/v1/messages` 上的 Vertex AI 呼叫，也在模組之外簽署它。
+
+若要讓 Vertex AI 登入保留在模組內，請在 `vertex_credentials` 中使用服務帳戶金鑰，或使用 `credential_source` 為持有來自非 AWS 身分提供者的 OIDC token 的 `file` 或 `url` 的 Workload Identity Federation 憑證，無論是否帶有 `service_account_impersonation_url`。兩者都不會簽署 AWS 請求。

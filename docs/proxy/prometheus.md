@@ -322,8 +322,19 @@ curl http://localhost:4000/health/backlog \
 | 指標名稱          | 描述                          |
 |----------------------|--------------------------------------|
 | `litellm_guardrail_requests_total` | 防護欄呼叫總次數。標籤：`"guardrail_name", "status", "hook_type"` |
+| `litellm_guardrail_actions_total` | 防護欄採取的動作總次數（`masked`、`blocked`、`passed`、`flagged`、`intervened` 或 `error`）。預設標籤：`"guardrail_name", "action", "team_alias", "hook_type"`。選用標籤：`"pattern_name"`、`"api_key_alias"`。 |
 | `litellm_guardrail_errors_total` | 防護欄執行期間遇到的錯誤總次數。標籤：`"guardrail_name", "error_type", "hook_type"` |
 | `litellm_guardrail_latency_seconds` | 防護欄執行延遲（秒）的直方圖。標籤：`"guardrail_name", "status", "error_type", "hook_type"` |
+
+預設情況下，`litellm_guardrail_actions_total` 會省略 `pattern_name` 與 `api_key_alias`，以在高流量 proxy 上保持序列基數有界，並且即使多個模式相符，每次防護欄執行也只計數一次。若要包含 `pattern_name`（每個相符的不同模式各遞增一次）或 `api_key_alias`，請透過 `prometheus_guardrail_action_include_labels` 選用啟用：
+
+```yaml
+litellm_settings:
+  callbacks: ["prometheus"]
+  prometheus_initialize_budget_metrics: true
+```
+
+`prometheus_guardrail_action_include_labels` 中的任何未知標籤都會在啟動時引發 `ValueError`。全域 `prometheus_exclude_labels` 仍會在其後套用。
 
 ## MCP 閘道指標 {#mcp-gateway-metrics}
 

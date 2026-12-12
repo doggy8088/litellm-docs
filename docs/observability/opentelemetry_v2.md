@@ -1174,49 +1174,6 @@ curl -X POST 'http://localhost:4000/team/<team-id>/callback' \
 
 升級時，已儲存且沒有值的團隊或金鑰項目，以往會接收 `litellm_settings.callbacks` 中第一個 OTel 回呼所擷取的內容。在同時也載入相同回呼的 proxy 上，例如 `callbacks: ["otel", "langfuse_otel"]`，該項目現在會跟隨 proxy 自己的該後端 exporter。請在每個應保留 prompts 與 responses 的項目上設定 `capture_message_content: span_only`
 
-### 將 Redis 和 Postgres span 排除在租戶追蹤之外 {#keep-redis-and-postgres-spans-out-of-tenant-traces}
-
-一次請求也會產生 proxy 自身資料存放區工作的 spans：用於 auth 與 response 快取的 Redis 查詢，以及 Postgres 的支出寫入。將 traces 傳送到自己帳戶的金鑰或團隊也會收到這些內容。設定 `excluded_services` 可停止將它們轉送到金鑰與團隊目的地，同時請求根節點、驗證、guardrail 與模型呼叫 spans 仍會通過：
-
-```yaml
-callback_settings:
-  otel:
-    excluded_services: ["redis", "postgres"]
-```
-
-或者在 proxy 環境中：
-
-```shell
-LITELLM_OTEL_EXCLUDED_SERVICES=redis,postgres
-```
-
-當兩者都設定時，以設定值為準。可接受的服務名稱是 `redis`、`postgres`、`batch_write_to_db` 與 `redis_*` 名稱（`postgresql` 也適用），不論大小寫。當某個 span 的 `db.system.name`，或舊版的 `db.system`，屬於列出的系統之一時，就會被捨棄。像 `auth` 這類未知名稱會被記錄為錯誤並忽略；其旁邊有效的名稱仍然適用，而 proxy 會正常啟動。若兩者都未設定，則不會捨棄任何內容
-
-全域設定會縮小金鑰與團隊目的地，意即在團隊或金鑰上設定的 `langfuse_otel`、`arize`、`weave_otel`、`newrelic` 或 `mixpanel` 回呼，如[在團隊上設定](#set-it-on-a-team)所示。您自己的 exporters、`otel` collector，以及 `litellm_settings.callbacks` 中列出的任何預設（包括 proxy 全域的 `langfuse_otel`），都會繼續接收每個 span。請在 proxy YAML 或環境中設定全域設定。
-
-### 為單一團隊或金鑰覆寫排除 {#override-exclusions-for-one-team-or-key}
-
-在目的地的 `callback_vars` 中設定 `excluded_services`，以取代全域排除集合。可接受的值與全域設定相同，都是資料儲存名稱，以逗號分隔的字串提供。例如，`"redis,postgres"` 會從該目的地排除 Redis 與 PostgreSQL spans，即使全域設定是空的。`"none"` 不會排除任何資料庫 spans，即使全域設定排除了它們。省略此變數則跟隨全域設定。這些值會取代全域集合，而不是與它合併。
-
-此覆寫需要 `LITELLM_OTEL_V2=true` 以及可作為目的地的回呼：`langfuse_otel`、`arize`、`weave_otel`、`newrelic` 或 `mixpanel`。它可用於 `success` 與 `success_and_failure` 項目，不可用於只處理失敗的項目。例如，將它註冊在團隊的 New Relic 目的地上：
-
-```shell
-curl -X POST 'http://localhost:4000/team/<team-id>/callback' \
-  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
-  -d '{
-    "callback_name": "newrelic",
-    "callback_type": "success",
-    "callback_vars": {
-      "newrelic_api_key": "<team ingest license key>",
-      "excluded_services": "redis,postgres"
-    }
-  }'
-```
-
-相同的 `callback_vars` 設定也可用於金鑰的記錄回呼。無效或空的值、像 `"auth"` 這類未知名稱，以及 `"none"` 與其他名稱的組合，都會在回呼儲存時被拒絕。
-
-`langfuse_span_scope: llm_only` 已經會捨棄這些 Langfuse 專案的 spans，連同請求根節點、驗證與 guardrail spans 一起捨棄。當租戶應保留請求樹的其餘部分時，請使用 `excluded_services`
-
 ### 為單一團隊或金鑰新增請求 metadata 鍵 {#add-request-metadata-keys-for-one-team-or-key}
 
 <SinceVersion v="1.111.0" />
@@ -1256,6 +1213,34 @@ proxy 會針對每組不同的憑證快取一個 tracer provider，最多同時 
 
 如果傳入的請求帶有 W3C `traceparent` 標頭，LiteLLM 會延續該追蹤，而不是建立新的追蹤。接著，您的 LiteLLM span 就會以內嵌方式顯示在應用程式既有的分散式追蹤中，因此您可以在同一個檢視中追蹤請求從應用程式、經過 proxy，到 LLM 提供者的完整流程。
 
+<span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
+<span id="override-exclusions-for-one-team-or-key"></span>
+
+## 將 Redis/Postgres span 排除在追蹤之外 {#keeping-redis-postgres-spans-out-of-traces}
+
+篩選 LiteLLM 的 Redis 與 Postgres span，同時保留 OpenTelemetry v2 請求追蹤的其餘部分，包括驗證、路由、快取階段與模型呼叫
+
+| 環境變數 | `callback_settings.otel` 下的 YAML 鍵 | 控制什麼 |
+| --- | --- | --- |
+| `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | 要排除的資料儲存，包括請求內部的。環境變數使用 `redis,postgres`，或使用 YAML 清單。預設為空。 |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant`（預設）：僅限金鑰/團隊目的地。`operator`：僅限 proxy 全域 exporter。`all`：兩者皆是。 |
+| `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | 獨立設為 `false`，以抑制獨立的服務與工作 span，包括回應後的根節點，對 operator 與 tenant 皆適用。預設為 `true`。 |
+
+例如，從兩個目的地都排除 Redis 與 Postgres：
+
+```yaml
+callback_settings:
+  otel:
+    excluded_services: ["redis", "postgres"]
+    excluded_services_scope: all
+```
+
+YAML 優先於環境變數。省略 YAML 清單以繼承環境變數；`[]` 會清除它，`null` 搭配 `operator` 或 `all` 也一樣。空白或 null 的 scope 會繼承環境變數；LiteLLM 會記錄無效的非空白 scope 並使用 `tenant`。清單接受 `redis`、`postgres`、`postgresql`、`batch_write_to_db` 與 `redis_*` 名稱，不分大小寫，並會記錄且忽略未知名稱。變更這些設定後請重新啟動 proxy
+
+金鑰或團隊可以在支援的[追蹤目的地](#per-key--per-team-credentials-multi-tenant)上，以 `callback_vars.excluded_services`（逗號分隔清單，或 `"none"` 表示不排除任何內容）取代自己的清單，而不改變全域 scope
+
+Operator 篩選涵蓋 LiteLLM 管理的 OTel v2 exporter，包括通用 OTLP、Langfuse 與 Arize。它不涵蓋 OTel v1、第三方 instrumentation，或呼叫者提供的 tracer provider。如果該目的地允許，或 SDK 限制移除了 tenant 篩選所用的屬性，共用後端仍可能透過 tenant 路由收到 span。在後一種情況下，存活的 Postgres span 可能保留端點 metadata。如果您嵌入 LiteLLM，請在 operator logger 之間使用相同的政策，以免捨棄共用後端的副本
+
 ## 組態參考 {#configuration-reference}
 
 所有值皆為環境變數。布林旗標接受 `true`/`false`。
@@ -1266,7 +1251,6 @@ proxy 會針對每組不同的憑證快取一個 tracer provider，最多同時 
 | `LITELLM_OTEL_TENANT_DESTINATION_MODE` | `override` | `additive` 會保留您自己的 exporter 對於某個 key 或 team 路由到其自身帳戶之請求的副本。 |
 | `LITELLM_OTEL_LANGFUSE_SPAN_SCOPE` | `full` | `llm_only` 只會將模型呼叫 span 傳送到您自己的 Langfuse exporter，這是建議的設定；`full` 可能使 Langfuse 接收的資料量倍增。租戶會透過在 key 或 team 上設定 `langfuse_span_scope` 來設定自己的值。請參閱[只將模型呼叫傳送到 Langfuse](#send-only-the-model-calls-to-langfuse)。 |
 | `LITELLM_OTEL_LANGFUSE_DESTINATION_SPAN_SCOPE` | `full` | 未設定自有 `langfuse_span_scope` 的金鑰與團隊 `langfuse_otel` 回呼的預設 `langfuse_span_scope`。`callback_settings.otel.langfuse_destination_span_scope` 可覆寫它。請參閱[只將模型呼叫傳送到 Langfuse](#send-only-the-model-calls-to-langfuse)。 |
-| `LITELLM_OTEL_EXCLUDED_SERVICES` | none | 以逗號分隔的 datastores、`redis` 與 `postgres`，其 span 不會轉送到 key 和 team 目的地。`callback_settings.otel.excluded_services` 會覆寫此設定。請參閱[將 Redis 和 Postgres spans 排除在租戶追蹤之外](#keep-redis-and-postgres-spans-out-of-tenant-traces)。 |
 | `OTEL_EXPORTER` (alias `OTEL_EXPORTER_OTLP_PROTOCOL`) | `console` | exporter 類型：`console`、`otlp_http`、`otlp_grpc`。 |
 | `OTEL_ENDPOINT` (alias `OTEL_EXPORTER_OTLP_ENDPOINT`) | none | OTLP collector URL。設定 endpoint 即表示 `otlp_http`，除非您覆寫 `OTEL_EXPORTER`。對於 traces，`callback_settings.otel.exporters` 清單會取代它；請參閱[傳送至不只一個 collector](#send-to-more-than-one-collector)。 |
 | `OTEL_HEADERS` (alias `OTEL_EXPORTER_OTLP_HEADERS`) | none | 提供給後端的以逗號分隔 `key=value` 驗證標頭。 |

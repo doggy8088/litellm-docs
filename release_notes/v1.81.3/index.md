@@ -93,7 +93,7 @@ pip install litellm==1.81.3.rc.2
     - 支援 Volcengine responses api - [PR #18508](https://github.com/BerriAI/litellm/pull/18508)
 
 - **[Anthropic](../../docs/providers/anthropic)**
-    - 新增透過 LiteLLM 呼叫 Claude Code Max 訂閱的支援 - [PR #19453](https://github.com/BerriAI/litellm/pull/19453)
+    - 新增支援透過 LiteLLM 以 Claude Code 訂閱登入 - [PR #19453](https://github.com/BerriAI/litellm/pull/19453)
     - 為 /v1/messages、Anthropic API、Azure Anthropic API、Bedrock Converse 新增結構化輸出 - [PR #19545](https://github.com/BerriAI/litellm/pull/19545)
 
 - **[Brave Search](../../docs/search/brave)**
