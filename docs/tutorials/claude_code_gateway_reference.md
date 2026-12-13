@@ -18,7 +18,7 @@ import Image from '@theme/IdealImage';
 
 ## 運作方式 {#how-it-works}
 
-Claude Code 從受管理設定檔讀取閘道 URL，取得閘道的 OAuth 探索文件，並要求開發者信任該閘道一次。接著它啟動 [OAuth 裝置授權](https://www.rfc-editor.org/rfc/rfc8628)流程：終端機顯示一組短代碼，並在 LiteLLM 的 SSO 登入頁面開啟瀏覽器，開發者以您的身分提供者登入，若屬於多個團隊則選取一個團隊 <SinceVersion v="1.109.0" />，並確認代碼，而一直在輪詢權杖端點的 Claude Code 會收到 LiteLLM CLI 權杖與刷新權杖。CLI 權杖是範圍限定於開發者的使用者與團隊的 JWT，預設有效 24 小時，Claude Code 會在它過期前以刷新權杖更新它，因此持續使用 Claude Code 的開發者不會被送回瀏覽器（請參閱[工作階段存續時間與登出](#session-lifetime-and-sign-out)）。Claude Code 儲存這兩個權杖，以 CLI 權杖取得受管理設定，並將每個推論請求以它作為 bearer token 傳送到 `/claude_code_gateway/v1/messages`。在底層，閘道重複使用 proxy 既有的 [CLI SSO 裝置流程](../proxy/cli_sso)，因此適用於 `lite login` 的一切（SSO 提供者、團隊成員資格、模型存取權、預算）在此都適用
+Claude Code 從受管理設定檔讀取閘道 URL，取得閘道的 OAuth 探索文件，並要求開發者信任該閘道一次。接著它啟動 [OAuth 裝置授權](https://www.rfc-editor.org/rfc/rfc8628)流程：終端機顯示一組短代碼，並在 LiteLLM 的 SSO 登入頁面開啟瀏覽器，開發者以您的身分提供者登入，若屬於多個團隊且未設定[預設團隊](#set-a-default-team-for-gateway-sign-in)，則選取一個團隊 <SinceVersion v="1.109.0" />，並確認代碼，而一直在輪詢權杖端點的 Claude Code 會收到 LiteLLM CLI 權杖與刷新權杖。CLI 權杖是範圍限定於開發者的使用者與團隊的 JWT，預設有效 24 小時，Claude Code 會在它過期前以刷新權杖更新它，因此持續使用 Claude Code 的開發者不會被送回瀏覽器（請參閱[工作階段存續時間與登出](#session-lifetime-and-sign-out)）。Claude Code 儲存這兩個權杖，以 CLI 權杖取得受管理設定，並將每個推論請求以它作為 bearer token 傳送到 `/claude_code_gateway/v1/messages`。在底層，閘道重複使用 proxy 既有的 [CLI SSO 裝置流程](../proxy/cli_sso)，因此適用於 `lite login` 的一切（SSO 提供者、團隊成員資格、模型存取權、預算）在此都適用
 
 ## 1. 開啟閘道 {#1-turn-the-gateway-on}
 
@@ -55,6 +55,24 @@ litellm --config config.yaml
 有兩個選填設定可調整此流程。`LITELLM_CLI_JWT_EXPIRATION_HOURS` 設定工作階段權杖在兩次更新之間的存續時間（預設 `24`）。Claude Code 會在工作階段權杖過期前以刷新權杖更新它，因此開發者可以保持登入超過該存續時間。工作階段會在 14 天沒有更新、更新遭到拒絕，或開發者執行 `/logout` 時結束（請參閱[工作階段存續時間與登出](#session-lifetime-and-sign-out)）。請將它保持在 `336` 或以下，因為存續時間比 14 天刷新權杖更長的工作階段權杖，會比用來更新它的權杖活得更久，而開發者在它過期時就得回到 `/login`。在 `general_settings` 下設定 `allow_cli_sso_verification_uri_complete: true` 會將 `verification_uri_complete` 加入裝置授權回應，它將代碼放在 URL 中，讓支援它的用戶端開啟瀏覽器頁面時代碼已經填好。它預設關閉，因為輸入代碼正是將瀏覽器頁面與啟動登入的終端機綁定的方式；請參閱[預先填入驗證碼](../proxy/cli_sso#pre-fill-the-verification-code)
 
 若有多個 worker 或 replica，瀏覽器這一端與終端機的輪詢可能落在不同的處理程序上，而登入狀態存放在 proxy 的 CLI SSO 快取中。哪些刷新權杖已被使用或撤銷的記錄也存放在 proxy 的快取中，從未看過該記錄的處理程序會接受另一個處理程序已經輪替或撤銷的刷新權杖。請設定 Redis（環境中的 `REDIS_HOST`、`REDIS_PORT` 與 `REDIS_PASSWORD`，或 `general_settings.coordination_redis`）讓該快取共用，或只執行單一 worker。Redis 無法連接時，更新或登出會回應 `503 temporarily_unavailable` 而不是猜測，Claude Code 會繼續使用它持有的工作階段權杖，稍後再更新
+
+### 為閘道登入設定預設團隊 {#set-a-default-team-for-gateway-sign-in}
+
+將 `general_settings.claude_code_gateway.default_team_id` 設定為既有 LiteLLM 團隊的 ID。下次透過閘道裝置代碼登入時，瀏覽器會顯示團隊名稱，而不是團隊下拉選單。使用者仍須確認驗證碼。LiteLLM 會將工作階段綁定到該團隊，並將支出歸因於它。省略 `default_team_id` 可保留既有的團隊選取行為
+
+```yaml
+general_settings:
+  enable_claude_code_gateway: true
+  claude_code_gateway:
+    default_team_id: "claude-desktop-dev"
+    auto_enroll: false
+```
+
+使用 `auto_enroll: false`（預設值）時，既有成員不必選取團隊即可登入。非成員會收到 HTTP 403，且不會寫入任何資料庫內容。若設定的團隊不存在，登入會失敗
+
+將 `auto_enroll: true` 可把透過您組織的 SSO 成功驗證的使用者加入預設團隊，包括沒有任何團隊的使用者。這會保留所有既有的團隊成員資格，且需要 `default_team_id`。若要防止使用者重新加入，請在您的身分提供者處撤銷他們對 SSO 應用程式的存取權。僅將他們從 LiteLLM 團隊移除，會讓他們在下次成功透過閘道登入時重新加入
+
+請在 proxy YAML 檔中設定這個區塊。`/config/update` 會拒絕它。這個區塊僅適用於 Claude 閘道裝置代碼流程。它不會改變 LiteLLM UI、`lite login` 或[直接 OIDC bearer token 設定](./claude_code_okta_sso)的登入流程。自動註冊會改變使用者的 LiteLLM 團隊成員資格，因此其他 LiteLLM 用戶端可以看到該成員資格
 
 ## 2. 從命令列驗證 {#2-verify-from-the-command-line}
 

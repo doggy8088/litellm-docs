@@ -43,6 +43,8 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 執行 `claude`，或在現有的工作階段中輸入 `/login`。信任您的閘道，在瀏覽器中完成 SSO，並確認終端機中顯示的代碼。Claude Code 接著會顯示 **Cloud gateway**。送出一個提示，並查看 LiteLLM **Logs**。
 
+若要略過團隊選取，並將支出歸因於單一團隊，請您的管理員[為閘道登入設定預設團隊](./claude_code_gateway_reference.md#set-a-default-team-for-gateway-sign-in)。
+
 <span id="how-it-works" />
 <span id="2-verify-from-the-command-line" />
 <span id="session-lifetime-and-sign-out" />

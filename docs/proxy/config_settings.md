@@ -336,8 +336,8 @@ router_settings:
 | skip_batch_input_file_rate_limiting_for_models | array of strings | `[]` | 已棄用。此設定沒有作用，且會產生啟動警告。請改用 `skip_batch_input_file_rate_limiting_for_providers` 或 `disable_batch_input_file_rate_limiting`。 |
 | disable_budget_reservation | boolean | `false` | 預設 `false`。設為 `true` 可停用請求前的成本預留。這可能使並行請求超出已設定的預算；但若預算已經耗盡，請求仍會被拒絕。啟用此選項期間，LiteLLM 會記錄警告。請參閱 [預算預留](./budget_reservation)。 |
 | allowed_routes | array of strings | `null`（所有路由） | 使用者可存取的允許 proxy API 路由清單 [控制允許路由的文件](/docs/proxy/public_routes#define-public-admin-only-and-allowed-routes)|
-| artifacts_enabled | boolean | `true` | <SinceVersion v="1.115.0" /> 當閘道具有資料庫時預設啟用，讓 MCP 用戶端將 HTML 頁面發佈到閘道並以連結分享。設定為 `false` 以停用。[Artifacts](../mcp_artifacts.md#settings-reference) |
-| artifact_settings | mapping | `{}` | <SinceVersion v="1.115.0" /> 儲存、公開連結與每位使用者上限的可選覆寫。預設儲存為 Postgres。[Artifacts](../mcp_artifacts.md#settings-reference) |
+| artifacts_enabled | boolean | `false` | <SinceVersion v="1.115.0" /> proxy 管理員可以在儀表板中啟用 [Artifacts](../mcp_artifacts.md)。`config.yaml` 中的明確值會覆寫儀表板設定。需要 Postgres。 |
+| artifact_settings | mapping | `{}` | <SinceVersion v="1.115.0" /> 設定[儲存空間、公開連結與每位使用者上限](../artifacts/setup.md#settings-reference)，或[外部連結、圖片與資料](../artifacts/viewer.md)。 |
 | key_management_system | string | `null` | 指定金鑰管理系統。[密鑰管理器文件](../secret) |
 
 | master_key | string | `null`（若未設定則回退至 `LITELLM_MASTER_KEY`） | 代理程式的主金鑰。若未設定、為空，或具有已知不安全值，代理程式將不會啟動。[設定 Virtual Keys](virtual_keys)、[代理程式因已知不安全的主金鑰而拒絕啟動](./master_key_rotations.md#proxy-refuses-to-start) |
@@ -559,10 +559,10 @@ router_settings:
 | 名稱 | 類型 | 預設值 | 說明 |
 |------|------|---------|-------------|
 | routing_strategy | string | `simple-shuffle` | 用於路由請求的策略。選項："simple-shuffle"、"least-busy"、"usage-based-routing"、"latency-based-routing"。預設為 "simple-shuffle"。[更多資訊請見此處](../routing) |
-| redis_host | string | `null` | Redis 伺服器的主機位址。**僅在您有多個 LiteLLM Proxy 實例，且希望在它們之間共用目前的 tpm/rpm 追蹤時才設定此項** |
-| redis_password | string | `null` | Redis 伺服器的密碼。**僅在您有多個 LiteLLM Proxy 實例，且希望在它們之間共用目前的 tpm/rpm 追蹤時才設定此項** |
-| redis_port | string | `null` | Redis 伺服器的埠號。**僅在您有多個 LiteLLM Proxy 實例，且希望在它們之間共用目前的 tpm/rpm 追蹤時才設定此項**|
-| redis_db | int | `null` | Redis 伺服器的資料庫編號。**僅在您有多個 LiteLLM Proxy 實例，且希望在它們之間共用目前的 tpm/rpm 追蹤時才設定此項**|
+| redis_host | string | `null` | 用於共用路由器狀態的 Redis 主機，包括 TPM/RPM 追蹤，以及 [Kubernetes pod pins 與進行中請求計數](./cache_aware_routing.md)。 |
+| redis_password | string | `null` | 路由器 Redis 伺服器的密碼（如有需要）。 |
+| redis_port | string | `null` | 路由器 Redis 伺服器的連接埠。 |
+| redis_db | int | `null` | 路由器 Redis 伺服器的資料庫編號。 |
 | content_policy_fallbacks | array of objects | `[]` | 指定內容政策違規時的備援模型。[更多資訊請見此處](reliability) |
 | fallbacks | array of objects | `[]` | 指定所有類型錯誤的備援模型。[更多資訊請見此處](reliability) |
 | enable_tag_filtering | boolean | `false` | 若為 true，則對請求使用基於標籤的路由 [基於標籤的路由](tag_routing) |

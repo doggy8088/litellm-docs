@@ -13,7 +13,7 @@ import CrossClusterRoutingDiagram from '@site/src/components/CacheAwareRoutingDi
 
 將來自同一工作階段的請求路由到同一個推論 pod，讓伺服器可以重複使用其提示快取。這適用於由 Kubernetes 上自行託管模型所服務的多輪對話與代理程式工作負載。
 
-LiteLLM 會探索 Kubernetes headless service 後方的 pod IP，並使用請求的工作階段 ID 來選取 pod。沒有明確工作階段 ID 的請求（包括使用 proxy 產生的工作階段 ID 的請求），會以 round robin 方式分散到各 pods。
+LiteLLM 會探索 Kubernetes headless service 後方的 pod IP。它會將每個新工作階段指派給 proxy 所觀察到進行中請求最少的合格 pod。開啟的串流會持續計入，直到關閉為止。直接傳送到推論伺服器的流量不計入。沒有明確工作階段 ID 的請求（包括使用 proxy 產生的工作階段 ID 的請求）會使用 round robin，且仍會計入 pod 負載。
 
 推論伺服器必須支援並啟用 prompt 或 prefix 快取，才能重複使用快取。LiteLLM 提供工作階段親和性；它不會檢查每個 pod 快取的內容，也不保證快取命中。
 
@@ -23,9 +23,9 @@ Pod 選取會在 LiteLLM 選取部署之後進行。請在部署的 `litellm_par
 
 ### 工作階段親和性與重試 {#session-affinity-and-retries}
 
-LiteLLM 使用 rendezvous hashing 為工作階段對 pods 排名。看到相同 pod IP 的 proxy workers 會為相同的工作階段選取相同的 pod，不需要共用的工作階段對 pod 對應。當 pods 新增或移除時，部分工作階段會移到不同的 pod，需要重新暖機其快取。
+LiteLLM 使用 rendezvous hashing 來打破平局，並將工作階段釘選到所選的 pod。若該工作階段一小時內沒有請求，pin 就會到期。請在每個 worker 或複本上設定相同的[路由器 Redis](./config_settings.md#router_settings---reference)，以共用 pins 與進行中請求計數。若未設定 Redis，每個 proxy 處理程序會保留自己的 pins 與計數。
 
-當 LiteLLM 重試請求時，它會選取該工作階段穩定排名中的下一個 pod。在嘗試過所有 pods 之後，排名會繞回起點。重試不會將工作階段永久移到替代 pod。請透過現有的[重試設定](./reliability.md#fallbacks--retries--timeouts--cooldowns)設定重試。
+若 DNS 刷新後不再列出被釘選的 pod，LiteLLM 會將工作階段指派給一個可用的 pod。新增 pod 不會移動既有的 pins。當有其他合格 pod 可用時，重試可以使用它而不移動 pin。請透過現有的[重試設定](./reliability.md#fallbacks--retries--timeouts--cooldowns)設定重試。
 
 親和性適用於所選的部署內。若模型群組包含多個部署，路由策略仍會先在這些部署之間選擇。冷卻與速率限制仍與設定的部署相關聯，而不是與個別探索到的 pods 相關聯。
 
@@ -126,4 +126,4 @@ curl http://localhost:4000/v1/chat/completions \
 
 將穩定的 `x-litellm-session-id` 標頭傳送給 C，並在 C 上啟用 `general_settings.forward_client_headers_to_llm_api: true`，將它轉送到 A 或 B。對於這個模式，請省略另外的 `x-litellm-trace-id`：C 的部署親和性讀取的是 `metadata.session_id`，而該 trace 標頭會覆寫它。
 
-在叢集親和性 pin 有效且本機 pod 集合未變更的情況下，工作階段會回到相同的叢集與 pod，讓推論伺服器能重複使用其前綴快取。容錯移轉、親和性到期、重試或 pod 變更都可能移動工作階段，並需要重新進行快取暖機。若 C 有多個複本，請設定[部署親和性共用的 Redis](../routing.md#session-affinity-sticky-sessions)，讓它們共用叢集 pins。
+在叢集與 pod 的 pins 都有效的情況下，工作階段會回到相同的叢集與 pod，讓推論伺服器能重複使用其前綴快取。容錯移轉、pin 到期或 pod 移除都可能移動工作階段，並需要重新進行快取暖機。若 C 有多個複本，請設定[部署親和性共用的 Redis](../routing.md#session-affinity-sticky-sessions)，讓它們共用叢集 pins。
