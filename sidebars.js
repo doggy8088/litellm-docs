@@ -871,7 +871,7 @@ const sidebars = {
             "guides/security_settings",
             "proxy/outbound_requests",
             "proxy/security_owasp_llm_top10",
-            "proxy/fips_mode",
+            "proxy/fips_image",
             {
               type: "category",
               label: "Secret Managers",
@@ -1127,7 +1127,18 @@ const sidebars = {
             "mcp_cost",
             "mcp_guardrail",
             "mcp_tool_search",
-            "mcp_artifacts",
+            {
+              type: "category",
+              label: "Artifacts",
+              link: { type: "doc", id: "mcp_artifacts" },
+              items: [
+                "artifacts/files",
+                "artifacts/sharing",
+                "artifacts/viewer",
+                "artifacts/setup",
+                "artifacts/sharing-limits",
+              ],
+            },
             "mcp_rest_api",
             "mcp_semantic_filter",
           ],

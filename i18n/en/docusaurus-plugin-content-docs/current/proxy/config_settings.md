@@ -334,8 +334,8 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | skip_batch_input_file_rate_limiting_for_models | array of strings | `[]` | Deprecated. This setting has no effect and produces a startup warning. Use `skip_batch_input_file_rate_limiting_for_providers` or `disable_batch_input_file_rate_limiting` instead. |
 | disable_budget_reservation | boolean | `false` | Default `false`. Set to `true` to disable pre-request cost reservation. This can allow concurrent requests to exceed a configured budget; requests are still rejected when the budget is already exhausted. LiteLLM logs a warning while this option is enabled. See [Budget reservation](./budget_reservation). |
 | allowed_routes | array of strings | `null` (all routes) | List of allowed proxy API routes a user can access [Doc on controlling allowed routes](/docs/proxy/public_routes#define-public-admin-only-and-allowed-routes)|
-| artifacts_enabled | boolean | `true` | <SinceVersion v="1.115.0" /> Enabled by default when the gateway has a database, letting MCP clients publish HTML pages to the gateway and share them by link. Set to `false` to disable. [Artifacts](../mcp_artifacts.md#settings-reference) |
-| artifact_settings | mapping | `{}` | <SinceVersion v="1.115.0" /> Optional overrides for storage, public links, and the per-user limit. The default storage is Postgres. [Artifacts](../mcp_artifacts.md#settings-reference) |
+| artifacts_enabled | boolean | `false` | <SinceVersion v="1.115.0" /> A proxy admin can enable [Artifacts](../mcp_artifacts.md) in the dashboard. An explicit value in `config.yaml` overrides the dashboard setting. Requires Postgres. |
+| artifact_settings | mapping | `{}` | <SinceVersion v="1.115.0" /> Configure [storage, public links, and per-user limits](../artifacts/setup.md#settings-reference) or [external links, images, and data](../artifacts/viewer.md). |
 | key_management_system | string | `null` | Specifies the key management system. [Doc Secret Managers](../secret) |
 | master_key | string | `null` (falls back to `LITELLM_MASTER_KEY`) | The master key for the proxy. The proxy will not start when it is not set, is empty, or has a known unsafe value. [Set up Virtual Keys](virtual_keys), [Proxy refuses to start with a known unsafe master key](./master_key_rotations.md#proxy-refuses-to-start) |
 | meter_webrtc_calls | boolean | `true` | <SinceVersion v="1.112.0" /> If false, Realtime, GPT-Live, and translation WebRTC calls start without the proxy's billing connection, so they are not billed and not counted against budgets, and a call the proxy cannot join is no longer refused with `503`. [Doc](realtime_webrtc#billing-and-limits) |
@@ -552,10 +552,10 @@ router_settings:
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
 | routing_strategy | string | `simple-shuffle` | The strategy used for routing requests. Options: "simple-shuffle", "least-busy", "usage-based-routing", "latency-based-routing". Default is "simple-shuffle". [More information here](../routing) |
-| redis_host | string | `null` | The host address for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them** |
-| redis_password | string | `null` | The password for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them** |
-| redis_port | string | `null` | The port number for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them**|
-| redis_db | int | `null` | The database number for the Redis server. **Only set this if you have multiple instances of LiteLLM Proxy and want current tpm/rpm tracking to be shared across them**|
+| redis_host | string | `null` | Redis host for shared router state, including TPM/RPM tracking and [Kubernetes pod pins and in-flight counts](./cache_aware_routing.md). |
+| redis_password | string | `null` | Password for the router's Redis server, if required. |
+| redis_port | string | `null` | Port for the router's Redis server. |
+| redis_db | int | `null` | Database number for the router's Redis server. |
 | content_policy_fallbacks | array of objects | `[]` | Specifies fallback models for content policy violations. [More information here](reliability) |
 | fallbacks | array of objects | `[]` | Specifies fallback models for all types of errors. [More information here](reliability) |
 | enable_tag_filtering | boolean | `false` | If true, uses tag based routing for requests [Tag Based Routing](tag_routing) |
