@@ -288,6 +288,58 @@ REDIS_URL="rediss://.."
 [AW S ElastiCache IAM Authentication](./elasticache_iam.md) 了解 ElastiCache 與 Valkey，並參閱
 [GCP Memorystore IAM Authentication](./gcp_memorystore_iam.md) 了解 Memorystore。
 
+## 不重新啟動就輪替 Redis 密碼 {#rotate-the-redis-password-without-a-restart}
+
+預設情況下，proxy 只在啟動時讀取一次 Redis 密碼。如果密碼存放在密鑰管理器中並依排程輪替，輪替後每個新的 Redis 連線仍會送出舊密碼，並以 `WRONGPASS` 失敗，直到 proxy 重新啟動。已經開啟的連線會繼續運作，因此失敗只會在連線池開啟新連線時開始出現。
+
+設定 `password_refresh: true`，讓 proxy 在開啟新的 Redis 連線時，依其 `os.environ/` 參照中的名稱重新讀取密碼。
+
+```yaml
+litellm_settings:
+  cache: true
+  cache_params:
+    type: redis
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    password_refresh: true
+
+general_settings:
+  key_management_system: aws_secret_manager
+```
+
+重新整理會讀取已設定的密鑰管理器，因此請設定 `key_management_system`。若未設定，密碼來自程序環境，而程序環境在 proxy 執行期間不會改變。這在 ECS 與 Kubernetes 上很重要，因為以環境變數注入的密鑰會保留 task 或 pod 啟動時的值。
+
+密碼必須是 `os.environ/` 參照，或省略密碼以使用 `REDIS_PASSWORD`。寫在設定檔中的密碼無法再次讀取，因此會保持固定，proxy 並會記錄警告。當重新整理沒有密鑰管理器可讀、只能重新讀取自己的環境時，proxy 也會記錄警告。
+
+當 Redis `url` 含有密碼時，proxy 會以 url 內的使用者與密碼登入，無論是否開啟重新整理，`password` 或 `username` 設定都不會改變這一點。開啟重新整理時，它會重新讀取 url 並從中取得密碼，cluster client 亦然。請以 `os.environ/` 參照給出 url，或省略它以使用 `REDIS_URL`。
+
+讀取到的密碼會重複使用 30 秒，因此一波新連線只會產生一次密鑰管理器呼叫。proxy 在 redis-py 旁還執行一個原生 Redis client，該 client 每個時間窗讀取一次密碼，而不是每個連線讀取一次。即使沒有新連線開啟，預期每個 proxy 程序每個時間窗大約會讀取密鑰管理器一次。用 `REDIS_PASSWORD_REFRESH_SECONDS` 環境變數變更時間窗，設定在程序環境或設定檔的 `environment_variables` 區塊中。取值範圍為 0 到 86400 秒。設為 0 時，每個新連線都會讀取密鑰，原生 client 則每秒讀取一次。
+
+請依以下順序輪替。先讓 Redis 在舊密碼旁同時接受新密碼，接著把新密碼放入密鑰，等時間窗過去後再從 Redis 移除舊密碼。proxy 送出的是密鑰中存放的內容，因此若密鑰指向 Redis 尚未接受的密碼，新連線就會失敗。在 ElastiCache 上，請等 `ROTATE` 步驟完成後再更新密鑰，並在超過一個時間窗之後才執行 `SET`。
+
+重新整理會繞過密鑰管理器用戶端自己的快取讀取，因此 Google Secret Manager、HashiCorp Vault 與 CyberArk 用戶端會回傳目前的值，而不是保留數小時的副本。
+
+如果讀取失敗，或密鑰管理器中沒有該名稱的值，proxy 會繼續使用上次讀取的密碼，並在時間窗後重試。它會為這次中斷記錄一則警告，警告會指出密鑰名稱、絕不指出密碼，並在重試期間隱藏密鑰管理器用戶端自己的錯誤，直到讀取再次成功。新的連線最多等待一秒讓緩慢的讀取完成，之後在讀取完成前使用上次讀取的密碼。
+
+如果具名密鑰在 proxy 啟動時沒有值，新的 Redis 連線會以驗證錯誤失敗，直到密鑰有值為止。在這種情況下，proxy 不會在沒有密碼的情況下連線。
+
+原生 Redis client 會以計時器每個時間窗讀取一次密鑰，即使 proxy 閒置也一樣，因此在預設 30 秒下，預期每個 proxy 程序每天大約讀取 2,880 次。
+
+較舊的 LiteLLM 版本不認識 `password_refresh` 設定，其 Redis client 會拒絕以此設定啟動。回復舊版前請先從設定檔移除它，或改用 `REDIS_PASSWORD_REFRESH` 環境變數開啟重新整理，舊版會忽略該變數。
+
+相同的設定也適用於 `general_settings.coordination_redis`，以及 `router_settings` 中與以 `os.environ/` 參照給出的 `redis_password` 並列的 `cache_kwargs: {password_refresh: true}`。若要為 proxy 建立的每個 Redis client 都開啟此功能，包括沒有 `cache_params`、依賴 `REDIS_HOST`、`REDIS_PORT` 與 `REDIS_PASSWORD` 的設定，請設定環境變數 `REDIS_PASSWORD_REFRESH=true`。proxy 從其程序環境或設定檔的 `environment_variables` 區塊讀取此開關，而不是從密鑰管理器讀取。
+
+有幾種情況不會重新整理：
+
+- 寫在設定檔中且內含密碼的 Redis `url`。它保持固定，proxy 並會記錄警告。
+- `redis-semantic` 快取。當 `password_refresh` 設定在其上時，proxy 會記錄警告。
+- 已經使用 IAM 驗證的 client，它會為每個連線簽署新的 token。
+- Sentinel 監控器自己的密碼 `sentinel_password`。它只讀取一次，當重新整理與它並列開啟時，proxy 會記錄警告。
+- `LITELLM_RUST_FIRST` 開啟的 Rust 閘道的 Redis client。它們只在啟動時讀取一次密碼，當重新整理開啟時，閘道會記錄警告。
+
+上方的 IAM 驗證完全避免存放密碼，在 Redis cluster 支援的情況下仍是建議的設定。
+
 ## Redis max_connections {#redis-max_connections}
 
 您可以在 Redis 的 `cache_params` 中設定 `max_connections` 參數。這會直接傳遞給 Redis client，並控制池中同時連線數的上限。如果您看到像 `No connection available` 這樣的錯誤，請嘗試提高此值：

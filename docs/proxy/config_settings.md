@@ -1642,6 +1642,8 @@ router_settings:
 | REDIS_CLUSTER_NODES | Redis Cluster 模式的 Redis cluster 啟動節點 JSON 格式清單。範例：`[{"host": "node1", "port": 6379}]`
 | REDIS_HOST | Redis 伺服器的主機名稱
 | REDIS_PASSWORD | Redis 服務的密碼
+| REDIS_PASSWORD_REFRESH | <SinceVersion v="1.115.0" /> 為 true 時，每個 Redis client 都會為新連線從密鑰管理器重新讀取其密碼，因此輪替後的密碼不需重新啟動。適用於以 `os.environ/` 參照給出的密碼，或從 `REDIS_PASSWORD` 讀取的密碼。預設為 false
+| REDIS_PASSWORD_REFRESH_SECONDS | <SinceVersion v="1.115.0" /> 密碼重新整理讀取的 Redis 密碼在再次讀取前重複使用的時間（秒）。預設為 30
 | REDIS_PORT | Redis 伺服器的連接埠號
 | REDIS_SOCKET_TIMEOUT | LiteLLM 建立且未明確設定 `socket_timeout` 的每個 Redis client 的備援 socket 逾時（秒），涵蓋 standalone、`REDIS_URL`、cluster 和 Sentinel clients，同步與非同步皆然。`socket_timeout: null` 也會回退至它，因此設為較大的數字可實際上停用該限制。**proxy cache client 只有在 `cache_params.socket_timeout` 為 `null` 時才會讀取它**：否則它傳遞自己的 `socket_timeout`（預設 5.0 s），因此請改用 `cache_params.socket_timeout` 來變更。請參閱 [Redis socket_timeout](./caching_redis#redis-socket_timeout)。預設為 5
 | REDIS_TIMEOUT_LOG_INTERVAL | Redis 逾時記錄行之間的秒數。某一連續逾時的第一次逾時會以正常層級記錄，後續則以 DEBUG 記錄，而當間隔時間到達後，會有一行報告被抑制了多少筆。非逾時的 Redis 錯誤不會被節流。預設為 5.0
