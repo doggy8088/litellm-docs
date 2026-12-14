@@ -4557,8 +4557,8 @@
       "outputTokens": 417
     },
     "docs/proxy/caching_redis.md": {
-      "sourceSha256": "3f76086835b3e6b73a365b4aa419f28cec87bff6868acaa50d4ad549327cef55",
-      "translationSha256": "b89785fed3b884a120708fd9f437889d55f8170fad09c00e8d962c1f96fc5da5",
+      "sourceSha256": "11e0daced27f2b32e7cc3fb77d4cf01a3d933b4b50b71b388b134af5acc2d633",
+      "translationSha256": "3c3d0b5f7ffaebe989903c48e7b94ccd1bff4371f8ef4dc8fb72031cd51d06b7",
       "inputTokens": 5162,
       "outputTokens": 4008
     },
@@ -4569,8 +4569,8 @@
       "outputTokens": 2816
     },
     "docs/proxy/caching_settings.md": {
-      "sourceSha256": "0d749dda6ea46848eec3f50a8b3f608bbf3597bd547b003651da3956f74c3cdc",
-      "translationSha256": "e4a5da855f783aff34ca6974a9109cb274c8112bcf5a4e82a800b3bb556e007a",
+      "sourceSha256": "f5f6172e9fda7a872be634ae84eb2a655ad57a79a039b91159df914457cdb944",
+      "translationSha256": "389968bb0677dde92a5f7e56d3eb656e2199a998c67a307fb43428fa0a6ff5ed",
       "inputTokens": 1401,
       "outputTokens": 187
     },
@@ -4671,8 +4671,8 @@
       "outputTokens": 0
     },
     "docs/proxy/config_settings.md": {
-      "sourceSha256": "00cdd691ea84243f43e935189f638f934acc55630fa577263abb09a72d38c521",
-      "translationSha256": "3a8002c72be6174b1959d5a5e9140c6755f47091f74ffbdaa9e790a41aea8774",
+      "sourceSha256": "8182f67cbec08610eda9ceb28517044ead3c577f3463bc9d67f3efb9ef012d86",
+      "translationSha256": "b69b768498ab9742fce97da4ff6d57f0dca9e4af1b65df49f6f0d7a6d61774a8",
       "inputTokens": 74852,
       "outputTokens": 70576
     },
