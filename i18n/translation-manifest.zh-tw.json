@@ -1035,8 +1035,8 @@
       "outputTokens": 0
     },
     "blog/skills-gateway/index.md": {
-      "sourceSha256": "4aa03280a06b686f6e25ff3da1491608992eae0d0dd0be27b9fcd02410d7a926",
-      "translationSha256": "51c39f153201fdeb660589840743e42fb9bcf252ff14863046bdc0deb8d80ecd",
+      "sourceSha256": "14bbfa32ecb7b641af82c3f6d5ba627ea86a73dc186c24dfe61cc96043f604b1",
+      "translationSha256": "e59990dd382dd4aa29f161bc6908ac27e514821ccca7e98836db3a59edc969de",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -1155,8 +1155,8 @@
       "outputTokens": 0
     },
     "docs/a2a.md": {
-      "sourceSha256": "5dd3e7afbbb487ba39af3e38b7da4fb142fe0aed8cbcbb7a068ee038d1dcd859",
-      "translationSha256": "afcd700ae23a8b00c2054cee43b8aab4a1e20e16d1e3cb6a9dfdc70bad66c557",
+      "sourceSha256": "b6ae22428b438fc52ca7c869c3415767d813d8bb5f01801c79ecb479cf29aa7c",
+      "translationSha256": "01c14ca7a6afaedd0063a3709e976546fbef51fd64cd98c0787abf5edbbe6c02",
       "inputTokens": 6920,
       "outputTokens": 5963
     },
@@ -1251,8 +1251,8 @@
       "outputTokens": 0
     },
     "docs/agent_resources.md": {
-      "sourceSha256": "6b65a1f9f0824a26beb21331dfbf68bb1ede124b6187b65178be2322d03fe2ce",
-      "translationSha256": "9f725a3eb84bf74391415d859f1b49584b4f73c56a5911732065195ce35df259",
+      "sourceSha256": "f71526e0d120e6fb78f3d2660a81c496f55f4c75d4d94798cf7d28b6a8615e93",
+      "translationSha256": "0827c784da47cddbc548b20f68d422d3060ea01138810c53a7aba3c902e5bd75",
       "inputTokens": 2328,
       "outputTokens": 2023
     },
@@ -1303,12 +1303,6 @@
       "translationSha256": "2f0053a327392eeef1a4aa76e8ed83a074fd95b2b4fae2409336156ff0c2f803",
       "inputTokens": 1077,
       "outputTokens": 578
-    },
-    "docs/assistants.md": {
-      "sourceSha256": "fc98a582d346da6c811c29558edeaf4c7a0b98a212402302f17a7765286e6136",
-      "translationSha256": "30fe4813243f9475544a97e1aafae4bf7a8872afee55c99c22fa26e6da91564d",
-      "inputTokens": 721,
-      "outputTokens": 9
     },
     "docs/audio_transcription.md": {
       "sourceSha256": "b676eb884643ac2d4632b486c6e613b88bae82173fc5bca319d6a787314e39ea",
@@ -1413,8 +1407,8 @@
       "outputTokens": 0
     },
     "docs/batches.md": {
-      "sourceSha256": "b1dccca3d71f3da6c0d42312fdbce51890d7d56b37951b2e33af8fdc36d6ff4c",
-      "translationSha256": "75f916f9c6f2b86dce146b122677aab0012e2afec2c42faf8a595ae2b6ca4e16",
+      "sourceSha256": "75a9ab189f40ac3162ebd2197f3971c5bb6df3829f8e8e3ed2335d6b925042bd",
+      "translationSha256": "96fb85fae8493be267295f375f63bcb79923f04b385f7cd7e590c838af47659c",
       "inputTokens": 7656,
       "outputTokens": 6656
     },
@@ -1467,8 +1461,8 @@
       "outputTokens": 181
     },
     "docs/claude_code_context_management.md": {
-      "sourceSha256": "72d5271b1fba8c87dcb4dc70ac64cf3f4b0e188ef56cdd39e02cedd7e5ce3fe2",
-      "translationSha256": "9cae4c94b9452d7d058922f16b9f4344883e2294fc997846e7bb6b1295632a24",
+      "sourceSha256": "8459328fb4d72cee97f779992e5033c274933165e476ec681addc73aac036313",
+      "translationSha256": "35cca80be9c7f8735c02eb84d800426b24ed5aecb8921e0ec2a3209a97b4d375",
       "inputTokens": 927,
       "outputTokens": 382
     },
@@ -1641,8 +1635,8 @@
       "outputTokens": 0
     },
     "docs/completion/token_usage.md": {
-      "sourceSha256": "a0ff28bf73203d6388b5e0bc49163980ee5d8d520f759e16a84a4a3f45272e74",
-      "translationSha256": "90fb4a7f95caeb5f252c5bf44c8f9b9c354f4ad925df83f039461abe2fa182af",
+      "sourceSha256": "a66884a04e6e6813b7be977167cf84173342d8011400a81da2a508d68cf5dcf7",
+      "translationSha256": "0dd242928075a5a12f5ccdaace4f06da842210476ff8e4fda305ebadbd2d495d",
       "inputTokens": 1468,
       "outputTokens": 151
     },
@@ -1707,14 +1701,14 @@
       "outputTokens": 74
     },
     "docs/count_tokens.md": {
-      "sourceSha256": "f92f70a89f5db697e02c237d7ecee5e3a9d0265c1b6b3cfb9b97bb422bc5e3a7",
-      "translationSha256": "5b0d947069a8084d49e1090513eec8e04baa42a833d795ad8fab36e6d0db2324",
+      "sourceSha256": "65f394b304e3da0e84ee82f2199e84e596a29f069354ed09a381b3ec2ed15115",
+      "translationSha256": "29617a3af268024d2a41bc869624aa9243dd4ea26583057278fed5f8334ddb16",
       "inputTokens": 865,
       "outputTokens": 308
     },
     "docs/data_security.md": {
-      "sourceSha256": "693a24367ebaec2b9a59716552b3ed692250d3f5b5550f33cf75dbb10873295a",
-      "translationSha256": "f0ccdd23b521f800069aa39747f6afff04ed39cfb5df06f7eceab698dddf9c35",
+      "sourceSha256": "570b126029891c1e4a544692de92e1eb1c7c090ceb3a1d6ec8be08ec1530728a",
+      "translationSha256": "e243e1eb6e2c06a234cb6101c3502c6bd4aca6d34f86272aa1a3ff807a5e928b",
       "inputTokens": 903,
       "outputTokens": 342
     },
@@ -1731,8 +1725,8 @@
       "outputTokens": 0
     },
     "docs/decisions.md": {
-      "sourceSha256": "2eed43ee1567445f67bc527c9519aa56e230c3125747726aa8dd5f8b4cdf08f9",
-      "translationSha256": "5711ad8c25287501bd99faff25ad42a227b27641380cc49ff02c2f7a738d8725",
+      "sourceSha256": "9956d8d1c4db1a1946fd4047d0af232d7ed79951f2a3468e3135e50e0d9f6785",
+      "translationSha256": "cf3f8ca5642201b226f048544307209b10cf3c3df98d5f5c7f295ee0a14b025c",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -1767,8 +1761,8 @@
       "outputTokens": 552
     },
     "docs/enterprise.md": {
-      "sourceSha256": "e354921811a3b8f7a788ecb125deb24fd59559c5a6ac02ea02bf3c2600f52ca3",
-      "translationSha256": "585ed9ac66cc33f63aecb45f1af799221c1212d8b922bb7c4326f7a9736a1df7",
+      "sourceSha256": "dd3594d3752b0b418b8a33f2ae17898f46d3fbde4f472316ac501bab89612768",
+      "translationSha256": "caab6b22bf0b3e4e015fd931b2cc53de4b24c24bc36a0129da643f8b20b88a01",
       "inputTokens": 3816,
       "outputTokens": 3210
     },
@@ -1779,8 +1773,8 @@
       "outputTokens": 0
     },
     "docs/enterprise/compliance.md": {
-      "sourceSha256": "bead730054d071528e6d9dfc02a86822bb6cc21b50cc7ef4c16b4ed7855641c6",
-      "translationSha256": "c05489a428baa32387fdeea304e863ef880d3afc43afd696ca15c51f31ae0c34",
+      "sourceSha256": "bba50cf93a724be954f5205bb8066d485b4dffcb9f61d3f1b87b2292cb0168ac",
+      "translationSha256": "1d65595f7fe8cecae708ea080bc6cfc609db8f8b106338d0aa4737e1ccd1ed0a",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -1803,8 +1797,8 @@
       "outputTokens": 0
     },
     "docs/enterprise/support.md": {
-      "sourceSha256": "5f3f4d49fc05e00f2486b8073ee2722fe417c99a65631d7495ef8d950a1a8038",
-      "translationSha256": "bac3a8aa69aa65da57bc0747d85631fa5d7d1be477e039a41f844f11391f0e5e",
+      "sourceSha256": "dada73757bb7361ba543b1726abcaaaee2fb45cc53c1fe44d09dc9878fde681d",
+      "translationSha256": "5d505f1fe3d34d07762e753b3853029417dc78243a329fc0e52c4b345705313f",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -1869,8 +1863,8 @@
       "outputTokens": 0
     },
     "docs/files_endpoints.md": {
-      "sourceSha256": "fe61d273c1c0bf1c4ac28944caad139ecc1ab47abcc026c48b371e190724aeee",
-      "translationSha256": "66987de9b9f1d3feb1b94c9a38c93306ba5d14106fbe919ae4c7fab077b1876f",
+      "sourceSha256": "c0a24d4f9f076338ed1aa0f1e80306a0078a176d56f8ed2ca043f35360d6c935",
+      "translationSha256": "df37af9ca7ec259ec43c7fad9546672e5bbfdb588bc44aab6c13352694e64b48",
       "inputTokens": 718,
       "outputTokens": 132
     },
@@ -2091,8 +2085,8 @@
       "outputTokens": 778
     },
     "docs/integrations/websearch_interception.md": {
-      "sourceSha256": "1707165c1e6578a27f9401741e3dbd5fbaabe6d394270354caf6373f6554f6da",
-      "translationSha256": "b5c147afc5c88d9200540a354c2604d2a6ca124afc9393182a92600192728d48",
+      "sourceSha256": "5a76281c641690346752e51b07b9097fb924cfd2b02facf14537ac287252bf23",
+      "translationSha256": "471f53799830aba9bc78ae50f4231d42f89c553669ee49d414f552d8796057e5",
       "inputTokens": 1446,
       "outputTokens": 984
     },
@@ -2115,8 +2109,8 @@
       "outputTokens": 1079
     },
     "docs/learn/enterprise_quickstart.md": {
-      "sourceSha256": "23d24a25aa79ec728160dc29643e461cfc625f8eb787d7475ab0aab0c743826d",
-      "translationSha256": "1453b6b70bc25e0875fe4ab8ce44f0295cfbea9e502e79c90837e09eb536cfa5",
+      "sourceSha256": "f0d19d238be2fdb796c3d2184c3176ae6c88a4bb90a51f88c2e6414c92e9309d",
+      "translationSha256": "864917b9be6f35dc8208dd6575aba51cb2def1c904ba38e3d276feb887fa3a8d",
       "inputTokens": 1072,
       "outputTokens": 521
     },
@@ -2265,8 +2259,8 @@
       "outputTokens": 3698
     },
     "docs/mcp_public_internet.md": {
-      "sourceSha256": "a37cd8aaf4c6e2f1aead58a9c4642b614ed212bc2cac5972f651d98862fb7931",
-      "translationSha256": "4642f065de3ac3f06da1fadb424ad20b8a6da52aa9be674b74c03dd3c3bc3cfd",
+      "sourceSha256": "aba536051560c1088be6b6e3a689e98feed7679150bf8d2bcab54ef53d0ebdd0",
+      "translationSha256": "916fa56814e5f76fff9d4ab72f4a3e697ea5c9dcd919e00dcc1865b02a9262e6",
       "inputTokens": 1127,
       "outputTokens": 626
     },
@@ -2319,8 +2313,8 @@
       "outputTokens": 2809
     },
     "docs/mcp_tool_search.md": {
-      "sourceSha256": "e6a63ffee3de772023986dcc54754aaf90be7d634af4b10df6ab9369b40d9520",
-      "translationSha256": "429bb48b18a6adeaea74fba1777d4decb8c4171f191ccfcd83b2c9ca43c71fd9",
+      "sourceSha256": "d98a3cb6d2c4d6cc68120f7b9b3a21fe35d85f470ff35050f4aa7fe0a3403848",
+      "translationSha256": "7b6f27c3c13944ef1ad1e1cbbf9d600425701ebc6c477b9a7ca1e91dc1b72d93",
       "inputTokens": 1470,
       "outputTokens": 1103
     },
@@ -2583,8 +2577,8 @@
       "outputTokens": 3723
     },
     "docs/observability/opentelemetry_v2.md": {
-      "sourceSha256": "2f993b266546f638b88fa71f0b8135928f05812afeb5f57944ddfa94e52b4307",
-      "translationSha256": "8821469ec8c3bef66dd27080c25e79d87d90e8f9f88c9ed8de1c047c1e8db18d",
+      "sourceSha256": "40c3c0d4f80a1468b5d1ad23b8e3dd0199bd572d72ec14d4ee56cf0c162beabb",
+      "translationSha256": "776043bfad2f814384abf1f680b84206bfcdbd5572a6d0b2611f102196f104cc",
       "inputTokens": 21726,
       "outputTokens": 20196
     },
@@ -2721,8 +2715,8 @@
       "outputTokens": 1538
     },
     "docs/old_guardrails.md": {
-      "sourceSha256": "fffc819bf19650863ca7aeb151ab7705e0ec815ee25aafa51d4185a1e535864d",
-      "translationSha256": "364ecbc9a0551f836d21e2c7900f3fa6e634f47e739b371d90d79f5e62087466",
+      "sourceSha256": "37bb52a050466ff65673a4810416455db08424ca0cb6654b925b013b1424cf39",
+      "translationSha256": "659bc8544bb9536231f378da6e981dc1c14d66e623c510c05080fe3b0e5a3a32",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -2739,8 +2733,8 @@
       "outputTokens": 93
     },
     "docs/pass_through/azure_passthrough.md": {
-      "sourceSha256": "7cfa64ce9f79c968ca57b983d3506d612a6908327d3bd4ca629df1c0f4a80802",
-      "translationSha256": "2f4a82e9d6e91f56985b52ad56afeb1169363cf476c9ca69881df84bec49d467",
+      "sourceSha256": "ebec70482e68ced7b4f130999347f74468bc78b014c889abcc05bf5b53a0692a",
+      "translationSha256": "8df603890f126729c42e37aebbfee79b8d34d73507d5cd3797ce8620da7ddd19",
       "inputTokens": 772,
       "outputTokens": 185
     },
@@ -2817,8 +2811,8 @@
       "outputTokens": 0
     },
     "docs/pass_through/openai_passthrough.md": {
-      "sourceSha256": "fb1816948a7cc0b09a97cdb0d5039abef859949f9efbb38d1bd1e1a486c22080",
-      "translationSha256": "598223869499e7695f089156acecda83379c23ed8df4b41eab727f4d343e6849",
+      "sourceSha256": "409ae85152716de099db641a5ad24051737363f08aad6c3da8fd14f24c80a764",
+      "translationSha256": "a2203e5d3dff86a929eedb526e908c1da66bea0a71693009cbbf1b77e66acb5b",
       "inputTokens": 1105,
       "outputTokens": 598
     },
@@ -3051,8 +3045,8 @@
       "outputTokens": 0
     },
     "docs/provider_registration/add_model_pricing.md": {
-      "sourceSha256": "e6d8ffcf2c76f18d396d12f80e78e4c1c7396de9306547fcd42282dcd23d75f1",
-      "translationSha256": "4eb46d2566c025e00d14300f533c72f4269d0cc3d5e039e12ffa3a4010792d6b",
+      "sourceSha256": "3ceb1976ac194f5a55117ac063d4d02b4e2530f7c16f1c5eb61c9233b26d0428",
+      "translationSha256": "a9c73d00b0234ee2d745a0f49d619378794ee97b847e80c8c5e9c0491cb79b3c",
       "inputTokens": 1109,
       "outputTokens": 590
     },
@@ -3093,8 +3087,8 @@
       "outputTokens": 0
     },
     "docs/providers/anthropic.md": {
-      "sourceSha256": "5e33117817d66c0707398e4f5b89a69d726f21fbdf6b5997396039e6d5958a5f",
-      "translationSha256": "7620678c3e1908cf241af314b9224b9be8b5bfb1505e0855d4bd134f862324df",
+      "sourceSha256": "e514f20fe78207315d62c8c1b26d27e866e604c9fbfaceadb5b831b4fa099f75",
+      "translationSha256": "2c9c24d13dcda30c5e26aa3eb573307cb552de579e9bf99fcf2d9ae540cd7dcd",
       "inputTokens": 4648,
       "outputTokens": 4315
     },
@@ -3255,8 +3249,8 @@
       "outputTokens": 0
     },
     "docs/providers/bedrock.md": {
-      "sourceSha256": "5c121a07d703b8a369d9f582906a467a415abcc84911bc5949f54cd5cda0747a",
-      "translationSha256": "32902c6cf44d60e96c1434fb61c8f4c1940dc28183c2773117a15ace03c81f6a",
+      "sourceSha256": "de312554833f1d2fb18986dbefc43719e170c12cac20f139d71748761954f44d",
+      "translationSha256": "5adb8541dcf1733a8304ef18b370d3f0147a9bfd4038428ca810da223a855c03",
       "inputTokens": 18877,
       "outputTokens": 16418
     },
@@ -3513,8 +3507,8 @@
       "outputTokens": 0
     },
     "docs/providers/fireworks_ai.md": {
-      "sourceSha256": "b009ce86d0d629088e9dab6079df19c6332e4e9dfa21bdd297ab7e395bf04d31",
-      "translationSha256": "75a564fd96a5f45a1bd78d9b4eb5069bb683690582ae682c58818059847c5256",
+      "sourceSha256": "4e40ee2b0e4158602ff5e5583981ba5958121e76c2698fa3483d25dfe7fd3367",
+      "translationSha256": "72d8ceaba444a53bb4ac6ee7c5d8cecaf314110eb92791faa6bfc6a62431c59f",
       "inputTokens": 3153,
       "outputTokens": 2970
     },
@@ -3531,8 +3525,8 @@
       "outputTokens": 0
     },
     "docs/providers/gemini.md": {
-      "sourceSha256": "9a277b4caba9e937860d8ca4f7f9956f68678278c97d91f398348b8723577cc8",
-      "translationSha256": "01dbfde1a7f026063016e3f559569ccf126543dab259dc4b810fb6f2c6ba8c6d",
+      "sourceSha256": "546d54f277f39121b031d15155eb1de9b2c8123fcd21710f07836b3d76b132cf",
+      "translationSha256": "b2a72e977d8fe5c68959c989451a22ab9910f2cce334d259eaf1dbbef77b174c",
       "inputTokens": 3142,
       "outputTokens": 2104
     },
@@ -3741,8 +3735,8 @@
       "outputTokens": 0
     },
     "docs/providers/meta.md": {
-      "sourceSha256": "38b1c37e42718327a1c37f1c8ec4ad60ca0ecfce2b91a48b9a2d10e4e80e1d5b",
-      "translationSha256": "5544fe6367b36d90f12737eb1a9b7eccaed1df64dd0ccaad5dc470d581dda007",
+      "sourceSha256": "ccc732c1272840aeda1df4f6528f127061843a05fd07220f65eab379c628a406",
+      "translationSha256": "c84afbfbd4723be6cc6a8241a9653d05fb2ac2ce45046dbcd527ff779e7b279c",
       "inputTokens": 4374,
       "outputTokens": 3735
     },
@@ -4251,8 +4245,8 @@
       "outputTokens": 0
     },
     "docs/providers/vertex_transcription.md": {
-      "sourceSha256": "4d05cd34df16437af8b26c300c3ed77fd0760c1c94f53f551feafeafb7d6c94b",
-      "translationSha256": "26c909ac68ecc9aeaa2912204ebcf92560090d6e7ae0bdf9b4bd248233502072",
+      "sourceSha256": "6a07f304a397c9bcaace54f28bcdd0d22588e8b8bd1b8d675704fee8ad6650f3",
+      "translationSha256": "df4c2f43faa07b359bc01b4cc9d1e3ca6653afc23cd2025551c2b74f94fad600",
       "inputTokens": 5207,
       "outputTokens": 4748
     },
@@ -4353,8 +4347,8 @@
       "outputTokens": 0
     },
     "docs/proxy/access_control.md": {
-      "sourceSha256": "e1b68e9d221981e00b7fcc471fa5bf3c3f0349f30de6ee5bca822029473d2563",
-      "translationSha256": "69a2912393bae47740207e6467672277650694b0184840faf3748fc5864ac3c8",
+      "sourceSha256": "4ccf29661d0c6e8298d9896ab5231be08982a4fed8afc2b35cb6f3ce558b2083",
+      "translationSha256": "533abd11792954af788536fcc5dd5bcd0adf94ca3d744d113068490bccc7cc49",
       "inputTokens": 1419,
       "outputTokens": 1061
     },
@@ -4407,8 +4401,8 @@
       "outputTokens": 0
     },
     "docs/proxy/admin_ui_sso.md": {
-      "sourceSha256": "67ee7a8e89256278622bd9d77ac09dfb05119831b9293d4779a953dc0da506d5",
-      "translationSha256": "d1fd99eecc375a3ca2b9f1e67123b9c4fd7594db220c272391dd8350199d1006",
+      "sourceSha256": "b292130fa925ccca7d6100041be99897522ebbfedf9bed52216ff0f40545b605",
+      "translationSha256": "f89d84cf9e19a0db4faaec3782f45f5e4d571a5224237d2d07bda7f9b65c06de",
       "inputTokens": 2134,
       "outputTokens": 1801
     },
@@ -4425,8 +4419,8 @@
       "outputTokens": 428
     },
     "docs/proxy/alerting.md": {
-      "sourceSha256": "89ccab6eb66c6951b360518391101d19e7f04c3328b7d2c720eeb138041a8410",
-      "translationSha256": "0a98daf80e17f730b747295b6718316e3f06cca05bc184207cebe8f5c621bd08",
+      "sourceSha256": "614771722c77e04396517b098196161da3756fcd4847f1715ed01716c3daf6e0",
+      "translationSha256": "a2e50a7467f0f5832799e0798bcbfcf37901768d5b0c80a2e4c81c809fb8ceab",
       "inputTokens": 2427,
       "outputTokens": 2122
     },
@@ -4473,8 +4467,8 @@
       "outputTokens": 0
     },
     "docs/proxy/audit_logs.md": {
-      "sourceSha256": "fc67fec7593ea617099f36e83b4d89456a4662a1ac0ba9be30b7ad9119df67e0",
-      "translationSha256": "7f81d570eebe8b29c3383026dda22b600a42072dd55ac370d211d6ff151b27e6",
+      "sourceSha256": "ea23cd64f4f6ca7b77cc2cf209ce395449ab55c131fafcda272456cfce58dffe",
+      "translationSha256": "7097d7ae945948284d2d0b7bb38c6bae6473f8f1227e327b0c5a0253504669ab",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -4503,8 +4497,8 @@
       "outputTokens": 166
     },
     "docs/proxy/azure_redis_ad.md": {
-      "sourceSha256": "4a2e0b050e6114dceb48c79e91c173f29b1929092b7201cee2f5c40169c17df3",
-      "translationSha256": "b9b73617dd9c4765dca0945f865f1b4867864d8e94382fdadb1317ca4cbaf93a",
+      "sourceSha256": "26280712df2807dee6663848b402fa80e7c5e3323c118dc4d410d85019aba64c",
+      "translationSha256": "38247e000d744f8c898a5de91cfb549a2bc7a9021107b9ad3cf2c2c44a87e09d",
       "inputTokens": 2168,
       "outputTokens": 1921
     },
@@ -4557,8 +4551,8 @@
       "outputTokens": 417
     },
     "docs/proxy/caching_redis.md": {
-      "sourceSha256": "11e0daced27f2b32e7cc3fb77d4cf01a3d933b4b50b71b388b134af5acc2d633",
-      "translationSha256": "3c3d0b5f7ffaebe989903c48e7b94ccd1bff4371f8ef4dc8fb72031cd51d06b7",
+      "sourceSha256": "4ecea6fbbb8278f196e292ac2af75e1f8672ac9a236cab1d088dbffcde7318f6",
+      "translationSha256": "998c9d198c3d04c67a136c6761bf2e5522d4a2c03cc720333e90129d1092968a",
       "inputTokens": 5162,
       "outputTokens": 4008
     },
@@ -4587,8 +4581,8 @@
       "outputTokens": 7117
     },
     "docs/proxy/cli_sso.md": {
-      "sourceSha256": "db0e2c841f7fde0fda68af2c88eb8c63122c789a180f771f243bc1d7864e4535",
-      "translationSha256": "1775d6a6cb41ec007366b5b108fbb96d2579817c8f1789f9481f9b079bdac3b6",
+      "sourceSha256": "af0cbeb845bad2f4485bb1c5acd0e47a44e6ab24f538997633cfc30fd4165d70",
+      "translationSha256": "0a23d9f4bbeffc7dc87636e5a37fc0da4bb68c74413dd238837602210a92e2d3",
       "inputTokens": 6577,
       "outputTokens": 5836
     },
@@ -4623,8 +4617,8 @@
       "outputTokens": 0
     },
     "docs/proxy/client_setup/codex_cli.md": {
-      "sourceSha256": "f2c314bce918f019d9e22cb31bfb43a20706f6136f5d25b96db56fe847aa1eb6",
-      "translationSha256": "7f796af4ccc30226378a281138023cfa6b75927b4a706772a3e17b5762ce5c14",
+      "sourceSha256": "581562a50e4ae178e7d72f50f5fe28f9cc24a0e0180c4d01d9007a7adb8acf52",
+      "translationSha256": "897de02d4cad5be29b7d295eb07da87636b4f8cc076827fbd3bb77c151a95947",
       "inputTokens": 5547,
       "outputTokens": 5400
     },
@@ -4647,8 +4641,8 @@
       "outputTokens": 0
     },
     "docs/proxy/client_setup/overview.md": {
-      "sourceSha256": "b2654f91e989b1ceba7e833715e80ee126c3342d308646ae6d317b4ed66cd52a",
-      "translationSha256": "c79edb4359d09c2697396d493ea7f3078bbcf6065c31bc834fb926e3afa96d76",
+      "sourceSha256": "238ff568331117ae8e0d01f4abce9bdfdb524974207ea2a88d7e33672b1b34e5",
+      "translationSha256": "47ecae8287e3bcd0c23b39d903a70bf8e6bcd95270a6b02973c733e1bb7e08d0",
       "inputTokens": 2989,
       "outputTokens": 3029
     },
@@ -4671,14 +4665,14 @@
       "outputTokens": 0
     },
     "docs/proxy/config_settings.md": {
-      "sourceSha256": "8182f67cbec08610eda9ceb28517044ead3c577f3463bc9d67f3efb9ef012d86",
-      "translationSha256": "b69b768498ab9742fce97da4ff6d57f0dca9e4af1b65df49f6f0d7a6d61774a8",
+      "sourceSha256": "3da726bcca3776762926633478c35a10a8553d9abc30cd1c5a9e50344d81e4fd",
+      "translationSha256": "ae35a91a1b98cce303e78a97d12c2e6cbd4c1430e1bce75342c49c87512903d9",
       "inputTokens": 74852,
       "outputTokens": 70576
     },
     "docs/proxy/configs.md": {
-      "sourceSha256": "3f523ce7caf3d6c1d0c855a900573a271bf552111f686a45b27f6f979e7e7f0a",
-      "translationSha256": "39fd901bc1cbe998d00734ff74606d202aa17a701a65822e79f40570b16a83c6",
+      "sourceSha256": "367a3ccb5a85b222488b70f7ec1f6e845c4542cefd567a9b1b2a363baa2ace44",
+      "translationSha256": "20bea3997abec4da8eace977010b9f4f46338acd30cbd0a7c1457e9e80ad0caa",
       "inputTokens": 2048,
       "outputTokens": 1796
     },
@@ -4839,8 +4833,8 @@
       "outputTokens": 3120
     },
     "docs/proxy/debugging.md": {
-      "sourceSha256": "18791e70cab7d35c1a176ff5f8386bcf78464d2fb66f21f0fe418a5a4e46fc5c",
-      "translationSha256": "fe260c9e98d0cc06b72fee1cc98fd28a760b4cc58dc725797080308d5bf993f6",
+      "sourceSha256": "71303eb5ef75d09c0e7fc8afbf093fc0e3b33af95e0b98029c5e790afb447c50",
+      "translationSha256": "94dfc30f23c952d84ae991a58f6655fff706ed5b665a58f0d2d8499f0d88237a",
       "inputTokens": 1454,
       "outputTokens": 1027
     },
@@ -5067,8 +5061,8 @@
       "outputTokens": 0
     },
     "docs/proxy/guardrails/aim_security.md": {
-      "sourceSha256": "6cb130ccfe3a0c9bdc8cff1fe1305f20ed7c8fa6d47c38acb1718495b8abc5b8",
-      "translationSha256": "84bf576f0d2e289e6a75a60684cc2d47618094addd5cc32b6e11dcb0d64abb62",
+      "sourceSha256": "e81abb3cb33d880e1a16a5fe0e94be556040dd1fcabdf71b25e68c9a213fd897",
+      "translationSha256": "0c77e9414e87bc40509c324a13e02ee3059df3f6e1142217a823810e3c723643",
       "inputTokens": 699,
       "outputTokens": 106
     },
@@ -5091,8 +5085,8 @@
       "outputTokens": 2181
     },
     "docs/proxy/guardrails/aporia_api.md": {
-      "sourceSha256": "b7823e30309cd1c0c6fcfe20cfce1ee59a3836189db5d03ba58337496164f24c",
-      "translationSha256": "7dbe763e74cf646e2ddd5d86d8740c4fe260fa69a74dff758c5acd6e61319e9d",
+      "sourceSha256": "66c56de184641849b4f407480b7a935d791c9972279707c2d06db9a015d936e6",
+      "translationSha256": "839d7eaae04db6a6ed71cf3762d2d93ef50c19da694449026544dea79300fbd0",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -5109,14 +5103,14 @@
       "outputTokens": 1724
     },
     "docs/proxy/guardrails/bedrock.md": {
-      "sourceSha256": "618938b7de42991c5f49df9c66963abfadd23735b52f881aa200c1c5224f7a64",
-      "translationSha256": "7d2127e4e245c8091ae597fdc2e415ac2943e0b7450782b2761aa8aa84dfb2e0",
+      "sourceSha256": "9e12f3dadf6ff526c36ef5b4d6e0dc70563169514d18b261d7e6e3596bd040f0",
+      "translationSha256": "ea55c299a6e4b4d6a91edd50fc081365a55656182bc7329ab2443956ea456ace",
       "inputTokens": 1961,
       "outputTokens": 1773
     },
     "docs/proxy/guardrails/cato_networks.md": {
-      "sourceSha256": "4a90d8646c525eacb599acb9ac559df9e24cb4ea6fac63ea26bb05e77be207bc",
-      "translationSha256": "a29d6f6fa1d67bcacc1311ef1dafd2da12e386924dd2854ca7f9adca2ec50ba1",
+      "sourceSha256": "16404658baf0a029f278302c6bb0f33430648ad57c40c0ef3f7ae5a30350412b",
+      "translationSha256": "f0b1e9049a823c1602f2ddf40a503f774ea81c3cea8557a50e0cc85fd4b56089",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -5193,8 +5187,8 @@
       "outputTokens": 1971
     },
     "docs/proxy/guardrails/guardrails_ai.md": {
-      "sourceSha256": "8346b83a1e0dd04122678d01cc651bb630182890d61cc58881761e9140c2fac8",
-      "translationSha256": "031d181ddaa8100e92a91b1370923e7927d7fd909ee77984ee3bfa5bd25dc404",
+      "sourceSha256": "de3210b8a83d0aa3b08adc5712f220e63bbb332f5f48ce14e8e38b6359b7cb24",
+      "translationSha256": "08cf6657564393e9f129d7f27c5c652d8e43921a2a986c922fb9fb967f49a41e",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -5217,8 +5211,8 @@
       "outputTokens": 902
     },
     "docs/proxy/guardrails/lakera_ai.md": {
-      "sourceSha256": "d3a3cc4eb9df92d2560fcc1faae9ebd04937928312aac6bf4ba5b34522c0b5ff",
-      "translationSha256": "f8ee44bb949598cf9eb3573a3acfd2bacdaf964d1cfd645b246766cf479d9b42",
+      "sourceSha256": "5ebf8a9cf3950479f18cbdedabce5a2e50465a53a000ca59d486cf9b2693ca1a",
+      "translationSha256": "f623bb0d13de0d4ec73870fbc3ea56889136066f8519dd5072b08beb13b1233b",
       "inputTokens": 2325,
       "outputTokens": 2264
     },
@@ -5229,8 +5223,8 @@
       "outputTokens": 785
     },
     "docs/proxy/guardrails/litellm_content_filter.md": {
-      "sourceSha256": "2d9ab67b570bb1d7ba5fc939a41d24cb552cbca6cda0d88ebcb4c7d38a9596c1",
-      "translationSha256": "5cc9a42fe53e4c42b0092a2cc65ceb2ba6876def61d9ebea97fce12b54c7b5c5",
+      "sourceSha256": "9883dcedda8dfaf7ac64d1b2ce0f86d49d060b9b0dc346a7a943243a510b2d78",
+      "translationSha256": "aa76b2b699d56fb6ec31c705d46af18a5a579e5910c398fab12295316c074d70",
       "inputTokens": 925,
       "outputTokens": 327
     },
@@ -5361,8 +5355,8 @@
       "outputTokens": 0
     },
     "docs/proxy/guardrails/quick_start.md": {
-      "sourceSha256": "a2cd30e9738f69dead7897a1d49f2c58da8ea293e89b7403e63c0137c1246ca5",
-      "translationSha256": "5a77b184939743adc50aeef5e84e2f6a117bdda887e16e2e91ef1c820c2a93f0",
+      "sourceSha256": "7be495853d1e2e8ad40229fecbe6ebf8ea170aaeb06e551f99b30a26eb685014",
+      "translationSha256": "66361edb79a77281de243c254a5858444cb1fbed4e11c9b9c0baa51eb5900e41",
       "inputTokens": 1984,
       "outputTokens": 1638
     },
@@ -5499,8 +5493,8 @@
       "outputTokens": 0
     },
     "docs/proxy/identity_provisioning.md": {
-      "sourceSha256": "6f8ac86299e0b135e91b81ad5d79cad418f338e6defc4d4c980ae89aace0b983",
-      "translationSha256": "950b27f246966491e1cc3c943f861438e702d3e66c1f5560b54538dc0a714b81",
+      "sourceSha256": "b4acb3bd9d8c3a0e5b6998c37179be1effa9031a416782788711400a838e1271",
+      "translationSha256": "8f7ac1d2286472848b4cc06da9fcd703ceb68b9544aded9247aed55da1f2f4d5",
       "inputTokens": 1953,
       "outputTokens": 1680
     },
@@ -5889,20 +5883,20 @@
       "outputTokens": 325
     },
     "docs/proxy/logging.md": {
-      "sourceSha256": "4a44eca172a0511c2925d4023721d6969cb2de1818c75152eed0d3ca1735e505",
-      "translationSha256": "09ceb0acd788afba76befe2fc6e69540255c39bf5f37f65af4f02cab568ce87e",
+      "sourceSha256": "e027e3d510b568798a4be231e61dc3e1f89d389f1852c4c0477b40c83304fc25",
+      "translationSha256": "def598582c935b9feccc8b8590a3d6280f47255768022d7d9a92fc0181e5c3a9",
       "inputTokens": 3696,
       "outputTokens": 3116
     },
     "docs/proxy/logging_spec.md": {
-      "sourceSha256": "0001a5185823897f0969267b48e2f114cb5d2b1f9d2146e61ecf1ec1b3223a77",
-      "translationSha256": "e0dee84a4b7ae43e5f1f5e7aebeb2131bf88ceb79ade023ed6464ca92a15773b",
+      "sourceSha256": "199e18b000a38c1164faa555df599dca2eebcf5fef95d7f0abb84013de8ef12c",
+      "translationSha256": "be5e6149dfe7bf5563cc4e5b07b893146c8eebaecd15d3e8e1964b2c4c7d45cb",
       "inputTokens": 3986,
       "outputTokens": 3134
     },
     "docs/proxy/managed_batches.md": {
-      "sourceSha256": "fe6ed71931d053e69eec76429963e962881326a26f7926d571cdf6011abcac94",
-      "translationSha256": "ed0bc5b7271a7c0e611962931b6b32f6af1660a95fa70361284fc8887411f93c",
+      "sourceSha256": "cfd5a532f20452277fa3248b43d7747d412446390b7de7b02bdef9b7f7af3e2d",
+      "translationSha256": "28fbdc95ae272f10dcd9cae5cab6ff627dd8ccfac942ae601af391a2b6fd65b8",
       "inputTokens": 4087,
       "outputTokens": 3452
     },
@@ -5919,8 +5913,8 @@
       "outputTokens": 1275
     },
     "docs/proxy/master_key_rotations.md": {
-      "sourceSha256": "4e29e6b42a1e3b793584a58765bc97f5d15a42d990be019b531e972264b6e6b8",
-      "translationSha256": "d2ed2cf3411dd700387127f004dcbbac23a7dc4a09b841ab50ac0fad2c3c2b6e",
+      "sourceSha256": "72b158c4ad78366f48059e673dc6b624146cb8b108fc327f4d54ce0ec12a9a2e",
+      "translationSha256": "8a81b9d8cf907235644c49377cb0d56d315064d6fe7435d330b911ea693065a4",
       "inputTokens": 5473,
       "outputTokens": 4684
     },
@@ -5967,8 +5961,8 @@
       "outputTokens": 235
     },
     "docs/proxy/model_cost_map.md": {
-      "sourceSha256": "24a1896be16ec4b8e8a89e657cde5831311075ec404e24b8a61afe803a21e3ea",
-      "translationSha256": "c35b76f5d63ff3977c13e9a84a9b37f22d41679b0bdd60587fcb2c1c816e187c",
+      "sourceSha256": "3948d98bfba838fa3e2bfa4afaef24b8e9d3378ba671fa33f3e013ca66b21637",
+      "translationSha256": "16184dd83de5bfef01c20e0b8d1b04e77c890a34961c2fe4265d39a8c9f5b41a",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -6021,8 +6015,8 @@
       "outputTokens": 1432
     },
     "docs/proxy/outbound_requests.md": {
-      "sourceSha256": "19275ecc7b2eab3e69f45f4ec51934055464b578243100383c899f4570853226",
-      "translationSha256": "f0040cfbd111c8e3342dcd367695915b1d0595a98bd76049eb0e5e3505984312",
+      "sourceSha256": "937e994d8916fb0bf6d4791fb1bed7aa9e5ad60fd529572af09ec1ea5faa1e85",
+      "translationSha256": "fc8c0dbad8aaedb4ce8ab5fe5616e9eb76ae70741bf705f59de0c3efb92cccaf",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -6033,8 +6027,8 @@
       "outputTokens": 0
     },
     "docs/proxy/pass_through.md": {
-      "sourceSha256": "741b2431a7eac8cf89429112473b44820b092f259f6b8cdc3950f393a214bec1",
-      "translationSha256": "fea4418c6ab4dd7fa4bd4037eb351d0b702fd5b164ff2abaf742ed8c04a2d0df",
+      "sourceSha256": "d385d71946811b2cfd23fcc0e3aef289cd72daa0f5f8089ba65ef4883fdce483",
+      "translationSha256": "6f167d76d83aadd5633099d6b670cbe717cec6d1d6d5135d1ba77c5841092104",
       "inputTokens": 1258,
       "outputTokens": 798
     },
@@ -6069,8 +6063,8 @@
       "outputTokens": 115
     },
     "docs/proxy/prefix_block_hashes.md": {
-      "sourceSha256": "9dfe039a04497655a997e549740055d3afa37d3574c62415ea53f79e5ff6b09c",
-      "translationSha256": "9ad92dfd1b4cd2b517aced82768a1cc978b7ac3cf568aae54e8503a0eeb8b8c3",
+      "sourceSha256": "022d97981b480c52825d60ae5112a6427a8122486ef3866160529caefa2a5d1d",
+      "translationSha256": "7ee5a236572e86ded6fd327cbf7e436e500988b2d12a4cef5cfc073770795f28",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -6081,20 +6075,20 @@
       "outputTokens": 0
     },
     "docs/proxy/prod.md": {
-      "sourceSha256": "b9ba016cd6f642e2d406a84f8324dbdf7672747801d6af5647b615aab5bea716",
-      "translationSha256": "365dbb971471a344d1968ef81020e856aadd290cb861f866407ba6759609b9cb",
+      "sourceSha256": "c7c783670aa71e08163ec43e3c8c785f6be9b2c37327d0bb2804ada7eebd327f",
+      "translationSha256": "1c62cd8d9fbfa8895da824963ec9deed7bfc60aefb4c19bde461505228ecf147",
       "inputTokens": 8260,
       "outputTokens": 8484
     },
     "docs/proxy/project_management.md": {
-      "sourceSha256": "bb54b4dee6cf0330bfbbca5e738711fac3a12cd9af11fb5bd3e23f9115804e68",
-      "translationSha256": "1782c4340e01fa360d94ef1e37993b8c0d1ddffd8a74b3ea24d2a8cee85afb88",
+      "sourceSha256": "2928d8c55dd9594b8c0f34096d6a61d5660e61bcf0e32884a1ab5f7e6f95bd33",
+      "translationSha256": "ca2435fec9d718454cd759095322aaf6991f19a986b38331ac1828f81e3fcfa5",
       "inputTokens": 0,
       "outputTokens": 0
     },
     "docs/proxy/prometheus.md": {
-      "sourceSha256": "e074ec6626fc984664b8c55d04f5347db2d73e337a3d3cef30d52ca9a3b4db1e",
-      "translationSha256": "82e086bb8260c2c109d489bb3abfab93fc419dcb77cce1bf03cbaae1f36839bb",
+      "sourceSha256": "ebe92dd3bb4c0180ac49930bec17d94e9faeb1ccced1dac5fdb0b1b7dc14eff8",
+      "translationSha256": "46527d5b7b873f80e9869de4ddc08512fddb6e52c243eaf0454c6918ef267f5f",
       "inputTokens": 10740,
       "outputTokens": 10211
     },
@@ -6111,14 +6105,14 @@
       "outputTokens": 227
     },
     "docs/proxy/provider_discounts.md": {
-      "sourceSha256": "6d151d4ae991a134a44ee2b7ef550154c5184c7d407ae52b274389209da3a47f",
-      "translationSha256": "36ac3e3046d4d1b9ec04873f0eca8a3137f4f823e0719efb4e47c126a0438d63",
+      "sourceSha256": "4359dbbf8da036fb5d56d58da145d9eec9e0e23578931276798d062e1776468b",
+      "translationSha256": "ca0a1be5fdc4cea64848d52944306f6d5e2e031369319ebac606cb932ed1d30c",
       "inputTokens": 0,
       "outputTokens": 0
     },
     "docs/proxy/provider_margins.md": {
-      "sourceSha256": "8c712f07fa1fdbb5dd633fc0285bd9d64c4d6276cc48efd6f533fea48e06ffb2",
-      "translationSha256": "2360a7dd81db62b61fddcf1ad2c1d1eeaf28177ab48865c959ecff9db0f4e630",
+      "sourceSha256": "3532aa0a649f1429f61fc7b720390dd424e0b84fd7ac401cb084cdb8a80c8cbd",
+      "translationSha256": "19a4fbc809d74788ad83e077149b0e91948d1d8fab63207f3622c49ee82897d0",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -6165,8 +6159,8 @@
       "outputTokens": 114
     },
     "docs/proxy/redis_requirements.md": {
-      "sourceSha256": "3b1edb063a3e713c4bdccf13b28d60b400b00bc545a2bf1e52219a6f0db008c6",
-      "translationSha256": "7a835316eba3ac96f57fa9ffaa3d56e281667527f67d1e67d15b217486da27a0",
+      "sourceSha256": "95f28fadb72cb355009dab803734515ebd75827e52f423124bfdfdc073eb21e1",
+      "translationSha256": "467af6056b964520b8055c739113e2be9a93b8c5533356c6d3ff7bc431b72c5c",
       "inputTokens": 1950,
       "outputTokens": 1817
     },
@@ -6237,8 +6231,8 @@
       "outputTokens": 0
     },
     "docs/proxy/security_best_practices.md": {
-      "sourceSha256": "863640cf14ea0204d7245c5cbf8e3bf595a6a0fbcb8f2ae9de4de7d6b143d6e7",
-      "translationSha256": "2dad348c2df026f4b609cabfd6ba0a0bf91be0ea9f3bf20b8955723fce037386",
+      "sourceSha256": "77fc2e1c56343b98ff6e1fd53162348ca65a0aeb66c4eef274a26b96c69b61d9",
+      "translationSha256": "c8f22be100f42a55cac156d487e39c38deb771f2347d40c9782cfe779f78020f",
       "inputTokens": 2854,
       "outputTokens": 2949
     },
@@ -6255,8 +6249,8 @@
       "outputTokens": 10404
     },
     "docs/proxy/self_serve.md": {
-      "sourceSha256": "e7930c69a885e3d3df70dbf3dc62f3be854d0d0b25157286ccb38ee25d34f7d5",
-      "translationSha256": "244cf4d561eaf7baf98ec6262603716405fa6a723480497e01cd516fefb40798",
+      "sourceSha256": "38f0676a9e1ea945dbfc21023e396a38581070c5c86b1ec99a3e64224a17320a",
+      "translationSha256": "fdd7b221731c89869eb94c207192b2f5cc5e3e0905c5b0d391919f177d8f830c",
       "inputTokens": 1326,
       "outputTokens": 869
     },
@@ -6351,8 +6345,8 @@
       "outputTokens": 0
     },
     "docs/proxy/timeout.md": {
-      "sourceSha256": "0461ee3db536e9d2d2a02ccbe38019a6e9eba09efb94f592969192b51c86870f",
-      "translationSha256": "570806dbee1ba6b16eb0fe1a5fdb0dd15e89ae8fcfa93f12ae329079806bd8b0",
+      "sourceSha256": "5106a287226564202d428e23fa0dc2267f5fab328a1931e37f25474a6f9ccfe9",
+      "translationSha256": "5752723a9d63c74f7f6fdaf9c9c415b04c9bd9711ac676822fe5982722324373",
       "inputTokens": 1838,
       "outputTokens": 1618
     },
@@ -6411,8 +6405,8 @@
       "outputTokens": 360
     },
     "docs/proxy/ui_logs.md": {
-      "sourceSha256": "1437f789006fb52f693ae27a0d54cb616276be4c7d43e2e08f2a786fe4fb30bb",
-      "translationSha256": "c910a9bfb0b73e1e1f861a5ed89ab049fa94eab349b5d24859363307851e33ac",
+      "sourceSha256": "cced436c656706e54ef099af14f12f9ccec2164037e6b454795ff38b9de83b88",
+      "translationSha256": "025a120a7452827076e95dc3337552a89985745452d84fc3364a7c1d80df297e",
       "inputTokens": 940,
       "outputTokens": 431
     },
@@ -6453,8 +6447,8 @@
       "outputTokens": 0
     },
     "docs/proxy/user_keys.md": {
-      "sourceSha256": "320e42ba2413058de940272c66bbb3daca1a97a0dd9300c7e34cf6b66f44be0d",
-      "translationSha256": "24d83c7c4c68ec8ffb4fb586136a6903e5b5b6c46977559909824c4eee3b401f",
+      "sourceSha256": "bde1053ad5718ee778c7a92e8ea1111777f9819a5562f2eb690f429d90791fe9",
+      "translationSha256": "7db0f46c5bfd9f236d1206092c22cebe955ba7c29cd4520b1b6695ac480e81c0",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -6471,8 +6465,8 @@
       "outputTokens": 0
     },
     "docs/proxy/virtual_keys.md": {
-      "sourceSha256": "9e5883d4140f78b8c9a90d28b4a1aff93f1b37c1e0bf0e5640c63bfc46fe9516",
-      "translationSha256": "e54451a879bc380476d94ee9c3edfea7111f3482e852a87c121d266a882af1cb",
+      "sourceSha256": "4de8dba21d8998caf07c8c28eb5ea1f6adf1d5f1c0c3be9c501d349995da22b0",
+      "translationSha256": "be9fb6d07f4e32b826d55895577a156934c66f92f6ea2af1b4a0cb39f4c2d85d",
       "inputTokens": 10681,
       "outputTokens": 8962
     },
@@ -6519,8 +6513,8 @@
       "outputTokens": 591
     },
     "docs/realtime.md": {
-      "sourceSha256": "9f70e73aa80d7da99bbbd5e4a37a685a0602459ef289752ee2629d28ad3f8902",
-      "translationSha256": "f8b3fd3a06098735eb43b9d5d1dd8c37a9ea42ccdc39db6d2aed2bfad94b67a2",
+      "sourceSha256": "264da141c7a08d99c0f5375130530cf817304b68b38be63c4601eee52b951c18",
+      "translationSha256": "70b341578fa8a6a9aa4d184cccd3934e72c50f1487fd6f5dcf531799aca20177",
       "inputTokens": 1202,
       "outputTokens": 704
     },
@@ -6543,8 +6537,8 @@
       "outputTokens": 366
     },
     "docs/response_api.md": {
-      "sourceSha256": "ac2167f4d4013f059a9e696f62d632854d5dac8211f462bef98a93169d19bd93",
-      "translationSha256": "d788d55edc3385d87340646abaf94a26c30b3d4409a965cd82095b0f60060cf8",
+      "sourceSha256": "1ea195274a215f8c4545daf2964997787c58c74628ba85f6c08dbb3dff490138",
+      "translationSha256": "e7819ce66191deeecef48f6c5b937bc2aacfcc5281fb07865a32d254d537a883",
       "inputTokens": 3440,
       "outputTokens": 2635
     },
@@ -6567,8 +6561,8 @@
       "outputTokens": 0
     },
     "docs/router/api_reference/configuration.md": {
-      "sourceSha256": "c0fc9bbe794b5d3185e8ec87bd76bf5fe46ca6bb14e10cdec40c2c288b1ea162",
-      "translationSha256": "20bb6c78959fc8604aa85d971b7eb5fcb5666eb748830f774f77e85890b42d4e",
+      "sourceSha256": "50158ca768eb9d34043487758f2a42ad79839195387deb36d0db40d30f97b473",
+      "translationSha256": "1481081be32cc3f21b3ccc0417f8167ab30dfd1cb983a9e20dca77da1e5bfc10",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -6741,8 +6735,8 @@
       "outputTokens": 150
     },
     "docs/search/index.md": {
-      "sourceSha256": "f242aa9be7850ad7a882b447656e10918407e361b41bd9aec7c06bc408684d60",
-      "translationSha256": "53b21c17926d33867d7d3f274c9284208750c0aaca83a9cbc7207acfefbc3adc",
+      "sourceSha256": "b952d1184ce45c8c8d2cf3a4412ba7d9982f5695580543593e76d31e06a7873b",
+      "translationSha256": "eb870793477ee3a093d9ce68a4f2c28295911bf5ea10a2851641a285df8f8f99",
       "inputTokens": 2850,
       "outputTokens": 2506
     },
@@ -6909,8 +6903,8 @@
       "outputTokens": 621
     },
     "docs/skills_gateway.md": {
-      "sourceSha256": "7c8e8d3ed5cd1afc3efd5a50e54c96f89e8bb937ab18b389bdec1d99e2026377",
-      "translationSha256": "08f0f9027e9b82adff58b55f6138ff07eb3fce874af30072f488b4b29904d598",
+      "sourceSha256": "77f8a85885e9ff1cc4db6a555ad89e3c111d343fd8ab4ce961db71e82464b268",
+      "translationSha256": "cb1792524052b2170ad9c29ede4edb6c77c83981b0a946677f170bec15a74869",
       "inputTokens": 3054,
       "outputTokens": 2810
     },
@@ -6945,8 +6939,8 @@
       "outputTokens": 0
     },
     "docs/traffic_mirroring.md": {
-      "sourceSha256": "67df887171f12b01e80e681f79905318da21037c08d4cb6e20cdb7dc50841fe6",
-      "translationSha256": "9d42de82ccd7ea05bd3cbeb821fa29297292c1c4377cf3729de729ff6f478875",
+      "sourceSha256": "53fd2b8620e74ac7772df84397728213e38c5cb065474602a9240970aef685f1",
+      "translationSha256": "64a9bfa47fb6dbc86c15a17537d68e283a637a21ca20b23a793838751607c416",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -6969,8 +6963,8 @@
       "outputTokens": 0
     },
     "docs/troubleshoot/latency_overhead.md": {
-      "sourceSha256": "9854f2ff94e19fa5c1dac3d8bac097c99c9c0c6761360ebba5994ecdc85bce69",
-      "translationSha256": "fbeee1f58397be6edc89112c86ce62abf55c934c1ea7333de2cfdf9a4b943709",
+      "sourceSha256": "88927b5d020b4385a655c4f1b86d7405d374b1d14a03454d97052892bd0d6aec",
+      "translationSha256": "44d4d67fd75a8d053568a5a99c7d9fa5c0a83732ac1beb6725a2893e6ef3daae",
       "inputTokens": 1283,
       "outputTokens": 849
     },
@@ -7083,14 +7077,14 @@
       "outputTokens": 229
     },
     "docs/tutorials/claude_code_gateway.md": {
-      "sourceSha256": "9d58122f85f79954e8aa86930fc16efa2388396142e3c8e071ef3ee19322e8bf",
-      "translationSha256": "950ab258c1cd2d6ef622cd07fd50278e4067f21af68a62f243949b5f7631ccaf",
+      "sourceSha256": "17d220d27c096ca5c5f221027a125314dd3145b3be19f5ed2f46fd1fabf80a64",
+      "translationSha256": "8c38b4906bfec458aab17a9a1edf3bd8d82a7f013a25f1ba6ff397e3b8d0833a",
       "inputTokens": 7311,
       "outputTokens": 6965
     },
     "docs/tutorials/claude_code_gateway_reference.md": {
-      "sourceSha256": "d368add276160e99dab2235e30d50d596152b2486ac7ac839e06b11fee0ec383",
-      "translationSha256": "1c27895d7dc4dd08ae339f73c80ec024df616ed85397a1c714205f79aea2088a",
+      "sourceSha256": "a121c1dc237bf24381cc5f4c27c02bcfed93b3370af54d4f834d434b242abfe7",
+      "translationSha256": "9ff635340801b8a29560fc34ab810853d1f509bf66c86a1074bf907eba4afbf4",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -7107,8 +7101,8 @@
       "outputTokens": 2140
     },
     "docs/tutorials/claude_code_plugin_marketplace.md": {
-      "sourceSha256": "4ff3347d2a0b50abea1348dce44331cefe8fa53663e067f19b2f80a763509d51",
-      "translationSha256": "e1572136dbda46cfc5ee2d7fe3fbf698bc661f1c0c1c575e13d4721f3e731244",
+      "sourceSha256": "82ab9003eca0174cc2cd42a85529029484956a7cfbc9fecf60c37dce1b03efdf",
+      "translationSha256": "c6a3192229dd82de1eb057788f65be8d23bf258f59e343bc10ef5458bd9137c3",
       "inputTokens": 1726,
       "outputTokens": 1434
     },
@@ -7125,8 +7119,8 @@
       "outputTokens": 243
     },
     "docs/tutorials/claude_code_websearch.md": {
-      "sourceSha256": "3ae1b9864655b5de46962620ba9d951ded637cfcbb3cd28c2ac6ddd41ce004e0",
-      "translationSha256": "a48057e553102a34c5589018aad1f470fe7dd1019d54d043e3a40faa96fd1d03",
+      "sourceSha256": "c07b5abf91b11ddf9c7b7cc86a786a1587bd9036c5b623e0e348bd8f756c394d",
+      "translationSha256": "a02f5480175a3f167d18e7465d398ac09ab43bb34b48d5fba86c921fb842b271",
       "inputTokens": 792,
       "outputTokens": 194
     },
@@ -7167,8 +7161,8 @@
       "outputTokens": 1778
     },
     "docs/tutorials/compare_llms.md": {
-      "sourceSha256": "06b57634b924eff5ee82bb67281ca106eea3c6486e1e1ecfdabe5825d21d0964",
-      "translationSha256": "95ee87540da0887ec0ac7e6f77ad81f9f300d7942bde178c63438d849f28dac4",
+      "sourceSha256": "5ca13b1d2bb06dca97cacf270c13292fd8ff6fa9076b8fcdaf704629497e2987",
+      "translationSha256": "e23d661ebd0ca210ab07bd097c9681267ed3abc2fc8716f7aacbffe351ea8ca2",
       "inputTokens": 1571,
       "outputTokens": 1155
     },
@@ -7317,8 +7311,8 @@
       "outputTokens": 151
     },
     "docs/tutorials/litellm_proxy_aporia.md": {
-      "sourceSha256": "a6eacda971155cd6b6a5a5c6c6d503fa290d7bbf0a86aedf275506077c367272",
-      "translationSha256": "1c440f3c5c094000696f6ab26bc17e744ebaf0c5b3f23502f4112c61e051c983",
+      "sourceSha256": "5d5b7dd5f33fb022290b02908ab67f28d2193a4d99dac880b77b8d1a6671ddcf",
+      "translationSha256": "cce9f23801f611ee87002028a5e850858204becdf2a6f0022e8b4cbc6c960174",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -7401,8 +7395,8 @@
       "outputTokens": 1007
     },
     "docs/tutorials/openweb_ui.md": {
-      "sourceSha256": "5849eae7814b3d588fc1201500033598a80b453a3f56da1782e82e4f5ee94ed6",
-      "translationSha256": "6530a187b7a8143278e6fcb6cd11fa5b4d444020eae21677a2da103ed4381a83",
+      "sourceSha256": "43829ce57b9b17a831d6db541dccdcf670e59899d3d9c3dc91c5851931b85d0a",
+      "translationSha256": "6ccf09301816839d539758de707aaae75c5bb90b1bcd404e3ed6e799bb988023",
       "inputTokens": 737,
       "outputTokens": 142
     },
@@ -8139,8 +8133,8 @@
       "outputTokens": 0
     },
     "release_notes/v1.56.3/index.md": {
-      "sourceSha256": "c935544a882ea40820bb68d79056a6e07b9752cb1748c872b65c16447cec8d7e",
-      "translationSha256": "42432bc25a226843c206479aefe1404c6f253a7534e096c73cb6c93aa05a8bb6",
+      "sourceSha256": "11b8c69ab649c1a1dea3b11021fb8d46f39e80a370d1f98c4cda5cdd83344e32",
+      "translationSha256": "cea16b0aae39409bd32dba7d138bec8456031f57c9ac4c1c63bf42412199983c",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -9021,8 +9015,8 @@
       "outputTokens": 0
     },
     "src/pages/observability/supabase_integration.md": {
-      "sourceSha256": "1d23343b6ad3734fa01049c4044bd86a718e395bbc29e9fdb8a81c31375ae3f4",
-      "translationSha256": "c1aa68fa91bca87236c3b6b4201393f61736492aba66864d6892edad5f906fe3",
+      "sourceSha256": "018b7971a507b9533bc56b21e1e3df3ae1a99d40720bbf4a90b2d183c68441a2",
+      "translationSha256": "65d079a42b140c7f126f67e0f303e9aa03e9041610bed67ac6a56378ed8521b3",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -9069,8 +9063,8 @@
       "outputTokens": 0
     },
     "docs/self_hosted_coding_agents/moyai/deployment.md": {
-      "sourceSha256": "04de7b0f1ef3669c2993c323769eb79c41bf3320fba20586922b00a190219b5a",
-      "translationSha256": "948d9063cac077144c8f4ce6f94bb00123bf029cf7f1ffc8306b9bc41027195a",
+      "sourceSha256": "83d6c02f5977b9527d527c70a09edab7c8667b9be62aafdcf450129956967abf",
+      "translationSha256": "9c56eb45714b51f90736ea9e9244840df0aa474aed2b30a6a0cae10157e106d9",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -9165,8 +9159,8 @@
       "outputTokens": 0
     },
     "docs/proxy/lens/signal-to-guardrail.md": {
-      "sourceSha256": "34836d2ff1740fe4fe4dff713ca6aba43a5c19608206f23d98a05cad5c011791",
-      "translationSha256": "4720f41f703dad12c513c90c5e934554ab2b41ed623ebae88ef9898b5003227f",
+      "sourceSha256": "d7b2c84a4c48cfde308449083c953e6cde4d4e0aebe9e2d30ce111fda10b248d",
+      "translationSha256": "9167fc5a7ef7f4fadcc74a8fb2c3df2aabe9dd9be66fefb40be676843cf8cada",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -9363,8 +9357,8 @@
       "outputTokens": 0
     },
     "docs/self_hosted_coding_agents/moyai/helm.md": {
-      "sourceSha256": "483d224b3b197659401bed69ab340fd3d91b383d4c22df54495fb2d321da7658",
-      "translationSha256": "8ce52d3e6c689260f22e0845e6ccf5459e963c03675b622ed064a106d8c169aa",
+      "sourceSha256": "1509b1123fdb8e4f677fef0ecdad7baf5ce191e31cc34dcec86ce61ee2f75558",
+      "translationSha256": "9c0344529fb168617c2527c3d12ab23a3619d656c8843e06a0f2c7753ae61b94",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -9699,8 +9693,8 @@
       "outputTokens": 0
     },
     "docs/proxy/fips_image.md": {
-      "sourceSha256": "cff069890ccf43be7cc7144a5802b0d2e60828b37d8703fc9bc78d99262c1bbf",
-      "translationSha256": "28226e6927c44cfedcc1038da2ac8270cbdb4c03634919eab3a3ddec6e50619d",
+      "sourceSha256": "292c57b60c724f97ecab0790c64d4fba718174f2cb319cd027318f53723b1f89",
+      "translationSha256": "757f03d1168149a657e15e0765c758c61460befc3275850e206708128c993579",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -9719,6 +9713,90 @@
     "release_notes/v1.113.4/index.md": {
       "sourceSha256": "3fd22ba1a4ab8a7131f29c5b4aec0cdd27e90dac904f61a293b5dbf2418e83b9",
       "translationSha256": "a72331397729a68acc649e42d1eefc8e4ef86c293ee82a9876186add6ae049c8",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/providers/zoom_ai.md": {
+      "sourceSha256": "5dfcfd999f9d53a12ac7751aa3ab174ef8fb67cfb8563a5d976b4bfb51174907",
+      "translationSha256": "03d22c14a0f17b3fddc21924c015b6c14641487336eeef3c39d8069f7af5219f",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/proxy/model_cost_map_fields.md": {
+      "sourceSha256": "acc2c7ad4e15df124553bfa4da615e22bd41ea833ad53d2002dab499249df5fe",
+      "translationSha256": "31ee689b797efbe64d65877d61c9c8c5f9ac93d44066ce1e7aee058f6cb56f93",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/self_hosted_coding_agents/moyai/terraform.md": {
+      "sourceSha256": "0cb0f01b953eaf526f148f33686c185a6d1aafb2ca0b41276d659053f6d7336a",
+      "translationSha256": "eb076147da31c770caf19836a9f3734fbffb616e49faf8b8bb45512184a8d323",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/_sync_script.mdx": {
+      "sourceSha256": "da280ba997671f1046e4aa4bdb1a96da91743d8c10a9951acf20b6aa98e2618e",
+      "translationSha256": "da280ba997671f1046e4aa4bdb1a96da91743d8c10a9951acf20b6aa98e2618e",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/access.md": {
+      "sourceSha256": "2117a8bae0f94ddee6c2ef5ba08195bcd49dcc132dbe03863d2328877bcfc5de",
+      "translationSha256": "e1e21e40c7c605b74dcd4ff78a769b8740fdfb9426d531a04378a69fefa004ad",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/api.md": {
+      "sourceSha256": "0b84f484973f9188958e5811e66d56bb3a29d0f9d0aebe1c1aee3c29fe276ad3",
+      "translationSha256": "279b4e4160aef3ba71e6c6b82c8b6bb169b354a302bbacda93a14f87ee2d6915",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/claude_code.md": {
+      "sourceSha256": "e9507e96273a57d188c2dc6fc8005de8d6878a95423974e308360ab6d9979cd1",
+      "translationSha256": "1690713be65058e04924f445c6a1ff501001c338ba81d336a51eb7247d11e6c5",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/dashboard.md": {
+      "sourceSha256": "c81673e94bfc4bcae5f667e970d991dbc5251bf209966863d21f60620c6b2dbc",
+      "translationSha256": "55bd89e501cb9372f7f9b6d4e2267755c4105b208904b9c3a2e65b3782cfb4d6",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/discovery.md": {
+      "sourceSha256": "09ffdb41f1f33455512508d061fe6040cff235d8a8707945a0f8b32f89376903",
+      "translationSha256": "9814c9a69aaac6b98e9cf40a2934d77ff8240cc41596f252b43af1c5e54139b5",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/github.md": {
+      "sourceSha256": "ee9ab39265968a57f658940cdb885f4aa428cd084af8e957f2e34d44550980f6",
+      "translationSha256": "647253b81219a5465fc0bd75d021b80291bd2e98e154c3558e85848d0bf3dbf9",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/github_import.md": {
+      "sourceSha256": "5c0eee74d5faf1d1bda7751bb8484931af8e3c0e7c67afbe3f4987bcaf6c5883",
+      "translationSha256": "ad359ce74df8d31539bbe0fa55ef66df33b2f77c31bebd5c19e754cb43f459ff",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/skills_gateway/gitlab.md": {
+      "sourceSha256": "05fa806188d3a0a1bf48ac379f71d5205f4902b9e86177cd69d3416ca719b17b",
+      "translationSha256": "903aa3a02b13683d9086973fc0cd3aeda0e57c0baebb1c966f293f259cac7d2b",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "release_notes/v1.112.7/index.md": {
+      "sourceSha256": "cd035b289b0d6e6a4d3e4d2476c19ad518ecf98a4e66aba1cb8ccabb1835191b",
+      "translationSha256": "4d658e6497a3d69a8a1940e908e1ad608d88598fc27c7a7b05a9d46483b65310",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "release_notes/v1.113.5/index.md": {
+      "sourceSha256": "cd0c55f5a3d969fc874fe63cc24adc1f60aef830c1f54025fed10f119c0dc89e",
+      "translationSha256": "2d1aff56cd3eb83fda822b118c28934cd0c2620533d255d591940f99f47895b1",
       "inputTokens": 0,
       "outputTokens": 0
     }
