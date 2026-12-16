@@ -171,7 +171,7 @@ LiteLLM 支援的任何搜尋提供者都能執行 Claude Code 的網路搜尋�
 
 | 參數 | 類型 | 必填 | 說明 | 範例 |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | 是 | 要啟用 web search 攔截的提供者清單 | `[bedrock, azure, vertex_ai]` |
+| `enabled_providers` | List[String] | 否 | 要攔截 web search 的提供者。省略時僅攔截 Bedrock。自 v1.114.0 起，`[]` 同樣表示僅攔截 Bedrock，`["*"]` 則攔截所有提供者（包含 Anthropic）（[詳細說明](../integrations/websearch_interception.md#intercept-every-provider)）。在 v1.114.0 之前，在 `config.yaml` 中設定這兩者中的任一值都不會攔截任何提供者。 | `[bedrock, azure, vertex_ai]` |
 | `search_tool_name` | String | 否 | `search_tools` 設定中的特定搜尋工具。若未設定，則使用第一個可用的搜尋工具。 | `perplexity-search` |
 
 ### 支援的提供者值 {#supported-provider-values}

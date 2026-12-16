@@ -13,13 +13,14 @@
 ### 什麼時候使用這個？ {#when-to-use-this}
 
 - 對於大多數使用情境，您應該使用 [原生 LiteLLM Azure OpenAI 整合](/docs/providers/azure) (`/chat/completions`, `/embeddings`, `/completions`, `/images`, 等等)
-- 使用此 passthrough 來呼叫 LiteLLM 尚未完整支援的較新或較少見的 Azure OpenAI 端點，例如 `/assistants`、`/threads`、`/vector_stores`
+- 使用此 passthrough 來呼叫 LiteLLM 尚未完整支援的較新或較少見的 Azure OpenAI 端點，例如 `/vector_stores`
+- Azure OpenAI 已淘汰 Assistants API，LiteLLM 也已移除自己的 `/assistants` 與 `/threads` 路由。請改用 [Responses API](/docs/response_api) 或 [Azure AI Foundry Agents](/docs/providers/azure_ai_agents)
 
 只要將您的 Azure 端點（例如 `https://<your-resource-name>.openai.azure.com`）替換為 `LITELLM_PROXY_BASE_URL/azure` 即可
 
 ## 使用範例 {#usage-examples}
 
-### Assistants API {#assistants-api}
+### Vector Stores API {#vector-stores-api}
 
 #### 建立 Azure OpenAI 用戶端 {#create-azure-openai-client}
 
@@ -37,53 +38,20 @@ client = openai.AzureOpenAI(
 )
 ```
 
-#### 建立 Assistant {#create-an-assistant}
+#### 建立 Vector Store {#create-a-vector-store}
 
 ```python
-assistant = client.beta.assistants.create(
-    name="Math Tutor",
-    instructions="You are a math tutor. Help solve equations.",
-    model="{{openai_large}}",
-)
+vector_store = client.vector_stores.create(name="Support FAQ")
 ```
 
-#### 建立 Thread {#create-a-thread}
+#### 列出 Vector Stores {#list-vector-stores}
+
 ```python
-thread = client.beta.threads.create()
+vector_stores = client.vector_stores.list()
 ```
 
-#### 將訊息新增到 Thread {#add-a-message-to-the-thread}
-```python
-message = client.beta.threads.messages.create(
-    thread_id=thread.id,
-    role="user",
-    content="Solve 3x + 11 = 14",
-)
-```
-
-#### 執行 Assistant {#run-the-assistant}
-```python
-run = client.beta.threads.runs.create(
-    thread_id=thread.id,
-    assistant_id=assistant.id,
-)
-
-# Check run status
-run_status = client.beta.threads.runs.retrieve(
-    thread_id=thread.id,
-    run_id=run.id
-)
-```
-
-#### 取回訊息 {#retrieve-messages}
-```python
-messages = client.beta.threads.messages.list(
-    thread_id=thread.id
-)
-```
-
-#### 刪除 Assistant {#delete-the-assistant}
+#### 刪除 Vector Store {#delete-the-vector-store}
 
 ```python
-client.beta.assistants.delete(assistant.id)
+client.vector_stores.delete(vector_store.id)
 ```

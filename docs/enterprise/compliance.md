@@ -23,9 +23,9 @@ LiteLLM 使用 cosign 簽署 GHCR 上的每個 Docker 映像 <SinceVersion v="1.
 
 ## 弱點管理 {#vulnerability-management}
 
-LiteLLM 對其建置的所有 Docker 映像執行 `grype` 掃描。若要通報弱點，請使用[弱點揭露表單](https://security.litellm.ai/vdp)，該表單會送到 LiteLLM 在 HackerOne 上的計畫進行分流。完整政策位於 LiteLLM 儲存庫中的 [`SECURITY.md`](https://github.com/BerriAI/litellm/blob/main/.github/SECURITY.md)。
+LiteLLM 對其建置的所有 Docker 映像執行 `grype` 掃描。Enterprise 客戶若要通報弱點，請寄電子郵件至 [support@berri.ai](mailto:support@berri.ai)。若您不是客戶，請使用[弱點揭露表單](https://security.litellm.ai/vdp)，該表單會送到 LiteLLM 在 HackerOne 上的計畫進行分流。完整政策位於 LiteLLM 儲存庫中的 [`SECURITY.md`](https://github.com/BerriAI/litellm/blob/main/.github/SECURITY.md)。
 
-對於大型或重大的安全性更新，LiteLLM 會在公開揭露前 7 天以電子郵件通知 Enterprise 客戶。請參閱[安全性最佳實務](../proxy/security_best_practices.md#1-monitor-security-emails-and-upgrade-promptly)。安全性修補的回應時間請見[支援與 SLA](./support.md)。
+LiteLLM 營運一個私有容器登錄。對於最嚴重的弱點，LiteLLM 有時會在公開揭露前先在該處發佈禁運（embargoed）修復，讓參與者有時間掃描與部署。詳情與如何申請存取請參閱[私有容器登錄](./private_registry.md)。
 
 ## 安全問卷的解答 {#answers-for-your-security-questionnaire}
 

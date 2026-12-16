@@ -3,7 +3,7 @@ import Tabs from '@theme/Tabs';
 
 # 提供者檔案端點 {#provider-files-endpoints}
 
-檔案用於上傳文件，可搭配 Assistants、Fine-tuning 和 Batch API 等功能使用。
+檔案用於上傳文件，可搭配 Fine-tuning 與 Batch API 等功能使用。
 
 可用於直接呼叫提供者的 `/files` 端點，採用 OpenAI 格式。
 

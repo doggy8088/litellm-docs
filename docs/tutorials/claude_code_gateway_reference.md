@@ -10,7 +10,7 @@ import Image from '@theme/IdealImage';
 
 請先從 [Claude Code SSO 設定](./claude_code_gateway.md) 開始，選擇並設定登入流程。
 
-讓開發者以您的 SSO 提供者登入 Claude Code，不必使用 API 金鑰。LiteLLM 提供與 Anthropic 自行託管的 [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) 相同的閘道通訊協定：Claude Code 的 `/login` 會開啟 **Cloud gateway** 畫面，開發者在瀏覽器中透過您的身分提供者登入，之後的每個請求都帶有與該開發者的使用者和團隊綁定的 LiteLLM 權杖，因此支出、預算與記錄都按個人歸因，無需核發或輪替任何東西
+讓開發者透過您的 SSO 提供者（或他們的 LiteLLM 登入 <SinceVersion v="1.114.0" />）登入 Claude Code，不必使用 API 金鑰。LiteLLM 提供與 Anthropic 自行託管的 [Claude apps gateway](https://code.claude.com/docs/en/claude-apps-gateway) 相同的閘道通訊協定。Claude Code 的 `/login` 會開啟 **Cloud gateway** 畫面。開發者在瀏覽器中透過您的身分提供者（或 Admin UI 登入表單 <SinceVersion v="1.114.0" />）登入，之後的每個請求都帶有與該開發者的使用者和團隊綁定的 LiteLLM 權杖，因此支出、預算與記錄都按個人歸因，無需核發或輪替任何東西
 
 <EnterpriseFeature feature="SSO">自 v1.76.0 起，SSO 對最多 5 位使用者免費。超過此數，需要企業授權。</EnterpriseFeature>
 
@@ -18,7 +18,7 @@ import Image from '@theme/IdealImage';
 
 ## 運作方式 {#how-it-works}
 
-Claude Code 從受管理設定檔讀取閘道 URL，取得閘道的 OAuth 探索文件，並要求開發者信任該閘道一次。接著它啟動 [OAuth 裝置授權](https://www.rfc-editor.org/rfc/rfc8628)流程：終端機顯示一組短代碼，並在 LiteLLM 的 SSO 登入頁面開啟瀏覽器，開發者以您的身分提供者登入，若屬於多個團隊且未設定[預設團隊](#set-a-default-team-for-gateway-sign-in)，則選取一個團隊 <SinceVersion v="1.109.0" />，並確認代碼，而一直在輪詢權杖端點的 Claude Code 會收到 LiteLLM CLI 權杖與刷新權杖。CLI 權杖是範圍限定於開發者的使用者與團隊的 JWT，預設有效 24 小時，Claude Code 會在它過期前以刷新權杖更新它，因此持續使用 Claude Code 的開發者不會被送回瀏覽器（請參閱[工作階段存續時間與登出](#session-lifetime-and-sign-out)）。Claude Code 儲存這兩個權杖，以 CLI 權杖取得受管理設定，並將每個推論請求以它作為 bearer token 傳送到 `/claude_code_gateway/v1/messages`。在底層，閘道重複使用 proxy 既有的 [CLI SSO 裝置流程](../proxy/cli_sso)，因此適用於 `lite login` 的一切（SSO 提供者、團隊成員資格、模型存取權、預算）在此都適用
+Claude Code 從受管理設定檔讀取閘道 URL，取得閘道的 OAuth 探索文件，並要求開發者信任該閘道一次。接著它啟動 [OAuth 裝置授權](https://www.rfc-editor.org/rfc/rfc8628)流程：終端機顯示一組短代碼，並在 LiteLLM 的登入頁面開啟瀏覽器。開發者透過其身分提供者或 Admin UI 登入表單 <SinceVersion v="1.114.0" /> 登入，若屬於多個團隊且未設定[預設團隊](#set-a-default-team-for-gateway-sign-in)，則選取一個團隊 <SinceVersion v="1.109.0" />，並確認代碼，而一直在輪詢權杖端點的 Claude Code 會收到 LiteLLM CLI 權杖與刷新權杖。CLI 權杖是範圍限定於開發者的使用者與團隊的 JWT，預設有效 24 小時，Claude Code 會在它過期前以刷新權杖更新它，因此持續使用 Claude Code 的開發者不會被送回瀏覽器（請參閱[工作階段存續時間與登出](#session-lifetime-and-sign-out)）。Claude Code 儲存這兩個權杖，以 CLI 權杖取得受管理設定，並將每個推論請求以它作為 bearer token 傳送到 `/claude_code_gateway/v1/messages`。在底層，閘道重複使用 proxy 既有的 [CLI SSO 裝置流程](../proxy/cli_sso)，因此適用於 `lite login` 的一切（SSO 提供者、團隊成員資格、模型存取權、預算）在此都適用
 
 ## 1. 開啟閘道 {#1-turn-the-gateway-on}
 
@@ -41,7 +41,7 @@ general_settings:
   enable_claude_code_gateway: true
 ```
 
-瀏覽器這一端是 proxy 的 SSO 登入，因此請依照 [SSO for Admin UI](../proxy/admin_ui_sso) 的說明設定您的 SSO 提供者，並將 `<proxy base url>/sso/callback` 註冊為重新導向 URI。Google 需要兩個變數；Microsoft、Okta 與通用 OIDC 在該頁面上有各自的一組設定
+瀏覽器這一端是 proxy 的 Admin UI 登入。若要使用您的 SSO 提供者，請依照 [SSO for Admin UI](../proxy/admin_ui_sso) 的說明設定它，並將 `<proxy base url>/sso/callback` 註冊為重新導向 URI。Google 需要兩個變數；Microsoft、Okta 與通用 OIDC 在該頁面上有各自的一組設定。
 
 ```bash
 export GOOGLE_CLIENT_ID="<client id>"
@@ -49,6 +49,10 @@ export GOOGLE_CLIENT_SECRET="<client secret>"
 export PROXY_BASE_URL="https://litellm.internal.example.com"
 litellm --config config.yaml
 ```
+
+沒有 SSO 提供者的 proxy 也能運作 <SinceVersion v="1.114.0" />。瀏覽器會經過 Admin UI 使用者名稱／密碼登入表單，然後回到代碼頁面。每位開發者都需要具有密碼的 LiteLLM 使用者（例如來自 [Admin UI 邀請連結](../proxy/ui#invite-other-users)）。仍需變更管理員所設密碼的使用者，會先變更密碼，然後回到同一次登入。以無角色建立的使用者也會登入，該角色即 proxy 在其他所有地方指派給該使用者的角色（`internal_user`，或在 `default_internal_user_params` 有設定時為 `internal_user_viewer`）。具有[自訂 UI SSO 處理常式](../proxy/custom_sso)的 proxy，會透過該處理常式讓瀏覽器登入，即使它同時具有 SSO 提供者也一樣 <SinceVersion v="1.114.0" />。登入表單需要 Admin UI，因此設定了 `DISABLE_ADMIN_UI`、沒有 SSO 提供者也沒有自訂 UI SSO 處理常式的 proxy，只會顯示「Admin UI is Disabled」頁面。
+
+代碼頁面會指出瀏覽器以哪個帳戶登入 <SinceVersion v="1.114.0" />，master key 的管理員是 `default_user_id`。在沒有 SSO 的 proxy 上，瀏覽器已以其他身分登入儀表板的開發者，會先登出該儀表板，然後再次執行 `/login`。
 
 `PROXY_BASE_URL` 是開發者連接的來源。閘道以它建立探索文件、權杖端點與瀏覽器驗證 URL，因此在負載平衡器或 TLS 終結器後面時，它必須指出對外公開的來源，而不是 pod。Claude Code 只會登入主機名稱解析到私人位址（RFC 1918、link-local、CGNAT `100.64.0.0/10`、IPv6 ULA `fc00::/7` 或 loopback）的閘道，因為受信任的閘道可以推送會在開發者電腦上執行指令的設定。請將 proxy 放在 TLS 後面的內部主機名稱上；CLI 會在首次連接時依主機名稱釘選 TLS 憑證。如下方螢幕截圖所示，loopback 上的純 `http://` 可用於本機測試
 
@@ -179,11 +183,11 @@ Claude Code 只有在閘道 URL 來自受管理設定檔時，才會在閘道畫
 
 <Image img={require('../../img/claude_code_gateway/trust_gateway.png')} style={{ width: '800px', height: 'auto' }} />
 
-接著 Claude Code 會顯示驗證碼，並在 proxy 的 SSO 登入頁面開啟瀏覽器。若瀏覽器沒有開啟，開發者可造訪顯示的 URL
+接著 Claude Code 會顯示驗證碼，並在 proxy 的登入頁面開啟瀏覽器。若瀏覽器沒有開啟，開發者可造訪顯示的 URL
 
 <Image img={require('../../img/claude_code_gateway/device_code.png')} style={{ width: '800px', height: 'auto' }} />
 
-瀏覽器會經過您的身分提供者（已經登入該提供者的瀏覽器會直接進入下一頁，不會出現提示），然後要求輸入終端機上的代碼
+瀏覽器會經過您的身分提供者（或在您沒有身分提供者的 proxy 上，經過 Admin UI 登入表單 <SinceVersion v="1.114.0" />；已經登入的瀏覽器會直接進入下一頁，不會出現提示），然後要求輸入終端機上的代碼。
 
 <Image img={require('../../img/claude_code_gateway/browser_verification_code.png')} style={{ width: '800px', height: 'auto' }} />
 
@@ -217,7 +221,7 @@ Claude Code 將工作階段權杖與刷新權杖儲存在一起。在工作階�
 
 ## 4. 從 proxy 推送受管理設定 {#4-push-managed-settings-from-the-proxy}
 
-您放在 `claude_code_gateway_managed_settings` 下的任何內容，都會原封不動地作為組織的受管理設定，提供給每個透過閘道登入的用戶端。此值是一份 Claude Code [受管理設定](https://code.claude.com/docs/en/managed-settings)文件，因此相同的鍵都適用：`permissions`、`env`、hooks、允許的工具等等。Claude Code 會在啟動時取得它，之後每小時再取得一次，被鎖定的鍵無法在本機覆寫
+使用 `general_settings.claude_code_gateway_managed_settings` 提供單一全組織的 [Claude Code 受管理設定](https://code.claude.com/docs/en/managed-settings)文件。該文件可包含權限、hooks、環境變數與其他 Claude Code 設定。Claude Code 會在啟動時取得該文件，之後每小時再取得一次。被鎖定的設定優先於任何本機覆寫。此範例以 YAML 設定預設權限模式與遙測目的地。
 
 ```yaml
 general_settings:
@@ -260,6 +264,23 @@ curl -s http://localhost:4000/claude_code_gateway/managed/settings \
 有些設定在首次套用時需要開發者核准。遙測目的地是其中之一：Claude Code 會顯示遙測將送往何處，只有在開發者接受後才套用該區塊，因此請告訴您的開發者預期會看到這個畫面
 
 <Image img={require('../../img/claude_code_gateway/managed_settings_approval.png')} style={{ width: '800px', height: 'auto' }} />
+
+### 將全組織文件儲存在 PostgreSQL 中 {#store-the-organization-wide-document-in-postgresql}
+
+在連接到 PostgreSQL 的 proxy 上，啟用 `general_settings.store_model_in_db`，並從 YAML 省略 `claude_code_gateway_managed_settings`，讓資料庫擁有該欄位。沒有 `store_model_in_db` 時，proxy 會在啟動時直接忽略儲存的文件，只有處理寫入的 worker 能看到它。接著 proxy 管理員可以透過設定 API 取代整個文件。Swagger 在 v1.113.5 與更早版本中未列出此端點。此範例使用 `$PROXY_BASE_URL` 作為 proxy 的來源，並使用 `$LITELLM_MASTER_KEY` 作為管理員憑證。請參閱[檔案與資料庫擁有權](../proxy/configs.md#configyaml-vs-database-settings)。
+
+```bash
+curl --fail-with-body -X POST "$PROXY_BASE_URL/config/field/update" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "config_type": "general_settings",
+    "field_name": "claude_code_gateway_managed_settings",
+    "field_value": {"permissions": {"defaultMode": "plan"}}
+  }'
+```
+
+使用閘道工作階段權杖讀取 `GET /claude_code_gateway/managed/settings`，確認 `settings.permissions.defaultMode` 為 `plan`。所有團隊都會取得此文件。其他 worker 與 pod 會在下次設定重新載入時載入它（預設每 30 秒，`general_settings.proxy_config_reload_interval_seconds`）。
 
 ### 設定預設模型 {#set-the-default-model}
 
@@ -307,8 +328,6 @@ upstreams:
 工作階段會留在它核發所屬的團隊，每次更新都保持該團隊。想要另一個團隊模型的開發者可再次執行 `/login`，並在登入頁面上選取它 <SinceVersion v="1.109.0" />。較舊的版本無法在 Claude Code 中選取另一個團隊，若開發者需要另一個團隊的權杖，`lite login` 提供團隊選取器
 
 `HEAD /claude_code_gateway/api/hello` 未提供，會回應 `404`，登入、受管理設定與推論都不依賴它。`GET /claude_code_gateway/v1/models` 自 <SinceVersion v="1.109.0" /> 起提供，較早的版本在該處回應 `404`。透過 `/v1/models` 的模型探索在 Claude Code 中是關閉的，除非設定 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`；未設定時，`/model` 選取器會顯示 Claude Code 的內建清單，這就是 proxy 設定保留 `anthropic/*` 萬用字元的原因。團隊的模型清單仍然決定開發者可以使用其中哪些模型
-
-`enable_claude_code_gateway`、`claude_code_gateway_managed_settings` 與 `allow_cli_sso_verification_uri_complete` 只能從 `config.yaml` 的 `general_settings` 讀取；無法從管理 UI 或資料庫設定
 
 Claude Code 在閘道工作階段停用伺服器端 WebSearch，並使用 5 分鐘的提示快取 TTL 而不是 1 小時的，因為它看不到閘道路由到哪個上游。這兩者都是 Claude Code 對任何閘道（包括 LiteLLM）的行為
 

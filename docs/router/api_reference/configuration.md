@@ -61,7 +61,8 @@ router_settings:
 | `model_group_alias` | `{}` | 名稱到群組的對應，或 `{"model": group, "hidden": true}` |
 | `routing_groups` | None | 擁有各自策略的模型群組所組成的群組 |
 | `default_litellm_params` | `{}` | 併入每一次呼叫。router 會將 `max_retries: 0` 加入其中 |
-| `assistants_config`、`search_tools`、`guardrail_list` | None | router 所服務的非模型資源 |
+| `search_tools`、`guardrail_list` | None | router 所服務的非模型資源 |
+| `assistants_config` | None | 接受但忽略。LiteLLM 已移除 Assistants API |
 | `ignore_invalid_deployments` | False | 略過有問題的部署，而不是讓建構失敗 |
 
 ## 選取 {#selection}
@@ -133,6 +134,7 @@ router_settings:
 | `num_retries` | 落在此處的請求的重試次數 |
 | `max_parallel_requests` | 並行上限 |
 | `timeout`、`stream_timeout` | 每次呼叫的逾時 |
+| `stream_ttft_timeout` | 非同步串流在重試／備援前，抵達其第一個模型輸出所可花費的時間（秒）。見[逾時](../../proxy/timeout.md#time-to-first-output-on-streams) |
 | `model_info.team_id` | 將部署限制給一個團隊 |
 | `model_info.blocked` | 被管理員暫停 |
 

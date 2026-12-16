@@ -312,7 +312,7 @@ general_settings:
 
 密碼必須是 `os.environ/` 參照，或省略密碼以使用 `REDIS_PASSWORD`。寫在設定檔中的密碼無法再次讀取，因此會保持固定，proxy 並會記錄警告。當重新整理沒有密鑰管理器可讀、只能重新讀取自己的環境時，proxy 也會記錄警告。
 
-當 Redis `url` 含有密碼時，proxy 會以 url 內的使用者與密碼登入，無論是否開啟重新整理，`password` 或 `username` 設定都不會改變這一點。開啟重新整理時，它會重新讀取 url 並從中取得密碼，cluster client 亦然。請以 `os.environ/` 參照給出 url，或省略它以使用 `REDIS_URL`。
+當 Redis `url` 含有密碼時，proxy 會以 url 內的使用者與密碼登入，無論是否開啟重新整理，`password` 或 `username` 設定都不會改變這一點。開啟重新整理時，它會重新讀取 url 並從中取得密碼。請以 `os.environ/` 參照給出 url，或省略它以使用 `REDIS_URL`。使用 `rediss://` url 且沒有 `ssl: true` 的 Redis Cluster 是例外，列於下方。
 
 讀取到的密碼會重複使用 30 秒，因此一波新連線只會產生一次密鑰管理器呼叫。proxy 在 redis-py 旁還執行一個原生 Redis client，該 client 每個時間窗讀取一次密碼，而不是每個連線讀取一次。即使沒有新連線開啟，預期每個 proxy 程序每個時間窗大約會讀取密鑰管理器一次。用 `REDIS_PASSWORD_REFRESH_SECONDS` 環境變數變更時間窗，設定在程序環境或設定檔的 `environment_variables` 區塊中。取值範圍為 0 到 86400 秒。設為 0 時，每個新連線都會讀取密鑰，原生 client 則每秒讀取一次。
 
@@ -333,6 +333,7 @@ general_settings:
 有幾種情況不會重新整理：
 
 - 寫在設定檔中且內含密碼的 Redis `url`。它保持固定，proxy 並會記錄警告。
+- Redis Cluster（`startup_nodes`），其 `rediss://` `url` 內含密碼且沒有 `ssl: true`。proxy 的 cluster client 中只有一個會讀取該 url，其他 client 會在沒有 TLS 的情況下傳送其密碼，因此該 cluster 的任何密碼都不會被重新讀取，proxy 並會記錄警告。若要透過 TLS 重新讀取它，請省略 url，並在 `password` 設定中以 `os.environ/` 參照給出密碼，同時設定 `ssl: true`。
 - `redis-semantic` 快取。當 `password_refresh` 設定在其上時，proxy 會記錄警告。
 - 已經使用 IAM 驗證的 client，它會為每個連線簽署新的 token。
 - Sentinel 監控器自己的密碼 `sentinel_password`。它只讀取一次，當重新整理與它並列開啟時，proxy 會記錄警告。

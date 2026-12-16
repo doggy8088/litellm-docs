@@ -18,7 +18,64 @@
 
 產生新的主金鑰值，更新秘密所在的位置（`LITELLM_MASTER_KEY` 環境變數，或您設定檔中的 `general_settings.master_key`），並重新啟動每個 proxy 執行個體，讓它們載入新值。您在此處不需要 `POST /key/regenerate` 搭配 `new_master_key`。在 v1.112.0 之前不要呼叫它；它會以新的主金鑰重新加密您的憑證，而那是 proxy 從不用來解密它們的金鑰。
 
-不要輪替或移除 `LITELLM_SALT_KEY` 本身。您一旦新增模型之後，它就不能再變更，包括主金鑰輪替之後的重新啟動；salt-key 輪替沒有就地遷移，因此每個儲存的憑證都必須重新註冊。
+不要在主金鑰輪替中變更或移除 `LITELLM_SALT_KEY`。單獨變更它會讓每個儲存的憑證都無法讀取。若要輪替 salt key，請遵循[輪替 salt key](#rotating-the-salt-key)。
+
+## 輪替 salt key {#rotating-the-salt-key}
+
+您在啟動時以 `LITELLM_MIGRATE_FROM_SALT_KEY` 輪替 `LITELLM_SALT_KEY`。proxy 會在開始服務流量之前，把每個儲存值從先前的 salt key 重新加密為新的 salt key，因此不需要重新註冊任何東西，資料庫也不會重建。
+
+這需要維護時段。一個 proxy 執行個體只用一把金鑰讀取儲存值，因此仍以先前 salt key 運行的執行個體，無法讀取已被另一個執行個體重新加密的值。在以新金鑰啟動第一個執行個體之前，請停止每個執行個體；此輪替不支援滾動重新啟動。
+
+1. 備份您的資料庫。
+
+2. 停止每個 proxy 執行個體。
+
+3. 在今天設定 `LITELLM_SALT_KEY` 的同一位置，將 `LITELLM_MIGRATE_FROM_SALT_KEY` 設為目前的 salt key，並將 `LITELLM_SALT_KEY` 設為新值。
+
+   ```bash
+   export LITELLM_MIGRATE_FROM_SALT_KEY="$LITELLM_SALT_KEY"
+   export LITELLM_SALT_KEY="$(openssl rand -hex 32)"
+   ```
+
+4. 啟動 proxy。資料庫連線後不久，它會以 WARNING 記錄遷移：
+
+   ```text
+   Re-encrypting 6 stored value(s) from the LITELLM_MIGRATE_FROM_SALT_KEY key to the new salt key.
+   Done re-encrypting 6 stored value(s) with the new salt key. You may now delete the LITELLM_MIGRATE_FROM_SALT_KEY environment variable.
+   ```
+
+5. 看到「Done」那一行後，刪除 `LITELLM_MIGRATE_FROM_SALT_KEY`，並依[輪替之後](#after-rotating)所述驗證。讓該變數保持設定也無害；之後每次啟動只會記錄已沒有東西需要從該金鑰遷移。
+
+若記錄說有些值「are still encrypted with the previous key because they changed during the migration」，請讓兩個變數都保持設定，再重新啟動一次。若遷移因資料庫錯誤失敗，啟動會以「Could not migrate stored values from the LITELLM_MIGRATE_FROM_SALT_KEY key」停止。修好資料庫問題後，以同樣的兩個變數再次啟動；下次啟動會從失敗處繼續。遷移是冪等的，在多個 worker 或複本同時啟動時也安全，且涵蓋與[主金鑰啟動時遷移](#boot-time-migration)相同的儲存值。
+
+若 `LITELLM_SALT_KEY` 本身儲存在資料庫的已儲存環境變數中，啟動會在不遷移任何東西的情況下停止，因為 proxy 會在啟動後套用已儲存的環境變數，而儲存值會取代新的 salt key。錯誤訊息會指出修法：以任何大小寫刪除該項目，然後以同樣的兩個變數再次啟動。
+
+```sql
+UPDATE "LiteLLM_Config"
+SET param_value = (
+  SELECT COALESCE(jsonb_object_agg(key, value), '{}'::jsonb)
+  FROM jsonb_each(param_value)
+  WHERE upper(key) <> 'LITELLM_SALT_KEY'
+)
+WHERE param_name = 'environment_variables';
+```
+
+同一個變數也處理兩個相鄰情況。若儲存值是以主金鑰加密，因為從未設定 salt key，而您想改用值不同的專用 salt key，請將 `LITELLM_MIGRATE_FROM_SALT_KEY` 設為主金鑰，並將 `LITELLM_SALT_KEY` 設為新的 salt key。若您移除 `LITELLM_SALT_KEY`，並讓 `LITELLM_MIGRATE_FROM_SALT_KEY` 保持其最後的值，這些值會移至主金鑰。
+
+有些東西不在此遷移範圍內。虛擬金鑰以雜湊形式儲存，仍可運作。由 salt key 衍生的短效值，例如進行中的 MCP OAuth 狀態與 Redis 中快取的 MCP token，不會被遷移，會在下次使用時重新核發。control plane 有自己的儲存；若它以 `LITELLM_SALT_KEY` 而非 `CONTROL_PLANE_SALT_KEY` 運行，其儲存的秘密不會被此遷移重新加密。在 FIPS 模式中，proxy 需要 salt key，因此 `LITELLM_SALT_KEY` 必須保持設定。
+
+若您是因為 salt key 或資料庫可能已外洩而輪替，單獨輪替 salt key 並不足夠。任何持有舊金鑰與資料庫副本的人，仍可讀取當時儲存的提供者憑證，因此也要向每個提供者輪替那些憑證，並輪替主金鑰與任何可能已外洩的虛擬金鑰。
+
+### 撤銷 Admin UI 工作階段與虛擬金鑰 {#revoking-ui-sessions-and-virtual-keys}
+
+輪替 salt key 與主金鑰不會結束已開啟的 Admin UI 工作階段。每次 UI 登入都會在 `litellm-dashboard` 團隊中建立一把 24 小時後到期的虛擬金鑰，而 proxy 會像檢查其他虛擬金鑰一樣檢查它，因此在兩把金鑰都變更後，它仍保有存取權。`GET /key/list` 可能不會回傳這些金鑰，因此逐一刪除它列出的每把金鑰，仍可能讓它們留下來。請在每個 proxy 執行個體都停止時、在上述步驟 2 與 4 之間，於資料庫中刪除它們。它們從第一次啟動起就會被拒絕，每個人都要重新登入 Admin UI。例外是部署了 [`litellm_settings.enable_redis_auth_cache: true`](./caching_redis#virtual-key-authentication-cache-redis) 的情況：快取的金鑰屆時也保存在 Redis 中，而 proxy 重新啟動不會清除 Redis，因此已刪除的金鑰可能在其項目到期前仍被接受。請讓執行個體保持停止至少下述的快取期間。
+
+```sql
+DELETE FROM "LiteLLM_VerificationToken" WHERE team_id = 'litellm-dashboard';
+```
+
+運行中的 proxy 執行個體會把每個已檢查的虛擬金鑰預設快取 60 秒（`general_settings.user_api_key_cache_ttl`）。`POST /key/delete` 在處理該呼叫的執行個體上立即生效，而其他每個執行個體都可能繼續接受已刪除的金鑰，直到其快取項目到期。直接在資料庫中刪除的一列，會被每個運行中的執行個體接受同樣的期間。當您在運行中的執行個體上撤銷金鑰時，請等該期間過去再將它們視為失效，或在執行個體停止時進行刪除。開啟 `enable_redis_auth_cache` 時，該期間也適用於 Redis 項目。
+
 
 ## 如果 master key 就是您的加密金鑰 {#if-the-master-key-is-your-encryption-key}
 

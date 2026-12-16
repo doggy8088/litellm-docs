@@ -343,11 +343,17 @@ general_settings:
 | Prisma 連線錯誤 | 請求將被允許 | 無法連上資料庫引擎（連線被拒絕或重設，`EngineConnectionError`）。請求會以受限的 `INTERNAL_USER` fallback 身分繼續執行，絕不會是 admin。 |
 | Prisma 查詢錯誤（P2xxx，例如 P2010） | 請求將被阻擋 | 資料庫已回應，但查詢失敗，因此無法驗證金鑰，請求會得到 401。因為資料庫可連線，所以視為 fail-closed。 |
 | Httpx 錯誤 | 請求將被允許 | 發生於資料庫無法連線時，讓請求即使在 DB 故障期間也能繼續。 |
-| Pod 啟動行為 | pod 仍會啟動 | 即使資料庫當機或無法連線，LiteLLM Pods 仍會啟動，以確保部署具有更高的 uptime 保證。 |
+| Pod 啟動行為 | Pod 可在連線中斷時啟動 | 即使資料庫當機或無法連線，LiteLLM Pods 仍會啟動，以確保部署具有更高的 uptime 保證。 <SinceVersion v="1.112.7" /> 原生（Rust）資料庫連線池的 TLS 交握失敗仍會阻止啟動，因為它不會自行恢復。 |
 | 健康狀態/Readiness 檢查 | 一律回傳 200 OK | /health/readiness 端點會回傳 200 OK 狀態，以確保即使資料庫無法使用，pod 仍保持可運作。 |
 | LiteLLM 預算錯誤或 model 錯誤 | 請求將被阻擋 | 當 DB 可連線，但驗證 token 無效、沒有存取權限，或超出預算限制時觸發。 |
 
 在資料庫中斷期間，已在記憶體中的 auth cache 內的 virtual key 會持續通過驗證，直到 `user_api_key_cache_ttl` 過期；其預設值為 60 秒，並可因 `enable_redis_auth_cache` 而更長；請參閱 [caching_redis](./caching_redis.md#virtual-key-authentication-cache-redis)。config 檔案中定義的 master key 與 model 會持續運作。未快取的 virtual key 查詢、key/team/user 管理端點，以及 spend log 寫入會失敗，或延後到資料庫恢復後再處理
+
+#### 啟動時的資料庫檢查 {#startup-database-check}
+
+<SinceVersion v="1.112.7" />
+
+啟動時，proxy 會透過它的兩個連線 ping 資料庫，也就是 Prisma，以及提供 virtual key 讀取服務的原生（Rust）連線池；只要其中任一個無法連上資料庫，它就會拒絕啟動。記錄會指出失敗的連線池與原因。在這項檢查之前，原生連線池無法連線的 proxy 會帶著一則警告啟動，然後在金鑰查詢時失敗。`allow_requests_on_db_unavailable: true` 可讓 proxy 在連線中斷期間繼續啟動。TLS 交握失敗仍會阻止啟動，因為它永遠不會自行恢復。當伺服器憑證以帶尾端點的主機名稱命名主機（`db.example.com.`）時，錯誤會告訴您重新簽發憑證，使用資料庫 URL 所撥號的主機名稱，不帶那個點。設定 `DISABLE_PRISMA_HEALTH_CHECK_ON_STARTUP=true` 可略過這項檢查。永遠不回應的 ping 會在 120 秒後使檢查失敗。
 
 [更多關於資料庫用途的資訊請見此處](db_info)
 

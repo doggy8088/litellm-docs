@@ -111,7 +111,7 @@ LiteLLM 在連線到 Meta 後、Muse 握手之前，會發出帶有 `object: rea
 | Turn 邊界 | 每個工作階段一個 turn；由您決定何時結束 | Muse 偵測到語句；每個都會取得自己的 `item_id` |
 | 結束 turn | `input_audio_buffer.commit` 會 flush 緩衝音訊並結束 Muse 串流 | `input_audio_buffer.commit` 只會 flush；完成時請送出 `input_audio_buffer.end` |
 
-無效的 `session.update`（錯誤的取樣率、聲道數、turn 偵測類型或語言）會以代碼 `1006` 關閉連線，且不會有 `error` 事件；原因會以 debug 等級記錄為 `Error in client ack messages: ...`。設定之後的協定違規，例如 append 超過四秒、無效的 base64 或奇數個 PCM 位元組，會以相同方式關閉。
+無效的 `session.update`（錯誤的取樣率、錯誤的聲道數、錯誤的 turn 偵測類型或錯誤的語言）會產生一個類型為 `invalid_request_error` 的 `error` 事件，指出問題所在，接著連線會以代碼 `1011` 關閉。設定之後的協定違規（例如 append 超過 4 秒、無效的 base64、奇數個 PCM 位元組等）也會導致相同結果。在 1.116.0 之前，連線會以代碼 `1006` 而非 `1011` 關閉。
 
 ### 4. 串流音訊 {#4-stream-audio}
 

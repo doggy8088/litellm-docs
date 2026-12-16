@@ -157,7 +157,9 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 ### 哪個模型處理了這個請求 {#which-model-served-the-request}
 
-proxy 會在回應 `model` 欄位中回傳您設定的 `model_name`，例如 `auto`。在 SDK 上，非串流的 `completion()` 會在 `response.model` 中回報已提供服務的模型，例如 `fireworks_ai/glm-5p3-flash`。串流回應會在 `model` 中保留請求的路由器 ID，並將已提供服務的模型放在 `response._hidden_params["provider_response_model"]` 中
+proxy 會在回應 `model` 欄位中回傳您設定的 `model_name`，例如 `auto`。在 SDK 上，非串流的 `completion()` 會在 `response.model` 中回報已提供服務的模型，例如 `fireworks_ai/glm-5p3-flash`。串流回應會在 `model` 中保留請求的路由器 ID，並將已提供服務的模型放在 `response._hidden_params["provider_response_model"]` 中。
+
+<SinceVersion v="1.113.2" /> chat completions、`/v1/messages` 與 `/v1/responses` 上成功的 FireRouter 呼叫，會把 Fireworks `x-firerouter-served-model` 回應標頭中的實際提供服務模型記錄在 `SpendLogs` 與 `StandardLoggingPayload`（`model`）中，而 `model_group` 保留您設定的路由器別名，例如 `auto`。記錄的值是標頭的原始字串，例如 `glm-5p3-flash`；相較之下，直接呼叫同一個模型時記錄的是完整 `fireworks_ai/accounts/fireworks/models/...` 路徑，因此同時使用兩種路由時，依模型檢視支出會看到兩個名稱。`/v1/completions`（文字 completions）、失敗或遭封鎖的請求，以及 Prometheus 支出指標，仍保留路由器名稱。直接 FireRouter 呼叫的依模型預算（`model_max_budget`）仍以所請求的路由器模型名稱計算。
 
 ### 關閉模型憑證 {#closed-model-credentials}
 
@@ -203,7 +205,9 @@ response = completion(
 
 ### 成本追蹤 {#cost-tracking}
 
-LiteLLM 會根據 Fireworks 回報其路由到的模型來為每個請求定價，因此路由器本身沒有自己的價格。Fireworks 代管的模型會以 Fireworks 的費率計費，而關閉模型（例如 Claude 回合）則會以該提供者自己的標價計費。費用會分別列在兩份供應商帳單上，open models 計入 Fireworks，關閉模型則計入 Anthropic 或 OpenAI，但 LiteLLM 的支出記錄與預算會將它們全部加總到同一個模型群組下
+<SinceVersion v="1.113.2" /> 當 Fireworks 回傳 `usage.cost` 時（如 FireRouter 呼叫），LiteLLM 會在串流與非串流呼叫中原樣把該回報金額記錄為最終支出，不再另外套用 `cost_discount_config` 或 `cost_margin_config`。這類回應不會帶 `x-litellm-response-cost-discount-amount`、`x-litellm-response-cost-margin-amount` 與 `x-litellm-response-cost-margin-percent` 標頭；成本明細中的輸入與輸出拆分會依成本對照表的比例估算，總額則等於 `usage.cost`。呼叫端自訂價格仍會覆寫 `usage.cost`；直接呼叫 Fireworks 模型（不回傳 `usage.cost`）則維持成本對照表定價、折扣、加成與自訂價格。
+
+當 Fireworks 路由器回應未帶 `usage.cost` 時，LiteLLM 會根據 Fireworks 回報其路由到的模型來為每個請求定價，因此路由器本身沒有自己的價格。Fireworks 代管的模型會以 Fireworks 的費率計費，而關閉模型（例如 Claude 回合）則會以該提供者自己的標價計費。費用會分別列在兩份供應商帳單上，open models 計入 Fireworks，關閉模型則計入 Anthropic 或 OpenAI，但 LiteLLM 的支出記錄與預算會將它們全部加總到同一個模型群組下。
 
 ## 搭配 LiteLLM Proxy 使用  {#usage-with-litellm-proxy}
 

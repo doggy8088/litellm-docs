@@ -667,6 +667,7 @@ general_settings:
 **附註：**
 - `database_socket_timeout` 是用來限制 LiteLLM 閒置 DB 連線數量的主要調整項。
 - `database_connect_timeout` 和 `database_socket_timeout` 在未設定時會從 URL 中省略，因此會套用 Prisma 的預設值。
+- <SinceVersion v="1.112.7" /> `database_connect_timeout` 也會限制原生（Rust）資料庫連線池上新連線的建立時間。未設定時，該連線池會使用 URL 上固定的 `connect_timeout`，或 5 秒。
 - `database_extra_connection_params` 是無型別的傳遞：您在這裡設定的任何鍵都會**覆寫** LiteLLM 為該鍵設定的預設值（例如，您可以從這個 dict 覆寫 `pool_timeout`）。可將其用於 `sslmode`、`pgbouncer`、`statement_cache_size`，或任何其他 Prisma URL 參數。
 - 若要使用自訂 CA（例如 AWS RDS）驗證資料庫伺服器憑證，請在這裡或在 URL 上設定 `sslmode: "verify-full"` 和 `sslrootcert: "/certs/global-bundle.pem"`；LiteLLM 會將它們轉換為 Prisma 的 `sslcert` + `sslaccept=strict`。請參閱 [驗證資料庫伺服器憑證](./prod.md#verify-the-database-server-certificate-custom-ca-eg-aws-rds)。
 

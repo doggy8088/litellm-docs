@@ -643,7 +643,7 @@ curl -X POST 'http://localhost:4000/key/generate' \
 
 只有代理程式管理員可以設定或變更 `batch_enqueued_token_limit`。其他角色對金鑰與團隊提出、嘗試寫入此值的請求，會被 `403` 拒絕。
 
-當金鑰或團隊具有已排隊 token 限制時，批次提交只會受該配額管理：
+當金鑰或團隊設定了 `batch_enqueued_token_limit` 時，批次提交只會受已排隊 token 配額管理，也就是該配額與下方的任何個別模型上限：
 
 1. 當用戶端建立批次時，LiteLLM 會將檔案的估算 token（輸入 token 加上每筆記錄的輸出上限）預留於該配額中。
 2. 如果批次無法納入，LiteLLM 會回傳 `429`，指出已排隊 token 限制名稱，且不會將批次提交給提供者。
@@ -654,7 +654,7 @@ curl -X POST 'http://localhost:4000/key/generate' \
 
 有兩個需要注意的細節：
 
-- `disable_batch_input_file_rate_limiting` 與 `skip_batch_input_file_rate_limiting_for_providers` 具有優先權。當它們適用時，LiteLLM 不會進行已排隊 token 計算。
+- `disable_batch_input_file_rate_limiting` 與 `skip_batch_input_file_rate_limiting_for_providers` 具有優先權。當它們適用時，LiteLLM 完全不會進行已排隊 token 計算。它們不適用於具有模型 allowlist 的 API 金鑰。
 - 對於 LiteLLM 從未觀察到終態的批次預留（例如，只曾直接對提供者輪詢的批次），會在 8 天後過期。
 
 #### 專案的個別模型上限 {#per-model-limits-on-a-project}
@@ -690,19 +690,118 @@ curl -X POST 'http://localhost:4000/project/update' \
 - 當只有專案上限適用，且它同時限制了批次路由到的模型與其記錄中命名的每個模型時，該批次會略過每分鐘批次限制（金鑰、團隊、使用者與終端使用者的 TPM 與 RPM，加上專案的個別模型 TPM、ITPM 與 OTPM）。每日 `tpd_limit` 上限仍然適用。
 - 當上述任一模型沒有專案上限時，批次會在專案預留之外，保留一般的批次限制。
 
-只有代理程式管理員可以設定或變更專案的 `model_batch_enqueued_token_limit`。團隊管理員嘗試時會收到 `403`。每個值都必須是正整數，否則 `/project/new` 與 `/project/update` 會回傳 `400`。
+只有代理程式管理員可以設定或變更專案的 `model_batch_enqueued_token_limit`。團隊管理員嘗試時會收到 `403`。每個值都必須是正整數，否則 `/project/new` 與 `/project/update` 都會回傳 `400`。如果各專案對某個模型的配額合計會超過其[共用池](#shared-pool-per-model)，它們也會回傳 `400`。
 
 此上限適用於請求會解析到某個專案的呼叫者：
 
 - 使用自訂驗證時，請在 `general_settings` 下設定 `custom_auth_run_common_checks: true`，讓 LiteLLM 載入專案的 metadata。
 - 原生 JWT 驗證不會指派專案，因此 JWT 呼叫者不在涵蓋範圍內。
 
+#### 每個模型的共用池 {#shared-pool-per-model}
+
+<SinceVersion v="1.114.0" />
+
+若要限制所有呼叫者合計（即某個模型上的所有呼叫者）可排隊的 token，請在其 `model_list` 項目的 `model_info` 下設定 `batch_enqueued_token_limit`。呼叫該模型的每一把金鑰、每個團隊與每個專案，都會從同一個池中取用：
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: {{openai_large}}
+    litellm_params:
+      model: openai/{{openai_large}}
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      batch_enqueued_token_limit: 2000
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+```
+
+池位於 `model_info` 中，因此 LiteLLM 永遠不會將它傳送給提供者。如果同一個模型群組的多個部署都設定了此值，則以最低值為準。僅由萬用字元路由（例如 `openai/*`）服務的模型，會從該路由的池中取用，除非有具名的 `model_list` 項目為它提供服務。
+
+上傳該模型的批次輸入檔案，然後建立批次：
+
+```
+
+</TabItem>
+
+</Tabs>
+
+
+## Multi-Account / Model-Based Routing
+
+Route your batch operations to different provider accounts via the model specific credentials in your `config.yaml`. No need for environment variables and enables multi-tenant batch processing.
+
+### How It Works
+
+**Priority Order:**
+1. **Encoded Batch/File ID** (highest) - Model info embedded in the ID
+2. **Model Parameter** - Via header (`x-litellm-model`), query param, or request body
+3. **Custom Provider** (fallback) - Uses environment variables
+
+### Configuration
+
+```
+
+即使呼叫者沒有其他批次上限，無法納入池中剩餘額度的批次也會收到指出該模型的 `429`。當某個團隊的 1224 token 批次仍在佇列中時，另一個團隊的相同批次會收到：
+
+```json
+{"error": {"message": "Batch enqueued token limit exceeded for model: {{openai_large}}. Batch requires 1224 tokens but only 776 enqueued tokens remaining out of 2000 enqueued token limit. Tokens free up as running batches complete or are cancelled.", "type": "throttling_error", "param": null, "code": "429"}}
+```
+
+一旦任何模型設定了池，每次建立批次時都會下載並計算其輸入檔案，無論呼叫者是否有其他批次上限。`disable_batch_input_file_rate_limiting` 與 `skip_batch_input_file_rate_limiting_for_providers` 仍然不會進行該讀取，因此它們略過的批次不會計入任何池。對於具有模型 allowlist 的 API 金鑰，它們完全不會略過（這些情況下批次永遠會計入池）。當有池存在而某次選擇退出略過了批次時，每個 worker 都會在第一次記錄一則警告。透過提供者 pass-through 建立的批次（例如 [`/openai_passthrough/v1/batches`](./pass_through/openai_passthrough.md)）永遠不會計入池。
+
+池是透過執行速率限制的 Redis 共用。也就是 `general_settings.coordination_redis`（來自設定檔或儲存在 Admin UI 中），否則是 `litellm_settings` 下的 Redis `cache`，再否則是 `REDIS_HOST` 與 `REDIS_PORT` 或 `REDIS_URL` 環境變數所指名的 Redis（請參閱 [Redis and Valkey Cache](./proxy/caching_redis.md)）。有其中之一時，池會在所有 proxy 執行個體與 worker 之間共用。僅在 `router_settings` 中指定的 Redis 主機不會共用它。沒有 Redis 或 Redis 呼叫失敗時，每個 worker 都有自己的池，因此有效上限是池乘以 worker 數量。如果只有 `REDIS_*` 環境變數指名 Redis 且它在啟動時沒有回應，各 worker 會各自保留自己的池，直到 proxy 重新啟動。在 Admin UI 中儲存的 `coordination_redis` 會在下次重新啟動時生效。沒有 Redis 時，只有預留了批次的 worker 能退還其 token，因此由另一個 worker 提供結束狀態的批次會一直被計費，直到其預留在 8 天後過期；重新啟動則會忘記所有預留，而那些批次仍在執行。
+
+批次的計費方式：
+
+- 批次路由到的模型會從其池中取用整個批次，每筆記錄則從服務它的模型的池中取用自己的 token。與專案上限不同，`-latest` 名稱或帶日期的快照不會計入其無日期名稱的池。
+- 當 LiteLLM 提供的回應顯示批次處於終態時，會退還 token。否則，每筆預留會在建立 8 天後過期，無論池有多忙碌。
+- 請在每個 proxy 執行個體都執行 v1.114.0 或更新版本之後，再新增池與團隊配額；回復舊版本前也要記得這一點。舊版本的執行個體若提供了顯示批次終態的回應，會略過其池與團隊配額 token，而它們會一直被保留 8 天。
+
+與其他上限的組合方式：
+
+- 池永遠不會解除每分鐘（TPM 與 RPM）或每日批次上限，因為所有呼叫者共用它。
+- 金鑰或團隊範圍的 `batch_enqueued_token_limit`，或涵蓋該批次的專案上限，仍然會解除上述上限，而批次也必須在池的額度之內。
+
+#### 團隊的個別模型配額 {#per-model-allocations-on-a-team}
+
+<SinceVersion v="1.114.0" />
+
+若要在團隊之間分割一個池，請在團隊 metadata 中以 `model_batch_enqueued_token_limit` 限制每個團隊對每個模型可排隊的 token 數量。它採用與專案相同的「模型名稱對正整數」對應：
+
+```bash
+curl -X PATCH 'http://localhost:4000/team/<team-b-id>' \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"metadata": {"model_batch_enqueued_token_limit": {"{{openai_large}}": 800}}}'
+```
+
+`PATCH /team/{team_id}` 只會將該對應合併到團隊的其他 metadata 中。`POST /team/update` 會取代整個 `metadata` 物件，因此使用它時，您需要傳入團隊想要保留的每一個 metadata 金鑰，包括任何團隊範圍的 `batch_enqueued_token_limit`。
+
+配額會限制團隊，但不預留容量，因此團隊 B 的 800 不會為其他團隊保留任何額度。無法納入其配額的團隊批次會收到指出 `team_model: <team_id>:{{openai_large}}` 的 `429`（就像專案上限會指出 `project_model:` 一樣）。它的計費方式與[專案上限](#per-model-limits-on-a-project)相同，token 的退還方式與池相同。
+
+當模型有池時，如果各團隊的配額合計會超過池，`/team/new`、`/team/update` 與 `PATCH /team/{team_id}` 會回應 `400` 並且不儲存任何內容。如果團隊 A 已有 1500，上述請求會收到：
+
+```json
+{"error": {"message": "Team allocations in model_batch_enqueued_token_limit for model {{openai_large}} would add up to 2300 enqueued tokens, over the model's model_info.batch_enqueued_token_limit pool of 2000. Lower this team's allocation or another team's first.", "type": "invalid_request_error", "param": null, "code": "400"}}
+```
+
+團隊與專案配額是分開合計的，專案的配額完全不會對照其團隊的配額檢查。只有請求新增或提高的配額會被檢查，因此即使總額已超過池，降低配額永遠可行。同時儲存的兩個請求，各自會對照在它們之前儲存的配額檢查，因此兩者合計可能超過池。共用同一個萬用字元池的模型上的配額會全部相加。可以新增或縮小池，而已儲存的配額不會因此重新檢查，不過每次建立批次時仍必須符合池的額度。
+
+團隊配額只會限制團隊的批次。它完全不會解除團隊原本會受到的每分鐘或每日批次上限（不像團隊範圍的 `batch_enqueued_token_limit` 那樣），因此那些其他上限仍然適用。
+
+只有代理程式管理員可以設定或變更團隊的 `model_batch_enqueued_token_limit`。其他角色會收到 `403`。每個值都必須是正整數（否則 `/team/new`、`/team/update` 與 `PATCH /team/{team_id}` 會回傳 `400`）。在 v1.114.0 之前，LiteLLM 會直接忽略團隊上的這個金鑰，在那種情況下，組織管理員或有權編輯團隊 metadata 的團隊管理員可以儲存它。在該情況下儲存的值，現在會限制該團隊的批次，並在新增或提高另一個團隊的配額時計入總額。因此，您應該在升級前檢查團隊 metadata。
+
 ### 作業行為 {#operational-behavior}
 
 | 行為 | 營運影響 |
 | --- | --- |
 | 計費是以提交的檔案為基礎 | 批次 TPM 與 RPM 計數器不會與提供者的最終用量進行對帳。最終成本追蹤是獨立的。 |
-| 完整檔案無法下載或評估 | LiteLLM 會記錄錯誤，並提交該批次而不將其計入 TPM 或 RPM。若您的部署需要嚴格的速率限制強制執行，請監控這些錯誤。 |
+| 完整檔案無法下載或評估 | LiteLLM 會記錄錯誤，並提交該批次而不將其計入 TPM、RPM 或任何已排隊 token 上限或池。若您的部署需要嚴格的速率限制強制執行，請留意這些錯誤。 |
 | 未設定適用的速率限制 | LiteLLM 會提交批次，而不下載該檔案進行速率限制計費。 |
 | API 金鑰具有模型 allowlist | LiteLLM 會讀取檔案，並在提交前驗證每個 `body.model`。 |
 
@@ -722,7 +821,7 @@ general_settings:
 
 特定提供者的選項會使用所選路由上設定的提供者。它不會使用用戶端提供的 `custom_llm_provider` 值。
 
-對於具有模型 allowlist 的 API 金鑰，LiteLLM 仍然必須讀取檔案以驗證每個 `body.model` 值。在此情況下，上述設定會略過 TPM 與 RPM 計數器更新，但不會略過檔案下載或模型驗證。
+對於具有模型 allowlist 的 API 金鑰，LiteLLM 仍然必須讀取檔案以驗證每個 `body.model` 值，因此上述設定沒有作用。那些批次仍然會計入 TPM、RPM、已排隊 token 上限與池。金鑰的 allowlist 是它自己的 `models` 清單或存取群組。團隊的模型清單不算，因此即使金鑰所屬團隊的模型清單中有模型，上述設定仍然會略過沒有自己清單的金鑰所發出的批次。
 
 不支援以下選項：
 

@@ -126,6 +126,7 @@ general_settings:
   spend_logs_metadata_fields: object  # {include: [string]} or {exclude: [string]}, which LiteLLM_SpendLogs.metadata keys are written to the db
   forward_client_headers_to_llm_api: boolean
   disable_spend_logs: boolean  # turn off writing each transaction to the db
+  use_spend_logs_ledger: boolean  # if true, every request is accounted through the SpendLogs ledger. Unset or false, only customer usage requests are
   disable_requester_ip_address_logging: boolean  # if true, new spend log rows store no requester IP address
   disable_master_key_return: boolean  # turn off returning master key on UI (checked on '/user/info' endpoint)
   disable_retry_on_max_parallel_request_limit_error: boolean  # turn off retries when max parallel request limit is reached
@@ -167,7 +168,7 @@ general_settings:
   database_url: string
   database_connection_pool_limit: 0  # default 10
   database_connection_timeout: 0  # default 60s
-  database_connect_timeout: 0  # Prisma `connect_timeout` URL param (seconds). Unset => Prisma default.
+  database_connect_timeout: 0  # Prisma `connect_timeout` URL param (seconds), also bounds a new native database pool connection. Unset => Prisma default, 5s on the native pool.
   database_socket_timeout: 0  # Prisma `socket_timeout` URL param (seconds). Idle/slow connections beyond this are closed.
   database_statement_timeout: 0  # Postgres statement_timeout (seconds). Caps how long any one statement may run, and therefore how long it can hold locks. Unset => no bound.
   database_lock_timeout: 0  # Postgres lock_timeout (seconds). Caps how long a statement waits for a lock another transaction holds. Unset => no bound.
@@ -309,6 +310,7 @@ router_settings:
 | enable_drain_endpoint | boolean | `false` | 若為 true，會公開未經驗證的 `GET /health/drain` 端點，供 Kubernetes `preStop` hooks 在關機前排空進行中的請求。預設為關閉；只有在健康連接埠僅可從叢集內部存取時才啟用，因為任何能連到它的呼叫者都可以將 pod 移出輪替。請參閱 `GRACEFUL_SHUTDOWN_TIMEOUT`。 |
 | drain_endpoint_token | string | `null` | `/health/drain` 端點的共享密鑰。設定後，drain 呼叫必須帶有相符的 `X-Drain-Token` 標頭（與 `secrets.compare_digest` 比對），否則會以 401 拒絕；kubelet 會從 preStop `httpGet.httpHeaders` 提供它。也可透過 `DRAIN_ENDPOINT_TOKEN` 環境變數設定。 |
 | disable_spend_logs | boolean | `false` | 若為 true，則關閉將每筆交易寫入資料庫 |
+| use_spend_logs_ledger | boolean | `null`（未設定） | <SinceVersion v="1.112.7" /> 決定哪些請求會透過已儲存的 `LiteLLM_SpendLogDelivery` 列（SpendLogs 分類帳）套用其金鑰、團隊、使用者與每日支出。未設定與 `false` 意義相同：向客戶組織收費的請求使用分類帳，其他每個請求則使用記憶體內與 Redis 支出佇列，且不儲存 delivery 列，因此不提供任何客戶用量請求的 proxy 永遠不會查詢 `LiteLLM_SpendLogDelivery`。`true` 會將每個請求都放到分類帳上。較早的版本將未設定視為 `true`，因此若要讓每個請求都維持在分類帳上，請在升級前設定 `use_spend_logs_ledger: true`。`false` 過去會在各處關閉分類帳，並以 `503` 拒絕客戶用量請求；這些請求現在會儲存一筆 delivery。[客戶預算 webhook](./customer_management/track-customer-spend.md#1-set-up-budget-webhooks) |
 | disable_requester_ip_address_logging | boolean | `false` | <SinceVersion v="1.107.0" /> 若為 true，新的 spend log rows 會在 `LiteLLM_SpendLogs` 中將 `requester_ip_address` 儲存為 null（欄位、metadata，以及在使用 `store_prompts_in_spend_logs` 時所儲存的請求；後者也會捨棄常見的用戶端 IP 轉送標頭，例如 `x-forwarded-for` 和 `x-real-ip`，並遮蔽其其他標頭值中的 IP 位址），成功和失敗的 rows 皆然，且已儲存錯誤訊息內的 IP 位址（例如 `allowed_ips` 拒絕）會被遮蔽，因此 Admin UI 的 Logs 頁面不會顯示 IP。防護欄、記錄回呼、指標和追蹤仍會接收 IP，因此能感知 IP 的防護欄可繼續運作。設定了冷儲存時，Logs 頁面的請求檢視會從您的 bucket 載入，此設定不會改變這一點。在開啟此設定之前寫入的 rows 會保留其 IP。設定 API 接受為 true 的任何值都會將它開啟（`true`、`"true"`、`"yes"`、`"on"`、`1`）。也可在 Admin UI 的 **Settings > Router Settings > General Settings** 下切換 |
 | disable_spend_updates | boolean | `false` | 若為 true，則關閉所有支出更新到 DB。包含 key/user/team 的支出更新。 |
 | disable_master_key_return | boolean | `false` | 若為 true，則關閉在 UI 上回傳 master key。（在 '/user/info' 端點檢查） |
@@ -331,8 +333,8 @@ router_settings:
 | reject_clientside_metadata_tags | boolean | `false` | 若為 true，會拒絕包含用戶端 'metadata.tags' 的請求，以防止使用者透過送出不同的 tags 來影響預算。tags 只能從 API key metadata 繼承。透過 `request_tag_mappings` 對應的 tags 仍會被加入。 |
 | request_tag_mappings | List[Dict] | `null` | 將 W3C `baggage` 請求標頭的值對應到請求標籤的規則，用於支出追蹤和標籤預算。每條規則設定 `key`，以及 `value` 配 `tag` 或 `tag_prefix`，再加上選用的 `required` 和 `require_budgeted_tag`。<SinceVersion v="1.109.0" /> [將 baggage 對應到標籤的文件](./tag_budgets#map-baggage-values-to-tags) |
 | missing_session_id | string | `null`（舊版行為） | 對於沒有 session id 的 LLM API 請求要如何處理（`x-litellm-session-id` 標頭、`metadata.session_id`、W3C `baggage` `session.id` 等）。`generate` 會為每個請求建立一個 id，並將其標記到 `litellm_session_id`、`litellm_trace_id` 和 `metadata.session_id`，因此 SpendLogs 中的 `session_id` 欄位與傳送給 Langfuse 等記錄回呼的 session id 會一致。`reject` 會為此類請求回傳一個 `400`。未設定則保留舊版行為，也就是 SpendLogs 會回退到 trace id，而回呼不會收到 session id。MCP 路由不受影響。 |
-| disable_batch_input_file_rate_limiting | boolean | `false` | 預設 `false`。設為 `true` 可在提交批次輸入檔案時略過 TPM 與 RPM 計算。當 API key 有模型允許清單時，系統仍會讀取檔案。請參閱 [批次速率限制](../batches#how-rate-limiting-for-batches-api-works)。 |
-| skip_batch_input_file_rate_limiting_for_providers | array of strings | `[]` | 為列出的提供者略過批次輸入檔案的 TPM 與 RPM 計算，例如 `["hosted_vllm"]`。LiteLLM 會根據所選路由決定提供者。當 API key 有模型允許清單時，系統仍會讀取檔案。 |
+| disable_batch_input_file_rate_limiting | boolean | `false` | 預設 `false`。設為 `true` 可在提交時略過讀取批次輸入檔案（因此這些批次不會計入 TPM、RPM、enqueued-token 限制或個別模型集區）。這永遠不會套用至具有模型允許清單的 API 金鑰（那些金鑰的檔案一律會被讀取並計算）。請參閱 [批次速率限制](../batches#how-rate-limiting-for-batches-api-works)。 |
+| skip_batch_input_file_rate_limiting_for_providers | array of strings | `[]` | 為指定提供者略過讀取批次輸入檔案（例如 `["hosted_vllm"]`），因此這些批次不會計入 TPM、RPM、enqueued-token 限制或個別模型集區。LiteLLM 會根據所選路由決定提供者。這永遠不會套用至具有模型允許清單的 API 金鑰。 |
 | skip_batch_input_file_rate_limiting_for_models | array of strings | `[]` | 已棄用。此設定沒有作用，且會產生啟動警告。請改用 `skip_batch_input_file_rate_limiting_for_providers` 或 `disable_batch_input_file_rate_limiting`。 |
 | disable_budget_reservation | boolean | `false` | 預設 `false`。設為 `true` 可停用請求前的成本預留。這可能使並行請求超出已設定的預算；但若預算已經耗盡，請求仍會被拒絕。啟用此選項期間，LiteLLM 會記錄警告。請參閱 [預算預留](./budget_reservation)。 |
 | allowed_routes | array of strings | `null`（所有路由） | 使用者可存取的允許 proxy API 路由清單 [控制允許路由的文件](/docs/proxy/public_routes#define-public-admin-only-and-allowed-routes)|
@@ -346,7 +348,7 @@ router_settings:
 | database_url | string | `null`（若未設定則回退至 `DATABASE_URL`） | 資料庫連線的 URL [設定 Virtual Keys](virtual_keys) |
 | database_connection_pool_limit | integer | `10` | 資料庫連線池限制 [設定 DB 連線池限制](./configs.md#configure-db-pool-limits--connection-timeouts) |
 | database_connection_timeout | integer | `60`（秒） | 資料庫連線逾時，單位為秒 [設定 DB 連線池限制、逾時](./configs.md#configure-db-pool-limits--connection-timeouts) |
-| database_connect_timeout | float | `null` | 對應到 Prisma [`connect_timeout`](https://www.prisma.io/docs/orm/overview/databases/postgresql) URL 參數（秒）。限制引擎在失敗前等待建立新連線的最長時間。若未設定，則使用 Prisma 內建值。 |
+| database_connect_timeout | float | `null` | 對應到 Prisma [`connect_timeout`](https://www.prisma.io/docs/orm/overview/databases/postgresql) URL 參數（秒）。限制引擎在失敗前等待建立新連線的最長時間。若未設定，則使用 Prisma 內建值。 <SinceVersion v="1.112.7" /> 也限制原生（Rust）資料庫集區等待新連線的時間，因此資料庫主機丟棄封包的閘道會在此時間內失敗，而不是等待 `pool_timeout`。未設定時，原生集區會使用資料庫 URL 上固定指定的 `connect_timeout`，或 5 秒。已設定的值優先於 URL。 |
 | database_socket_timeout | float | `null` | 對應到 Prisma [`socket_timeout`](https://www.prisma.io/docs/orm/overview/databases/postgresql) URL 參數（秒）。設定後，在此時間窗內未產生資料的閒置或緩慢連線會被關閉。**請用此項來限制 LiteLLM 的閒置 Prisma 連線。** |
 | database_statement_timeout | float | `null` | Postgres [`statement_timeout`](https://www.postgresql.org/docs/current/runtime-config-client.html) 的秒數，透過 `DATABASE_URL` 以 `options=-c statement_timeout=<ms>` 傳遞。限制單一敘述可執行的最長時間，因此也限制其持有列鎖的時間。若不設定，批次寫入若超出 Prisma 用戶端的 HTTP 讀取逾時，仍會在伺服器端繼續執行，而後續寫入會在這些鎖後方排隊。未套用於 `DIRECT_URL`，因此永遠不會取消 migration。未設定表示不限制。[限制敘述與鎖定時間](configs#bounding-statement-and-lock-time) |
 | database_lock_timeout | float | `null` | Postgres [`lock_timeout`](https://www.postgresql.org/docs/current/runtime-config-client.html) 的秒數，透過 `DATABASE_URL` 以 `options=-c lock_timeout=<ms>` 傳遞。限制敘述等待其他交易已持有之鎖的時間，因此被阻擋的寫入會快速失敗，而不是耗盡整個敘述預算。請保持遠低於 `database_statement_timeout`。未設定表示不限制。[限制敘述與鎖定時間](configs#bounding-statement-and-lock-time) |
@@ -597,7 +599,7 @@ router_settings:
 | default_fallbacks | Optional[List[str]] | `null` | 若未定義模型群組特定的備援，則要嘗試的備援。 |
 | caching_groups | Optional[List[tuple]] | `null` | 用於跨模型群組快取的模型群組清單。- 例如 `caching_groups=[("openai-{{openai_small}}", "azure-{{openai_small}}")]`|
 | alerting_config | AlertingConfig | `null` | [僅限 SDK 的參數] Slack 警示組態。[進一步文件](../routing.md#alerting-) |
-| assistants_config | AssistantsConfig | `null` | 透過 `assistant_settings` 設定於 proxy。[進一步文件](../assistants.md) |
+| assistants_config | AssistantsConfig | `null` | **已棄用** - 會被接受但忽略。在 OpenAI 與 Azure OpenAI 停用 Assistants API 後，LiteLLM 已移除該 API。設定 `assistant_settings` 時，proxy 會記錄啟動警告。請改用 [Responses API](../response_api.md)。 |
 | set_verbose | boolean | `false` | [已棄用參數 - 請參閱 debug 文件](./debugging) 若為 true，則將記錄等級設為 verbose。 |
 | retry_after | int | `0` (seconds) | 重試請求前要等待的時間（秒）。如果從 LLM API 收到 `x-retry-after`，則此值會被覆寫。 |
 
@@ -769,6 +771,8 @@ router_settings:
 | AZURE_STORAGE_CLIENT_ID | 用於 Azure Blob Storage 記錄驗證的應用程式用戶端 ID
 | AZURE_STORAGE_CLIENT_SECRET | 用於 Azure Blob Storage 記錄驗證的應用程式用戶端密鑰
 | AZURE_STORAGE_ENDPOINT_SUFFIX | 用於 Azure Blob Storage 記錄的儲存體端點尾碼，例如 Azure Government 的 core.usgovcloudapi.net。預設為 core.windows.net
+| AZURE_STORAGE_USE_KEY_PREFIX | <SinceVersion v="1.116.0" /> 為 `true` 時，Azure Blob Storage 記錄會將每筆記錄寫入以金鑰別名命名的資料夾下。預設為 `false`
+| AZURE_STORAGE_USE_TEAM_PREFIX | <SinceVersion v="1.116.0" /> 為 `true` 時，Azure Blob Storage 記錄會將每筆記錄寫入以金鑰的團隊別名命名的資料夾下。預設為 `false`
 | AZURE_VECTOR_STORE_COST_PER_GB_PER_DAY | Azure Vector Store 服務每天每 GB 的成本
 | BACKGROUND_HEALTH_CHECK_MAX_TOKENS | 當模型沒有 `health_check_max_tokens` 時，proxy 背景健康檢查中 `max_tokens` 的可選全域預設值。若未設定，非萬用字元模型預設為 5。設定時會套用至萬用字元路由。預設為未設定
 | BACKGROUND_HEALTH_CHECK_MAX_TOKENS_REASONING | 對於**非萬用字元**推理模型（`supports_reasoning(model)=true`），設定時此值會優先於 `BACKGROUND_HEALTH_CHECK_MAX_TOKENS`。若未設定，推理模型會回退至 `BACKGROUND_HEALTH_CHECK_MAX_TOKENS`（若有設定）或預設行為。萬用字元路由會忽略此設定。預設為未設定
@@ -1046,7 +1050,7 @@ router_settings:
 | DEFAULT_CLIENT_DISCONNECT_CHECK_TIMEOUT_SECONDS | 檢查用戶端中斷連線的逾時（秒）。預設為 1
 | DEFAULT_COOLDOWN_REDIS_READ_INTERVAL_SECONDS | 每個工作程序從 Redis 重新讀取部署冷卻狀態的頻率（秒）。較低的值可讓一個副本設定的冷卻更快傳到其他副本，但會增加 Redis 讀取次數。預設為 1
 | DEFAULT_COOLDOWN_TIME_SECONDS | 失敗後讓模型進入冷卻的持續時間（秒）。預設為 5
-| DEFAULT_CRON_JOB_LOCK_TTL_SECONDS | cron 工作鎖的存活時間（秒）。預設為 60（1 分鐘）
+| DEFAULT_CRON_JOB_LOCK_TTL_SECONDS | cron 工作鎖的存活時間（秒）。<SinceVersion v="1.112.6" /> 也規範單一 pod 的 SpendLogs 會計 delivery 排空鎖（`LiteLLM_CronJob` 中的 `accounting_delivery`），限制一次排空開始批次的時間（`TTL / 2`，預設時為 30 秒）、支出交易可執行的時間（`TTL - 15` 秒，預設時為 45 秒），以及進行中的排空何時取消（`TTL - 5` 秒）。將此值設為 `15` 或更低，會使 pod 取得鎖但不套用任何 delivery。預設為 60（1 分鐘）
 | DEFAULT_DATAFORSEO_LOCATION_CODE | DataForSEO 搜尋 API 的預設地區代碼。預設為 2250（法國）
 | DEFAULT_FAILURE_THRESHOLD_PERCENT | 讓部署進入冷卻的失敗門檻百分比。預設為 0.5（50%）
 | DEFAULT_FAILURE_THRESHOLD_MINIMUM_REQUESTS | 套用錯誤率冷卻前的最少請求數。可避免第一次失敗就觸發冷卻。預設為 5
@@ -1133,7 +1137,7 @@ router_settings:
 | LITELLM_ENABLE_HSTS | 用來在 proxy 與 UI 回應中傳送 `Strict-Transport-Security` 回應標頭的旗標。僅在透過 HTTPS 提供服務的部署上生效。**預設為 false**
 | DISABLE_AIOHTTP_TRANSPORT | 用來停用 aiohttp transport 的旗標。當此值設為 True 時，litellm 會使用 httpx 而非 aiohttp。**預設為 False**
 | DISABLE_AIOHTTP_TRUST_ENV | 用來停止 LiteLLM 在 aiohttp transport 的請求上解析 `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` 的旗標。預設情況下，這些環境變數會在不需額外設定的情況下被遵循。它也適用於 Vertex AI Search 向量存放區搜尋，該搜尋在預設設定下透過 httpx over HTTP/2 執行（[進一步文件](./server_tuning#vertex-ai-search-vector-stores)）。當流量在 httpx transport 上執行時（`DISABLE_AIOHTTP_TRANSPORT=True` 或 `http2` 為 true）沒有影響，因為它一律會遵循這些變數。**預設為 False**
-| DISABLE_PRISMA_HEALTH_CHECK_ON_STARTUP | 用來略過 proxy 在 Prisma 連線完成且 migration 套用後，對資料庫執行的 `SELECT 1` 驗證查詢的旗標。Prisma 連線本身不受影響；只有額外的可達性探測會被略過，因此能接受連線但無法提供查詢的資料庫，會在第一次請求時才被發現，而不是在啟動時。**預設為 False**
+| DISABLE_PRISMA_HEALTH_CHECK_ON_STARTUP | 用來略過 proxy 在啟動時執行的可達性檢查的旗標。<SinceVersion v="1.112.7" /> 此檢查會 ping Prisma 連線與原生（Rust）資料庫集區，當任一者無法連到資料庫時，proxy 會拒絕啟動。`allow_requests_on_db_unavailable: true` 可讓 proxy 在連線中斷期間仍繼續啟動，但原生集區上失敗的 TLS 交握仍會停止啟動，且只有此旗標能略過它。設定此旗標後，連線本身不受影響，因此某個集區無法連到的資料庫，會在使用該集區的第一個請求時才被發現，而不是在啟動時。請參閱[啟動資料庫檢查](./prod.md#startup-database-check)。**預設為 False**
 | DISABLE_SCHEMA_UPDATE | 切換以停用 schema 更新
 
 | DYNAMIC_RATE_LIMIT_ERROR_THRESHOLD_PER_MINUTE | 在平行請求限流器中強制執行速率限制之前，每分鐘允許的部署失敗門檻。預設值為 1
@@ -1343,6 +1347,9 @@ router_settings:
 | LITERAL_API_KEY | Literal 整合的 API 金鑰
 | LITERAL_API_URL | Literal 服務的 API URL
 | LITERAL_BATCH_SIZE | Literal 操作的批次大小
+| LITELLM_ACCOUNTING_DELIVERY_DRAIN_TIMEOUT_SECONDS | <SinceVersion v="1.112.6" /> 一次 SpendLogs 會計 delivery 排空持續開始批次的最長時間（秒），上限為 `DEFAULT_CRON_JOB_LOCK_TTL_SECONDS` 的一半（預設 60 秒 TTL 時為 30 秒）。此期限前的最後 5 秒保留給重試批次，以免新 delivery 讓重試挨餓。失敗的批次會整批重試（4 秒，然後 8 秒），並在任何可記錄錯誤失敗 3 次後停放該批次中的所有列（列鎖等待會將受爭用的團隊延後約 10 秒，且不計一次嘗試）。預設為 `30`
+| LITELLM_ACCOUNTING_DELIVERY_ENABLED | <SinceVersion v="1.112.6" /> 設為 `false`（不區分大小寫），即可讓部署退出將 `LiteLLM_SpendLogDelivery` 列排空至金鑰、團隊、使用者與每日支出總額，同時繼續寫入 spend logs 與 delivery 列。在多區域部署中使用此設定，可避免遠離資料庫的 pod 取得單一 pod 的排空鎖。不要在每個部署上都將它設為 `false`，否則支出總額會停止更新，且待處理列會累積。任何非 `false` 的值都會保持排空啟用。預設為 `true`
+| LITELLM_ACCOUNTING_DELIVERY_TRANSACTION_TIMEOUT_SECONDS | <SinceVersion v="1.112.6" /> 單一 SpendLogs 會計 delivery 資料庫交易的最長持續時間（秒）。套用支出的交易也上限為 `DEFAULT_CRON_JOB_LOCK_TTL_SECONDS - 15` 秒（預設 60 秒 TTL 時為 45 秒），並以 PostgreSQL `statement_timeout` 強制執行。必須為正數。預設為 `60`
 | LITELLM_ANTHROPIC_BETA_HEADERS_URL | 用於擷取 Anthropic beta 標頭設定的自訂 URL。預設為 GitHub main 分支 URL
 | LITELLM_ANTHROPIC_DISABLE_URL_SUFFIX | 停用 Anthropic API 基礎 URL 的自動附加 URL 後綴。設定為 `true` 時，會防止 LiteLLM 自動將 `/v1/messages` 或 `/v1/complete` 加到自訂 Anthropic API 端點
 | LITELLM_ANTHROPIC_PROMPT_CACHING_TTL | 由 `LITELLM_ENABLE_ANTHROPIC_PROMPT_CACHING` 注入的斷點快取存續時間，可為 `5m` 或 `1h`。預設為 Anthropic 的 5 分鐘暫時性快取。`1h` 適合長時間的 agentic 會話，但會使快取寫入溢價加倍。任何其他值都會回退至預設值。也可透過 `litellm_settings.anthropic_prompt_caching_ttl` 設定
@@ -1384,6 +1391,7 @@ router_settings:
 | LITELLM_GLOBAL_MAX_PARALLEL_REQUEST_RETRY_TIMEOUT | LiteLLM 平行請求重試的逾時時間
 | LITELLM_HTTP2 | `litellm_settings.http2` 的環境變數形式。`True` 會使 LiteLLM 透過 TLS 與 LLM 提供者協商 HTTP/2。`False`（或 `0`、`no`、`off`）會使 LiteLLM 的 HTTP 用戶端對每個提供者保持 HTTP/1.1，包括在未設定此值時使用 HTTP/2 的非同步 Vertex AI Search 向量存放區搜尋 <SinceVersion v="1.109.0" />。任何其他值（包括 `1`）視為未設定。此處或 `litellm_settings.http2` 中的 true 值會優先於另一處的 false 值。[進一步文件](./server_tuning#outbound-http2-to-providers)。**預設為未設定**
 | LITELLM_DISABLE_ACCESS_LOG_PATHS | 以逗號分隔的 URL 路徑清單，要從 uvicorn access logs 中排除（例如 `/health,/metrics`）。可用於抑制雜訊過多的健康檢查記錄項目。 |
+| LITELLM_DISABLE_CODEX_OPENAI_CATALOG | <SinceVersion v="1.115.0" /> 設為 `true`，即可在 Codex 列出模型時，停止閘道以 OpenAI 部署金鑰向 `chatgpt.com` 的 OpenAI Codex 目錄查詢（因此每個模型都會保留 Codex 版本自身的條目）。預設為 `false`。請參閱 [Codex CLI](./client_setup/codex_cli) 與[對外請求與離線模式](./outbound_requests)。
 | LITELLM_DISABLE_LATEST_RELEASE_CHECK | 設為 `true` 可停止 proxy 為 Admin UI 升級通知查找最新的 LiteLLM 版本。`/get/latest_release_info` 屆時會回傳 `null` 而不發出任何對外請求，且通知不會顯示。預設為 `false`。
 | LITELLM_DISABLE_LAZY_LOADING | 設為「1」、「true」、「yes」或「on」時，會停用屬性的延遲載入（目前僅影響 encoding/tiktoken）。這可確保在 VCR 開始記錄 HTTP 請求之前就已初始化 encoding，修正 VCR cassette 建立問題。請參閱 [issue #18659](https://github.com/BerriAI/litellm/issues/18659)
 | LITELLM_DISABLE_LAZY_ROUTES | 設為「1」、「true」、「yes」或「on」時，會在 worker 啟動時、`LITELLM_WORKER_STARTUP_HOOKS` 執行前以及第一個請求之前，註冊每個可選功能路由器（MCP、防護欄、代理程式、向量儲存、轉接與其餘項目），而不是在第一次請求其路徑時才註冊。當您需要在啟動時取得完整路由表時請使用，例如從啟動回呼過濾 `app.routes`，或在提供流量前稽核 `GET /routes`。預設：未設定，因此可選路由器會以延遲方式載入。 |
@@ -1478,7 +1486,7 @@ router_settings:
 | LOGGING_WORKER_MAX_QUEUE_SIZE | logging worker 佇列的最大大小。當佇列已滿時，worker 會積極清除任務以騰出空間，而不是捨棄 logs。預設為 50,000
 | LOGGING_WORKER_MAX_TIME_PER_COROUTINE | logging worker 中每個 coroutine 在逾時前允許的最長秒數。預設為 20.0
 | LOGGING_WORKER_CLEAR_PERCENTAGE | 清除時要擷取的佇列百分比。預設為 50% 
-| MAX_BASE64_LENGTH_FOR_LOGGING | 在記錄負載中保留的 base64 字元最大數量。超過此值的 Data URI 以及 Anthropic base64 來源資料會以大小占位符取代。設為 0 可停用截斷。預設為 64
+| MAX_BASE64_LENGTH_FOR_LOGGING | 在記錄負載中保留的 base64 字元最大數量。超過此值的 Data URI、Anthropic base64 來源資料，以及 OpenAI `input_audio` 資料 <SinceVersion v="1.116.0" /> 會以大小占位符取代。設為 0 可停用截斷。預設為 64
 | MAX_BASE64_LENGTH_STDOUT_LOG | 寫入 stdout 的 log line 中，允許原樣保留的 base64 串長度上限（字元數），適用於包含 DEBUG 在內的所有記錄等級。較長的串會在訊息與任何 traceback 中以大小占位符取代，例如 `[base64_data truncated: 2.86MB]`，而其周圍文字會保留。hex 與 decimal 串（摘要、數字 id）則不受影響。logging callbacks（OTEL、Datadog 等）仍會收到完整記錄。設為 0 可停用。預設為 4096
 | MAX_COMPETITOR_NAMES | policy template enrichment 中允許的競爭者名稱最大數量。預設為 100
 | MAX_DECOMPRESSED_REQUEST_BODIES_IN_FLIGHT_MB | <SinceVersion v="1.108.0" /> 一個 proxy worker 同時持有的已解碼請求主體的最大總大小（MB），適用於以 `Content-Encoding: gzip` 或 `zstd` 傳送的請求。每個壓縮請求以其 gzip 或 zstd 資料宣告的解碼大小計算，或在未宣告時以其可能解碼到的最大大小計算。會使 worker 超過此限制的請求會在到達驗證或路由之前，得到帶有 `Retry-After: 1` 的 503。當未持有其他已解碼主體時，單一請求一律會被放行。預設為 200
@@ -1518,9 +1526,11 @@ router_settings:
 | MISTRAL_API_KEY | Mistral API 的 API 金鑰
 
 | MICROSOFT_AUTHORIZATION_ENDPOINT | Microsoft SSO 的自訂授權端點 URL（覆寫預設的 Microsoft OAuth 授權端點）
+| MICROSOFT_CLIENT_AUTH_METHOD | <SinceVersion v="1.115.0" /> proxy 在兌換 Admin UI 登入代碼時，向 Microsoft Entra ID 驗證的方式。為 `client_secret`、`projected_token`（讀取 `AZURE_FEDERATED_TOKEN_FILE`）或 `managed_identity`（使用 `MICROSOFT_MANAGED_IDENTITY_CLIENT_ID`）之一。預設為 `client_secret`
 | MICROSOFT_CLIENT_ID | Microsoft 服務的用戶端 ID
 | MICROSOFT_CLIENT_SECRET | Microsoft 服務的用戶端密鑰
 | MICROSOFT_GRAPH_ENDPOINT | 在 SSO 同步 Entra ID 群組成員資格時使用的 Microsoft Graph API 基底 URL。預設為 `https://graph.microsoft.com/v1.0`。若為 Azure Government Cloud（GCC High），請設定為 `https://graph.microsoft.us/v1.0`
+| MICROSOFT_MANAGED_IDENTITY_CLIENT_ID | <SinceVersion v="1.115.0" /> 使用者指派的受控身分用戶端 ID；當 `MICROSOFT_CLIENT_AUTH_METHOD` 為 `managed_identity` 時，其權杖即為 Microsoft SSO 的用戶端主張
 | MICROSOFT_SERVICE_PRINCIPAL_ID | Microsoft Enterprise Application 的 Service Principal ID。（如果您希望 litellm 根據其 Microsoft Entra ID 群組自動指派成員到 Litellm Teams，這是一項進階功能）
 | MICROSOFT_TENANT | Microsoft Azure 的租戶 ID
 | MICROSOFT_TOKEN_ENDPOINT | Microsoft SSO 的自訂權杖端點 URL（覆寫預設的 Microsoft OAuth 權杖端點）
@@ -1651,6 +1661,7 @@ router_settings:
 | REDIS_GCP_SSL_CA_CERTS | 用於安全 GCP Memorystore Redis 連線的 SSL CA 憑證檔案路徑
 | REPEATED_STREAMING_CHUNK_LIMIT | 用於偵測迴圈的重複串流分塊限制。預設為 100
 | REALTIME_CREDENTIAL_RESOLUTION_TIMEOUT_SECONDS | realtime 工作階段開始前，擷取 Vertex AI 存取權杖的逾時（秒）。預設為 20.0
+| REALTIME_OPEN_RESPONSE_USAGE_WAIT_SECONDS | <SinceVersion v="1.116.0" /> 是用戶端在回應中途掛斷後，proxy 等待 OpenAI 或 Azure realtime 回應的用量回報的時間。proxy 會在用戶端掛斷時立即取消回應，然後在提供者回報該回應的用量或等待時間到期後記錄工作階段。這些 token 會計入該金鑰的 `tpm_limit`。金鑰的平行請求插槽會在掛斷時釋放，因此等待不會影響重新連線。若提供者回報取消的速度較慢，您會想提高此值；若您想更早關閉提供者連線，則降低它。`0` 會關閉等待，因此 proxy 會在不取消的情況下關閉提供者連線，並在不含被截斷回應用量的情況下記錄工作階段。proxy 自身[與 WebRTC 通話的計費連線](realtime_webrtc#billing-and-limits)永遠不會等待。預設為 5.0。
 | REALTIME_WEBSOCKET_MAX_MESSAGE_SIZE_BYTES | realtime 連線中 WebSocket 訊息的最大大小（位元組）。預設為 None。
 | REPLICATE_MODEL_NAME_WITH_ID_LENGTH | 含 ID 的 Replicate 模型名稱長度。預設為 64
 | REPLICATE_POLLING_DELAY_SECONDS | Replicate 輪詢作業的延遲（秒）。預設為 0.5

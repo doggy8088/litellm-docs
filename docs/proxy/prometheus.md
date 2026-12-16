@@ -315,6 +315,20 @@ curl http://localhost:4000/health/backlog \
 - `otel` -  OpenTelemetry 記錄失敗
 - `audit_log_database` - Proxy 在重試約 30 秒後仍無法儲存至資料庫的稽核記錄項目，每筆遺失的記錄一項 <SinceVersion v="1.113.0" />
 
+### SpendLogs 會計交付指標 {#spendlogs-accounting-delivery-metrics}
+
+<SinceVersion v="1.110.0" /> 當已安裝 `prometheus-client`、`LITELLM_ACCOUNTING_DELIVERY_ENABLED` 不是 `false`，且程序會排空 `LiteLLM_SpendLogDelivery`（`general_settings.use_spend_logs_ledger: true`、在 Rust 閘道後方執行，或在儲存客戶用量交付之後）時，由背景 SpendLogs 會計交付 worker 發出。未設定 `use_spend_logs_ledger` 或將其設為 `false`、且不處理客戶用量請求的 proxy，永遠不會執行該 worker，也不會更新這些指標。
+
+| 指標名稱 | 類型 | 說明 |
+|---|---|---|
+| `litellm_accounting_pending` | Gauge | 等待套用到金鑰、團隊、使用者與每日花費總額的待處理 SpendLogs 交付。多個 worker 時，回報存活 worker 中的最大值（`livemax`）。 |
+| `litellm_accounting_parked` | Gauge | 反覆失敗後被擱置的 SpendLogs 交付（自 <SinceVersion v="1.112.6" /> 起，失敗的批次會整批在 4 秒後、再在 8 秒後重試，任何可記錄的錯誤失敗 3 次後擱置所有資料列；無法解碼的 payload 則立即擱置）（`livemax`）。 |
+| `litellm_accounting_oldest_pending_seconds` | Gauge | 最舊待處理 SpendLogs 交付的存續時間（秒）（`livemax`）。 |
+| `litellm_accounting_batch_seconds` | Histogram | 每次 SpendLogs 交付 worker flush 的持續時間（秒）。 |
+| `litellm_accounting_batch_deliveries` | Gauge | `LiteLLM_SpendLogDelivery` 中保留的批次交付，依儲存檢查節奏更新（`livemax`）。 |
+| `litellm_accounting_delivery_table_bytes` | Gauge | `LiteLLM_SpendLogDelivery` 資料表的大小（位元組），依儲存檢查節奏更新（`livemax`）。 |
+| `litellm_accounting_deferred_deliveries_total` | Counter | <SinceVersion v="1.112.5" /> 因鎖競爭或分割限制而留待稍後 flush 的 SpendLogs 交付，每次交付被延後時遞增。 |
+
 ## 防護欄指標 {#guardrail-metrics}
 
 僅在 [guardrails](guardrails/quick_start) 執行時發出。

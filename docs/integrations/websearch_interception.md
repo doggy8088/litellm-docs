@@ -4,7 +4,7 @@ sidebar_label: "網頁搜尋攔截"
 
 # 網頁搜尋整合 {#web-search-integration}
 
-為任何 LLM 提供者啟用透明的伺服器端網頁搜尋執行。LiteLLM 會自動攔截網頁搜尋工具請求，並使用您設定的搜尋提供者（Parallel、Perplexity、Tavily 等）來執行。
+為任何 LLM 提供者啟用透明的伺服器端網頁搜尋執行。LiteLLM 會攔截任何網頁搜尋工具呼叫，並透過您設定的搜尋提供者（Parallel、Perplexity、Tavily 等）執行。
 
 ## 快速開始 {#quick-start}
 
@@ -98,7 +98,7 @@ sequenceDiagram
 
 ## 模型所見的搜尋工具 {#the-search-tool-the-model-sees}
 
-不論請求攜帶哪種網頁搜尋工具，LiteLLM 都會在模型看到之前，將其替換為自己的 `litellm_web_search` 定義。Anthropic 的 `web_search_20250305`、Responses API 的 `web_search_preview`、Claude Code 的 `web_search`，以及您自行定義、只帶有一個 `litellm_web_search` 參數的 `query` function tool，送到模型時都會以如下 schema 呈現，並採用您所呼叫 API 的工具格式（Anthropic `input_schema`、Chat Completions `function.parameters`，或扁平化的 Responses function tool）。
+不論請求包含哪種網頁搜尋工具，LiteLLM 都會在模型看到之前，將其替換為自己的 `litellm_web_search`。不論是 Anthropic 的 `web_search_20250305`、Responses API 的 `web_search_preview`、Claude Code 的 `web_search`，還是您自行定義、只帶有 `query` 參數的 `litellm_web_search` function tool，送到模型時都會以如下 schema 呈現，並採用您所呼叫 API 的工具格式（Anthropic `input_schema`、Chat Completions `function.parameters`，或扁平化的 Responses function tool）。
 
 ```json title="litellm_web_search input schema"
 {
@@ -122,7 +122,7 @@ sequenceDiagram
 }
 ```
 
-`query` 是必要的，也是多數搜尋提供者接收的內容。`objective` 和 `search_queries` 是選用欄位：它們讓模型能說明其搜尋內容，並在一次工具呼叫中展開多個關鍵字搜尋。LiteLLM 只會將它們轉送給原生接受這種 API 形狀的搜尋提供者；目前這表示 [Parallel AI](../search/parallel_ai.md)。在那裡，`search_queries` 清單會成為提供者的查詢，而 `objective` 會一併帶上，除非搜尋工具的 `litellm_params` 已經設定了 `objective`，則會保留工具設定而覆蓋模型設定。其他所有搜尋提供者（Perplexity、Tavily、Exa 以及其他）仍只接收單一的 `query` 字串，而只填入 `query` 的模型在所有提供者上的行為都與先前完全相同。
+`query` 是必要的，也是絕大多數搜尋提供者接收的內容。`objective` 和 `search_queries` 是選用欄位：它們讓模型能說明其搜尋內容，並在一次工具呼叫中展開多個關鍵字搜尋。LiteLLM 只會將 `objective` 與 `search_queries` 轉送給 API 原生支援這種格式的搜尋提供者（即 [Parallel AI](../search/parallel_ai.md)）。在這種情況下，`search_queries` 清單會成為提供者的查詢，而 `objective` 會一併傳送；除非搜尋工具的 `litellm_params` 已經設定了 `objective`，此時會保留該設定。其他所有搜尋提供者（Perplexity、Tavily、Exa 以及其他）仍只接收單一的 `query` 字串，而只填入 `query` 的模型在所有提供者上的行為都與先前完全相同。
 
 在轉送前，會先驗證選用欄位：空白的 `objective` 會被忽略，`search_queries` 必須是陣列（裸字串不會被拆成字元，而是被忽略），不是非空字串的項目會被移除，並且只保留前五個查詢，以符合 Parallel 自身的上限。
 
@@ -148,7 +148,7 @@ sequenceDiagram
 }
 ```
 
-使用 Tavily 搜尋工具時，相同的工具呼叫只會將 Tavily `"query": "latest stable Node.js release"`，而不會帶入其他兩個欄位中的任何內容。對於傳送 Anthropic 原生 `web_search_*` 工具的用戶端，最終回應中的 `server_tool_use` 區塊仍只會顯示 `query`。
+使用 Tavily 搜尋工具時，相同的工具呼叫只會將 `"query": "latest stable Node.js release"` 傳送給 Tavily，而不會帶入其他兩個欄位中的任何內容。對於傳送 Anthropic 原生 `web_search_*` 工具的用戶端，最終回應中的 `server_tool_use` 區塊仍只包含 `query`。
 
 ## 支援的提供者 {#supported-providers}
 
@@ -201,7 +201,7 @@ sequenceDiagram
 
 | 參數 | 類型 | 必填 | 說明 | 範例 |
 |-----------|------|----------|-------------|---------|
-| `enabled_providers` | List[String] | 是 | 要啟用網路搜尋的提供者清單 | `[openai, minimax, anthropic]` |
+| `enabled_providers` | List[String] | 否 | 要攔截網頁搜尋的提供者。省略時僅攔截 Bedrock。自 v1.114.0 起，`[]` 也表示僅攔截 Bedrock，`["*"]` 則攔截所有提供者。在 v1.114.0 之前，在 `config.yaml` 中設定任一者都不會攔截任何提供者。 | `[openai, minimax, anthropic]` |
 | `search_tool_name` | String | 否 | 來自 `search_tools` 設定的特定搜尋工具。若未設定，則使用第一個可用項目。 | `perplexity-search` |
 
 ### 提供者值 {#provider-values}
@@ -224,6 +224,30 @@ sequenceDiagram
 | Compactif | `compactif` | Cometapi | `cometapi` |
 | A2A | `a2a` | Bytez | `bytez` |
 
+### 攔截所有提供者 {#intercept-every-provider}
+
+<SinceVersion v="1.114.0" />
+
+將 `enabled_providers` 設為 `["*"]`，即可攔截所有提供者（包括上表未列出的提供者）的網頁搜尋。
+
+```yaml
+litellm_settings:
+  callbacks: ["websearch_interception"]
+  websearch_interception_params:
+    enabled_providers: ["*"]
+    search_tool_name: tavily-search
+
+search_tools:
+  - search_tool_name: tavily-search
+    litellm_params:
+      search_provider: tavily
+      api_key: os.environ/TAVILY_API_KEY
+```
+
+若某個提供者被攔截（不論是您具名指定，或由 `"*"` 命中），帶有 Anthropic `web_search_*`、OpenAI `web_search`、OpenAI `web_search_preview` 或 `litellm_web_search` 工具的請求，都會改用您設定的搜尋工具，而非提供者自家的搜尋。對於 LiteLLM 透過 Responses API 傳送的 OpenAI 或 Azure 模型（例如 `openai/responses/` 部署），`/v1/chat/completions` 請求上的 `web_search_options` 亦然。其他所有開啟搜尋的方式（例如其他模型上的 `web_search_options`、Gemini `googleSearch` 工具，或一律會搜尋的模型）仍會使用提供者自家的搜尋。
+
+若網頁搜尋是 `/v1/messages` 請求中唯一的工具，LiteLLM 會執行搜尋並回覆結果（不呼叫模型）。這正是 Claude Code 搜尋請求所預期的行為。此行為發生在 LiteLLM 透過 chat completion 轉譯連接的提供者（例如 OpenAI、Azure、Gemini、Bedrock 的 Nova、Llama 與 `bedrock/converse/` 路由），以及 DashScope、Databricks 與 GitHub Copilot。其他以 Anthropic 原生格式接收請求的提供者（例如 Anthropic、DeepSeek、MiniMax、Tencent，以及 Vertex AI、Azure AI 上的 Claude 與除 `bedrock/converse/` 外的所有 Bedrock 路由）仍會先執行搜尋，再由模型作答。這適用於我們攔截的每個提供者，不只是 `"*"` 新增的那些。
+
 ## 搜尋提供者 {#search-providers}
 
 設定要使用的搜尋提供者。LiteLLM 支援多個搜尋提供者：
@@ -243,8 +267,9 @@ sequenceDiagram
 | **Serper** | `serper` | `SERPER_API_KEY` |
 | **SearchAPI.io** | `searchapi` | `SEARCHAPI_API_KEY` |
 | **Microsoft Web IQ** | `webiq` | `WEBIQ_API_KEY` |
+| **Seltz** | `seltz` | `SELTZ_API_KEY` |
 
-請參閱 [搜尋提供者文件](../search/index.md) 以取得詳細設定說明。
+請參閱 [搜尋提供者文件](../search/index.md) 以取得完整設定說明。
 
 ## 完整設定範例 {#complete-configuration-example}
 
@@ -477,4 +502,4 @@ search_tools:
 
 ## 貢獻 {#contributing}
 
-發現錯誤或想要新增對新提供者的支援？請參閱我們的 [貢獻指南](https://github.com/BerriAI/litellm/blob/main/.github/CONTRIBUTING.md)。
+發現錯誤或想要新增對新提供者的支援？請前往我們的 [貢獻指南](https://github.com/BerriAI/litellm/blob/main/.github/CONTRIBUTING.md)。

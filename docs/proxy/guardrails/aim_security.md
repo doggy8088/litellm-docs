@@ -85,18 +85,18 @@ curl -i http://localhost:4000/v1/chat/completions \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["aim-protected-app"]
   }'
 ```
 
-如果設定正確，由於 `ishaan@berri.ai` 會被 Aim Guard 偵測為 PII，您將會收到類似下方的回應，並帶有 `400 Bad Request` 狀態碼：
+如果設定正確，由於 `bob@example.com` 會被 Aim Guard 偵測為 PII，您將會收到類似下方的回應，並帶有 `400 Bad Request` 狀態碼：
 
 ```json
 {
   "error": {
-    "message": "\"ishaan@berri.ai\" detected as email",
+    "message": "\"bob@example.com\" detected as email",
     "type": "None",
     "param": "None",
     "code": "400"
@@ -154,7 +154,7 @@ Aim Guard 提供使用者專屬的 Guardrail 政策，讓您能將量身打造�
 ```shell
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "x-aim-user-email: ishaan@berri.ai" \
+  -H "x-aim-user-email: bob@example.com" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [

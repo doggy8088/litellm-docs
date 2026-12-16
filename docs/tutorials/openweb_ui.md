@@ -31,7 +31,7 @@ import TabItem from '@theme/TabItem';
 
 - `Organization` - 組織是團隊的群組。（US Engineering、EU Developer Tools）
 - `Team` - 團隊是使用者的群組。（Open WebUI Team、Data Science Team 等）
-- `User` - 使用者是單一使用者（員工、開發人員，例如 `krrish@litellm.ai`）
+- `User` - 使用者是單一使用者（員工、開發人員，例如 `alice@example.com`）
 - `Virtual Key` - 虛擬金鑰是可讓您向 LiteLLM Proxy 驗證身分的 API 金鑰。虛擬金鑰會與使用者或團隊相關聯。
 
 團隊建立完成後，您可以邀請使用者加入團隊。您可在 [這裡](https://docs.litellm.ai/docs/proxy/multi_tenant_architecture) 進一步了解 LiteLLM 的使用者管理。

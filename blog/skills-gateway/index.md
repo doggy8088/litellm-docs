@@ -36,7 +36,7 @@ image: ./hero.png
 
 ![提交審查對話框將目前的技能與提議的更新進行比較，並提供 Reject 與 Approve and publish 按鈕。](./review-submission.png)
 
-若已[設定掃描器](/docs/skills_gateway#optional-security-scans)，管理員可以選擇 **Scan for threats**，並在核准技能前檢視掃描結果。掃描是選擇性的，僅供參考；是否發布由管理員決定。
+若已[設定掃描器](/docs/skills_gateway/api#optional-security-scans)，管理員可以選擇 **Scan for threats**，並在核准技能前檢視掃描結果。掃描是選擇性的，僅供參考；是否發布由管理員決定。
 
 ![一份完成的安全掃描回報了兩項發現，風險分數為 100 分中的 42 分，其中包括一項 Instruction Override 發現。](./security-scan.png)
 

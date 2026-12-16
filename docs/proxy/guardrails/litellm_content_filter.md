@@ -54,7 +54,7 @@ import Image from '@theme/IdealImage';
 
 測試範例：
 - **被封鎖關鍵字測試**：輸入「hi blue」會觸發封鎖，因為我們將「blue」設定為被封鎖關鍵字
-- **模式偵測測試**：輸入「Hi ishaan@berri.ai」會觸發電子郵件模式偵測器
+- **模式偵測測試**：輸入「Hi bob@example.com」會觸發電子郵件模式偵測器
 
 <Image img={require('../../../img/add_guard5.gif')} alt="在 playground 中測試防護欄" />
 

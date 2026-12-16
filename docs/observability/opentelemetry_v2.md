@@ -675,6 +675,7 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT="span_and_event"
 | `litellm.cost.total` | 成功時 |
 | `litellm.cost.input`, `output`, `cache_read`, `cache_creation`, `tool_usage` | 來源回報 breakdown 時 |
 | `litellm.cost.original`, `discount_amount`, `discount_percent`, `margin_fixed_amount`, `margin_percent`, `margin_total_amount` | 有回報時 |
+| `litellm.used_client_oauth_token` | 在 proxy 上（當呼叫是以呼叫者自己的 OAuth token 傳送至 Anthropic，例如 Claude Code 訂閱時為 `true`；當它使用部署的憑證時為 `false`） |
 
 狀態與錯誤：
 

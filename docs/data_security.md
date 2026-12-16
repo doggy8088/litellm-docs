@@ -38,7 +38,7 @@
 
 權威的漏洞揭露政策位於 [LiteLLM 儲存庫中的 `SECURITY.md`](https://github.com/BerriAI/litellm/blob/main/.github/SECURITY.md)，其中包含我們的 bug bounty 相關資訊。
 
-回報漏洞的首選方式是 [LiteLLM 漏洞揭露表單](https://security.litellm.ai/vdp)。透過表單提交的報告會送往 HackerOne 上的 LiteLLM 計畫並在該處進行分流處理，提交時不需要 HackerOne 帳戶。請勿開啟草稿版的 GitHub Security Advisory (GHSA) 來向我們回報漏洞。如果您無法使用表單，也可以寄信到 [support@berri.ai](mailto:support@berri.ai) 並提供相同細節作為替代方案，只是分流處理可能會比較慢。
+Enterprise 客戶應寄信至 [support@berri.ai](mailto:support@berri.ai) 回報漏洞。其他人回報的首選方式是 [LiteLLM 漏洞揭露表單](https://security.litellm.ai/vdp)。透過表單提交的報告會送往 HackerOne 上的 LiteLLM 計畫並在該處進行分流處理，提交時不需要 HackerOne 帳戶。請勿開啟草稿版的 GitHub Security Advisory (GHSA) 來向我們回報漏洞。如果您不是客戶且無法使用表單，也可以寄信到 [support@berri.ai](mailto:support@berri.ai) 並提供相同細節作為替代方案，只是分流處理可能會比較慢。
 
 請注意，為了對抗低品質的 AI spam，所有漏洞報告都需要提供一段影片或螢幕錄影，示範您完整的 exploit。
 

@@ -76,5 +76,5 @@ litellm.modify_integration("supabase",{"table_name": "litellm_logs"})
 以下說明如何將您的 llm 請求對應到終端使用者 
 
 ```python
-litellm.identify({"end_user": "krrish@berri.ai"})
+litellm.identify({"end_user": "alice@example.com"})
 ```

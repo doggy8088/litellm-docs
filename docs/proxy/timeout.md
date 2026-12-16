@@ -38,17 +38,17 @@ $ litellm --config /path/to/config.yaml
 </TabItem>
 </Tabs>
 
-`litellm_settings.request_timeout`（或 `REQUEST_TIMEOUT` 環境變數）是在未設定路由器或部署逾時時，整個 proxy 的預設值。它也適用於原生 `/v1/responses` 和 `/v1/messages` 串流，在這些情況下，它會限制等待下一個 chunk 的每次等待時間，因此上游若停滯，串流就會以錯誤結束，而不是卡住。完整優先順序請參閱 [pass-through 路由上的請求逾時](./pass_through#request-timeouts)
+`litellm_settings.request_timeout`（或 `REQUEST_TIMEOUT` 環境變數）是在未設定路由器或部署逾時時，整個 proxy 的預設值。它也適用於原生 `/v1/responses` 和 `/v1/messages` 串流，在這些情況下，它會限制等待下一個 chunk 的每次等待時間，因此上游若停滯，串流就會以錯誤結束，而不是卡住。完整優先順序請參閱 [pass-through 路由上的請求逾時](./pass_through#request-timeouts)。
 
 ### 自訂逾時與串流逾時（每個模型） {#custom-timeouts--stream-timeouts-per-model}
 
-對於每個模型，您可以在 `timeout` 下設定 `stream_timeout` 和 `litellm_params`：
+對於每個模型，您可以在 `litellm_params` 下設定 `timeout` 和 `stream_timeout`：
 
 - **`timeout`** → 完整回應的最長時間。  
   用於限制長時間執行的 completions。
 
-- **`stream_timeout`** → 在串流回應中等待第一個區塊（亦即第一個 token）的最長時間。  
-  用於中止「卡住」的提供者（例如 Bedrock 啟動緩慢），並重試另一個模型。
+- **`stream_timeout`** 是等待串流回應每個區塊（包含第一個區塊）的最長時間。若要限制到第一個模型輸出的時間，請參閱[串流的首個輸出時間](#time-to-first-output-on-streams)。  
+  用於中止「卡住」的提供者（例如 Bedrock 啟動緩慢），並改用另一個模型重試。
 
 有些請求無法由提供者串流，例如在不具備原生結構化輸出的 Bedrock 模型上使用 `json_schema` 回應格式。LiteLLM 此時會進行一次非串流呼叫，待整個答案寫完後再以區塊形式回傳，因此在答案完成之前不會有任何區塊送達。這類請求會使用 `timeout` 與 `stream_timeout` 中較長的一個，因此為停滯串流設定的短 `stream_timeout` 不會中斷較慢的結構化答案。
 
@@ -141,6 +141,42 @@ model_list:
 主體中帶有 `"service_tier": "flex"` 的請求，現在在 `/v1/chat/completions`、`/v1/responses` 以及其他所有接受 `service_tier` 的路由上，最多可等待 900 秒。沒有 `service_tier` 的請求，或其層級在對照表中沒有項目的請求，會維持該部署的 `timeout` 與 `stream_timeout`，因此新增這些對照表不會改變既有流量。
 
 在每次嘗試時，LiteLLM 會取第一個有設定的值：隨請求送出的逾時（`timeout` 參數或 `x-litellm-timeout` 標頭），接著是該請求層級的 `timeout_by_service_tier`，然後是該部署的 `timeout`，最後是上述的 router 與全域預設值。串流請求依相同順序使用 `stream_timeout_by_service_tier` 與 `stream_timeout`；只列在 `timeout_by_service_tier` 中的層級，其串流會維持該部署的 `stream_timeout`。值必須是以秒為單位的數字；若為其他值，proxy 將拒絕啟動。層級名稱不會與提供者核對，因此拼錯的鍵只會永遠無法比對成功。
+
+### 串流的首個輸出時間 {#time-to-first-output-on-streams}
+
+<SinceVersion v="1.114.0" />
+
+`stream_timeout` 限制等待串流每個片段的時間，因此傳送 keepalive ping 或空事件的提供者，即使沒有答案送達，也能讓它不觸發。推理內容被隱藏的模型可以藉此讓串流保持開啟數分鐘，而備援永遠不會被呼叫。請在部署上設定 `stream_ttft_timeout`，改為限制到其第一個模型輸出的時間：
+
+```yaml
+model_list:
+  - model_name: claude-thinker
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      stream_ttft_timeout: 10 # seconds until the first text, tool call or visible thinking
+  - model_name: claude-quick
+    litellm_params:
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+router_settings:
+  fallbacks:
+    - claude-thinker: ["claude-quick"]
+```
+
+```shell
+curl -N http://localhost:4000/v1/messages \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "claude-thinker", "max_tokens": 32000, "stream": true, "messages": [{"role": "user", "content": "Plan a three-day trip to Rome"}]}'
+```
+
+若 `claude-thinker` 在 10 秒內未傳送任何文字、工具呼叫或可見思考，LiteLLM 就會中止該次嘗試，並從 `claude-quick` 串流回應。
+
+計時器隨嘗試一起啟動，因此也包含 LiteLLM 本身的設定時間（例如取得 Vertex 或 Bedrock 憑證），以及提供者回傳回應標頭所需的時間。它會在第一個模型輸出時停止（因此不會在串流中途切斷長答案）。提供者自行執行的工具呼叫（例如 Anthropic 網頁搜尋）視為輸出，因此緩慢的搜尋不會觸發它。Ping、keepalive、空的開頭區塊、空的 `/v1/responses` 項目公告，以及任何隱藏的推理項目，都不計為輸出。未在期限內輸出會產生 `litellm.Timeout`（408），並經過一般的重試與備援流程，每次重試都會啟動自己的計時器。因此，使用 `num_retries: 2` 時，停滯的部署最多可能花上 3 倍期限，備援才會觸發。LiteLLM 以一次一般呼叫再重播回應來串流的部署（例如設定 `fake_stream: true` 者），在整個回應就緒前不會傳送任何輸出，因此其期限會涵蓋完整答案。此設定適用於透過 Router 與 proxy 在 `/v1/chat/completions`、`/v1/messages` 與 `/v1/responses` 上的非同步串流，且 LiteLLM 永遠不會將它傳送給提供者。
+
+請求可以在本文中傳送自己的 `"stream_ttft_timeout": <seconds>`。只有正數能取代部署的值。若部署值不是以秒為單位的正數（例如 `"10s"`），其串流將不設期限，LiteLLM 會就此記錄一次警告。在 proxy 上，未達成部署自身的值會計入該部署的冷卻時間（如同未達成其 `timeout`），而未達成請求所設定的值則不會。每次未達成也會觸發 proxy 對該次嘗試的失敗記錄，因此會出現在您的記錄回呼中，以及 Prometheus 的 `litellm_deployment_failure_responses` 中。
 
 ### 閒置串流連線的 keepalive ping {#keepalive-pings-for-idle-streaming-connections}
 
@@ -337,7 +373,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
     --data-raw '{
         "model": "gemini/{{gemini_flash}}",
         "messages": [
-        {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+        {"role": "user", "content": "hi my email is bob@example.com"}
         ],
         "mock_timeout": true # KEY CHANGE
     }'

@@ -53,6 +53,7 @@ general_settings:
         budget_alert_ttl: 86400        # 24 hours in seconds
         outage_alert_ttl: 60           # 1 minute in seconds
         region_outage_alert_ttl: 60    # 1 minute in seconds
+        model_deprecation_alert_ttl: 86400  # 24 hours in seconds
         minor_outage_alert_threshold: 5 
         major_outage_alert_threshold: 10
         max_outage_alert_list_size: 10
@@ -623,6 +624,7 @@ MCP 閘道警報
 | `budget_alert_ttl` | 86400（24 小時） | 預算警報的快取 TTL，用於在預算被跨越時防止洗版 |
 | `outage_alert_ttl` | 60（1 分鐘） | 收集模型中斷錯誤的時間窗口，以秒為單位 |
 | `region_outage_alert_ttl` | 60（1 分鐘） | 收集按區域分類的中斷錯誤的時間窗口，以秒為單位 |
+| `model_deprecation_alert_ttl` | 86400（24 小時） | 重複發送 `model_deprecation_warnings` 警報前等待的時間，以秒為單位。設定 `604800` 可每週提醒一次。此時間窗口在各 pod 之間共享，且只有在設定 Redis 時才能在重新啟動後保留。縮短此值會在目前窗口結束後才生效。 |
 | `minor_outage_alert_threshold` | 5 | 觸發輕微中斷警報的錯誤數量（不計入 400 錯誤） |
 | `major_outage_alert_threshold` | 10 | 觸發重大中斷警報的錯誤數量（不計入 400 錯誤） |
 | `max_outage_alert_list_size` | 10 | 每個模型／區域在快取中儲存的最大錯誤數量 |

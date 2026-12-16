@@ -129,7 +129,7 @@ export GENERIC_USER_EXTRA_ATTRIBUTES="employment_type,org_info.department"
    lite login
    ```
 
-   這會開啟瀏覽器視窗進行驗證。如果您已將 LiteLLM Proxy 連接到您的 SSO 提供者，您應該可以使用您的 SSO 憑證登入。登入後，您可以使用 CLI 向 LiteLLM Gateway 發出請求。
+   這會開啟瀏覽器視窗進行驗證。如果您已將 LiteLLM Proxy 連接到您的 SSO 提供者，您應該可以使用您的 SSO 憑證登入。具有自訂 UI SSO 處理常式的 proxy 會透過該處理常式讓您登入；兩者皆無的 proxy，則讓您在 Admin UI 登入表單中以使用者名稱與密碼登入。無論哪種方式，瀏覽器都會重新導向回驗證碼頁面 <SinceVersion v="1.114.0" />。接著您就可以使用 CLI 向 LiteLLM Gateway 發出請求。
 
    瀏覽器頁面會要求輸入終端機列印出的驗證碼。若要略過輸入，可讓 proxy [預先填入驗證碼](#pre-fill-the-verification-code)，或在瀏覽器已持有您的 SSO 工作階段時，改用 [`lite login --pkce`](#browser-sign-in-with-pkce)，這完全不需要驗證碼
 

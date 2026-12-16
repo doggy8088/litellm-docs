@@ -1,13 +1,13 @@
 ---
 title: "LiteLLM 中供 AI 代理程式使用的 Web Search API"
 sidebar_label: "總覽"
-description: "在 Python SDK 中使用單一 search() 呼叫，或在 AI 閘道上使用 /v1/search，查詢 20 個供 AI 代理程式使用的網路搜尋 API，並支援成本追蹤與依金鑰的存取控制。"
+description: "在 Python SDK 中使用單一 search() 呼叫，或在 AI 閘道上使用 /v1/search，查詢 21 個供 AI 代理程式使用的網路搜尋 API，並支援成本追蹤與依金鑰的存取控制。"
 ---
 # 總覽 {#overview}
 
 | 功能 | 支援 | 
 |---------|-----------|
-| 支援的提供者 | `perplexity`, `tavily`, `parallel_ai`, `exa_ai`, `brave`, `google_pse`, `dataforseo`, `firecrawl`, `searxng`, `linkup`, `duckduckgo`, `searchapi`, `serper`, `you_com`, `apiserpent`, `agentcore`, `nimble`, `bing_grounding`, `deepseek`, `webiq` |
+| 支援的提供者 | `perplexity`, `tavily`, `parallel_ai`, `exa_ai`, `brave`, `google_pse`, `dataforseo`, `firecrawl`, `searxng`, `linkup`, `duckduckgo`, `searchapi`, `serper`, `you_com`, `apiserpent`, `agentcore`, `nimble`, `bing_grounding`, `deepseek`, `webiq`, `seltz` |
 | 成本追蹤 | ✅ |
 | 記錄 | ✅ |
 | 負載平衡 | ❌ |
@@ -284,7 +284,7 @@ LiteLLM 遵循 **Perplexity Search API 規格**。
 | 參數 | 類型 | 必填 | 說明 |
 |-----------|------|----------|-------------|
 | `query` | string 或 array | 是 | 搜尋查詢。可以是單一字串或字串陣列 |
-| `search_provider` | string | 是（SDK） | 要使用的搜尋提供者：`"perplexity"`、`"tavily"`、`"parallel_ai"`、`"exa_ai"`、`"brave"`、`"google_pse"`、`"dataforseo"`、`"firecrawl"`、`"searxng"`、`"linkup"`、`"duckduckgo"`、`"searchapi"`、`"serper"`，或 `"you_com"` 或 `"apiserpent"` 或 `"agentcore"` 或 `"bing_grounding"` 或 `"deepseek"` |
+| `search_provider` | string | 是（SDK） | 要使用的搜尋提供者：`"perplexity"`、`"tavily"`、`"parallel_ai"`、`"exa_ai"`、`"brave"`、`"google_pse"`、`"dataforseo"`、`"firecrawl"`、`"searxng"`、`"linkup"`、`"duckduckgo"`、`"searchapi"`、`"serper"`，或 `"you_com"` 或 `"apiserpent"` 或 `"agentcore"` 或 `"bing_grounding"` 或 `"deepseek"` 或 `"seltz"` |
 | `search_tool_name` | string | 是（Proxy） | 在 `config.yaml` 中設定的搜尋工具名稱 |
 | `max_results` | integer | 否 | 要回傳的最大結果數量（1-20）。預設值：10 |
 | `search_domain_filter` | array | 否 | 用於篩選結果的網域清單（最多 20 個網域） |
@@ -365,5 +365,6 @@ query = ["AI developments", "machine learning trends"]
 | Nimble | `NIMBLE_API_KEY` | `nimble` |
 | DeepSeek | `DEEPSEEK_API_KEY` | `deepseek` |
 | Grounding with Bing (Microsoft Foundry) | `BING_GROUNDING_PROJECT_ENDPOINT`、`BING_GROUNDING_MODEL`（必填）、`api_key` 或 `BING_GROUNDING_TOKEN` 或 azure-identity | `bing_grounding` |
+| Seltz | `SELTZ_API_KEY` | `seltz` |
 
 請參閱各個提供者的文件，以取得詳細的設定說明與提供者專屬參數。

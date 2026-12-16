@@ -109,7 +109,7 @@ config:
 
 ### 使用叢集內 pod 的純 AWS 架構 {#eks-with-kubernetes-computers}
 
-Moyai 將每個使用中的 workspace 以 Kubernetes Job 的形式，執行在獨立的 sandbox namespace 中。如果代理程式命令必須留在您的叢集內，請選擇這個選項。
+Moyai 將每個使用中的 workspace 以 Kubernetes Job 的形式，執行在獨立的 sandbox namespace 中。如果代理程式命令必須留在您的叢集內，請選擇這個選項。若要用 Terraform 管理 release，請參閱[使用 Terraform 在 EKS 上部署 Moyai](./terraform.md)，其中有 16 GiB workspace 範例。
 
 <span id="eks-prerequisites" />
 

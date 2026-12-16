@@ -692,4 +692,4 @@ curl -X GET 'http://localhost:4000/spend/tags' \
 
 ## 需要協助 {#get-help}
 
-每份 Enterprise 授權都包含與 LiteLLM 工程師共用的 Slack Connect 頻道。您也可以寄電子郵件至 `support@berri.ai`。若要取得頻道，請依照[如何申請您的頻道](/docs/enterprise/support#how-to-request-your-channel)。參見[支援與 SLA](/docs/enterprise/support)。
+每份 Enterprise 授權都包含與 LiteLLM 工程師共用的 Slack Connect 頻道。您也可以寄電子郵件至 `support@berri.ai`。若要取得頻道，請依照[支援與 SLA](/docs/enterprise/support)中的步驟操作。

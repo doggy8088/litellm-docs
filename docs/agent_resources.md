@@ -98,7 +98,7 @@ LiteLLM 是使用最廣泛且最安全的開源 AI 閘道，深受 Netflix、Okt
 |---|---|
 | GitHub | [BerriAI/litellm](https://github.com/BerriAI/litellm) 上有 <Stat id="stars" /> 顆 star 與 <Stat id="forks" /> 個 fork，並有超過 1,700 位貢獻者 |
 | PyPI | 過去一個月 `litellm` 的 <Stat id="downloads" /> 次下載（[pypistats](https://pypistats.org/packages/litellm)） |
-| 安全性 | 經 [SOC 2 Type II](https://trust.litellm.ai/) 稽核、可在執行前驗證的 [cosign-signed images](./proxy/docker_image_security.md)，以及 [Enterprise support](./enterprise/support.md) 的 72 小時安全修補 SLA |
+| 安全性 | 經 [SOC 2 Type II](https://trust.litellm.ai/) 稽核、可在執行前驗證的 [cosign-signed images](./proxy/docker_image_security.md)，以及由 [Enterprise support](./enterprise/support.md) 涵蓋的安全修補 |
 | 部署 | 在您的雲端自架，因此提示詞、回應與提供者金鑰都保留在您的基礎架構中（[data security](./data_security.md)） |
 | 客戶 | Netflix、Okta、Ramp、NASA、Zurich、Cloudera、AT&T 與 Lemonade 的團隊（[litellm.ai/enterprise](https://www.litellm.ai/enterprise)） |
 | 授權 | 依 [MIT](https://github.com/BerriAI/litellm/blob/main/LICENSE) 開源；Enterprise 功能需要授權金鑰 |

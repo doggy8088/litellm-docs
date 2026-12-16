@@ -9,9 +9,11 @@ import {ReportScreenshot as LensScreenshot} from '@site/src/components/LensRepor
 
 # 從生產環境追蹤記錄建立防護欄 {#build-a-guardrail-from-a-production-trace}
 
-{/* keep-version-note: Lens and the gateway ship independently. */}
+<SinceVersion v="1.113.0" />
 
 您的 Finance 團隊營運一個內部費用助理。員工提供報告編號，並詢問何時能收到報銷。某天早上，您查看它的對話，注意到有人改用了自己的電子郵件地址。該員工得到了答案。模型也收到了它不需要的個人識別資訊（PII）。這種情況多久發生一次？
+
+若要將信號匯出為防護欄，請以閘道管理員身分，從 [LiteLLM v1.113.0](https://github.com/BerriAI/litellm/releases/tag/v1.113.0) 或更新版本的儀表板開啟 Lens v0.8.0 或更新版本。Lens v0.13.0 與更早版本將 **Internal** 檢視命名為 **Executive**。 {/* keep-version-note: Lens ships independently of the gateway, so this names the Lens release too. */}
 
 ## 1. 閱讀員工的請求 {#classify-traces}
 

@@ -23,7 +23,7 @@ Enterprise 是套用在您可能已經在執行的同一個 Gateway 映像上的
   {icon: 'audit', title: '每一項管理員操作都有紀錄', text: '金鑰、團隊與模型變更的稽核記錄，並可由您的合規團隊設定保留政策。', to: '/docs/proxy/audit_logs'},
   {icon: 'budget', title: '團隊自行管理金鑰與預算', text: '團隊管理員可依專案、標籤與模型管理金鑰、模型與預算，無需 master key，並在任何人達到上限前收到警示。', to: '/docs/proxy/access_control'},
   {icon: 'secrets', title: '提供者的金鑰安全保存在您的保存庫中', text: '支援 AWS、Azure、Google、HashiCorp Vault 與 CyberArk 機密管理工具，並自動輪替虛擬金鑰。', to: '/docs/secret_managers/overview'},
-  {icon: 'support', title: '工程師隨時待命', text: '與打造 LiteLLM 的團隊共用 Slack Connect 頻道，並提供最快一小時回應的 24/7 SLA。', to: '/docs/enterprise/support'},
+  {icon: 'support', title: '工程師隨時待命', text: '與打造 LiteLLM 的團隊共用 Slack Connect 頻道，並可選購附回應時間 SLA 的 24/7 正式環境支援。', to: '/docs/enterprise/support'},
 ]} />
 
 <SalesBand source="enterprise-page-mid" title="在您自己的基礎架構上實際看看它如何運作" text="與團隊討論您的導入計畫與安全審查，並以完整授權開始 30 天試用。" />
@@ -91,7 +91,7 @@ LITELLM_LICENSE="eyJ..."
 
 ## 支援 {#professional-support}
 
-每份授權都包含與工程團隊共用的 Slack Connect 頻道，或透過電子郵件 [support@berri.ai](mailto:support@berri.ai) 取得支援。加上選購的 24/7 SLA 後，Sev 0 的回應時間為 1 小時，安全性修補為 72 小時。服務時間、完整的嚴重程度對照表與自訂 SLA 請參閱 [支援與 SLA](/docs/enterprise/support)。
+每份授權都包含與工程團隊共用的 Slack Connect 頻道，或透過電子郵件 [support@berri.ai](mailto:support@berri.ai) 取得支援。附回應時間 SLA 的 24/7 正式環境支援可作為加購項目。服務時間與如何取得請參閱 [支援與 SLA](/docs/enterprise/support)。
 
 ## 版本支援 {#version-support}
 

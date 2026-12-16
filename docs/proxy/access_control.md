@@ -413,7 +413,7 @@ curl --location 'http://0.0.0.0:4000/organization/new' \
 
 ### 2. 將 `org_admin` 新增至組織 {#2-adding-an-org_admin-to-an-organization}
 
-將使用者（ishaan@berri.ai）建立為 `org_admin`，加入 `marketing_department` Organization（從[步驟 1](#1-creating-a-new-organization)）
+將使用者（bob@example.com）建立為 `org_admin`，加入 `marketing_department` Organization（從[步驟 1](#1-creating-a-new-organization)）
 
 以下角色的使用者可以呼叫 `/organization/member_add`
 - `proxy_admin`
@@ -423,19 +423,19 @@ curl --location 'http://0.0.0.0:4000/organization/new' \
 curl -X POST 'http://0.0.0.0:4000/organization/member_add' \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
     -H 'Content-Type: application/json' \
-    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "ishaan@berri.ai"}}'
+    -d '{"organization_id": "ad15e8ca-12ae-46f4-8659-d02debef1b23", "member": {"role": "org_admin", "user_id": "bob@example.com"}}'
 ```
 
-現在 user_id = `ishaan@berri.ai` 且 role = `org_admin` 的使用者已在 `marketing_department` Organization 中建立
+現在 user_id = `bob@example.com` 且 role = `org_admin` 的使用者已在 `marketing_department` Organization 中建立
 
-為 user_id = `ishaan@berri.ai` 建立一個 Virtual Key。之後，該使用者即可使用該 Virtual key 執行其組織管理員操作
+為 user_id = `bob@example.com` 建立一個 Virtual Key。之後，該使用者即可使用該 Virtual key 執行其組織管理員操作
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
         --header "Authorization: Bearer $LITELLM_API_KEY" \
         --header 'Content-Type: application/json' \
         --data '{
-            "user_id": "ishaan@berri.ai"
+            "user_id": "bob@example.com"
     }'
 ```
 
@@ -444,8 +444,8 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 ```json
 {
   "models": [],
-  "user_id": "ishaan@berri.ai",
-  "key": "sk-7shH8TGMAofR4zQpAAo6kQ",
+  "user_id": "bob@example.com",
+  "key": "sk-your-key",
   "key_name": "sk-...o6kQ"
 }
 ```
@@ -456,7 +456,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 
 ```shell
 curl --location 'http://0.0.0.0:4000/team/new' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{
         "team_alias": "engineering_team",
@@ -487,7 +487,7 @@ curl --location 'http://0.0.0.0:4000/team/new' \
 
 ```shell
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
-    -H 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    -H 'Authorization: Bearer sk-your-key' \
     -H 'Content-Type: application/json' \
     -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "admin", "user_id": "john@company.com"}}'
 ```
@@ -498,7 +498,7 @@ curl -X POST 'http://0.0.0.0:4000/team/member_add' \
 
 ```shell
 curl --location 'http://0.0.0.0:4000/key/generate' \
-    --header 'Authorization: Bearer sk-7shH8TGMAofR4zQpAAo6kQ' \
+    --header 'Authorization: Bearer sk-your-key' \
     --header 'Content-Type: application/json' \
     --data '{"user_id": "john@company.com"}'
 ```
@@ -522,7 +522,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
 curl -X POST 'http://0.0.0.0:4000/team/member_add' \
     -H 'Authorization: Bearer sk-TeamAdminKey123' \
     -H 'Content-Type: application/json' \
-    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "krrish@berri.ai"}}'
+    -d '{"team_id": "01044ee8-441b-45f4-be7d-c70e002722d8", "member": {"role": "user", "user_id": "alice@example.com"}}'
 ```
 
 團隊管理員也可以為其團隊成員建立金鑰：
@@ -532,7 +532,7 @@ curl --location 'http://0.0.0.0:4000/key/generate' \
     --header 'Authorization: Bearer sk-TeamAdminKey123' \
     --header 'Content-Type: application/json' \
     --data '{
-        "user_id": "krrish@berri.ai",
+        "user_id": "alice@example.com",
         "team_id": "01044ee8-441b-45f4-be7d-c70e002722d8"
     }'
 ```

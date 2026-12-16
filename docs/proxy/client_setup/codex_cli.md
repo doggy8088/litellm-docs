@@ -105,13 +105,13 @@ env_key = "LITELLM_API_KEY"
 wire_api = "responses"
 ```
 
-在啟動時，Codex 會使用您的虛擬金鑰呼叫 `GET /v1/models?client_version=<its version>`，而閘道會以 Codex 自己的目錄格式回應。接著 `/model` 選擇器會依 `model_list` 順序列出您閘道的聊天模型，若您有設定則以 `model_info.display_name` 命名，否則以 `model_name` 命名。像 `openai/*` 這類萬用字元項目，以及不是聊天模型的模型（例如 embeddings）都會被排除在外。Codex 已經認識的模型，無論是依其 `model_name` 或依 `litellm_params.model` 中的上游模型，都會以您的名稱保留 Codex 自己的中繼資料（推理等級、提示、工具支援，以及上下文視窗，除非您[在其部署上設定了限制](#context-window)），因此由 `openai/gpt-6.1-sol` 支援的 `my-coding-model` 會取得與 Codex 自己的 `gpt-6.1-sol` 相同的推理等級與提示。閘道會以其自身保存的 Codex 內建目錄副本進行比對，因此哪些模型算作已知，取決於閘道的版本，而不是使用者的 Codex，而只有較新版 Codex 才提供的模型會被視為未知。任何其他模型都會取得 Codex 為 `codex -m <unknown name>` 使用的相同備援中繼資料，因此可運作，但不提供推理強度選項。其上下文視窗是該名稱所有部署中最大的 `max_input_tokens`，包括其他團隊的部署，若沒有任何部署設定，則為成本對照表中的限制。
+在啟動時，Codex 會使用您的虛擬金鑰呼叫 `GET /v1/models?client_version=<its version>`，而閘道會以 Codex 自己的目錄格式回應。接著 `/model` 選擇器會依 `model_list` 順序列出您閘道的聊天模型，若您有設定則以 `model_info.display_name` 命名，否則以 `model_name` 命名。像 `openai/*` 這類萬用字元項目，以及不是聊天模型的模型（例如 embeddings）都會被排除在外。Codex 已經認識的模型，無論是依其 `model_name` 或依 `litellm_params.model` 中的上游模型，都會以您的名稱保留 Codex 自己的中繼資料（推理等級、提示、工具支援，以及上下文視窗，除非您[在其部署上設定了限制](#context-window)），因此由 `openai/gpt-6.1-sol` 支援的 `my-coding-model` 會取得與 Codex 自己的 `gpt-6.1-sol` 相同的推理等級與提示。<SinceVersion v="1.110.0" /> 閘道會以發出請求的 Codex 版本的目錄進行比對（每個版本從 GitHub 上該版本的標籤抓取一次），因此較新版 Codex 提供的模型無須升級閘道即會被視為已知。<SinceVersion v="1.115.0" /> 對於每個列出的模型，若其每個部署都將請求送往 `api.openai.com`（包括經由 `model_group_alias` 或 `openai/*` 路由到達者），閘道還會以該模型自己的金鑰（若部署未設定金鑰，則為 `OPENAI_API_KEY`）呼叫 OpenAI 的 Codex 目錄端點，同樣每小時一次，OpenAI 的項目將取代該版本中該模型的項目。只要模型有任何部署使用其他 `api_base`、經由 LiteLLM proxy 傳送，或使用 FedRAMP 金鑰或 `oidc/` 金鑰參照，就絕不會將其金鑰送往該目錄端點，並會保留該版本的項目。設定 `LITELLM_DISABLE_CODEX_OPENAI_CATALOG=true` 可永不詢問 OpenAI。抓取失敗將在一小時後重試。列出模型時最多等待這些抓取 3 秒，並以已到達的內容回應（其餘部分將為 Codex 的下次重新整理補齊）。在 GitHub 回應某個版本之前，以及一律在 `LITELLM_OFFLINE_MODE=true` 時，閘道會以其自身保存的 Codex 內建目錄副本回應。任何其他模型都會取得 Codex 為 `codex -m <unknown name>` 使用的相同備援中繼資料，因此可運作，但不提供推理強度選項。其上下文視窗是該名稱所有部署中最大的 `max_input_tokens`，包括其他團隊的部署，若沒有任何部署設定，則為成本對照表中的限制。
 
 **服務等級的先決條件：** 請您的閘道管理員設定該模型的 [Fast and Ultrafast 設定](../../providers/openai/ultrafast.md#set-up-with-configyaml)。在 Codex 中選取閘道模型，然後在可用時使用 `/fast` 或 `/ultrafast`。
 
 Codex 會在其家目錄下的 `models_cache.json` 中快取目錄五分鐘。閘道模型、服務等級或上下文視窗的變更，會在該快取過期後啟動時出現。
 
-對 `/v1/models` 或 `/models` 的請求若未帶有 Codex 的 `client_version` 查詢參數，會保留 OpenAI 的回應格式，因此其他用戶端不會看到變更。Codex 接受最大 1 MiB 的目錄；當主體更大時，會靜默保留其內建清單，因此閘道只保留放得下的項目：先保留列出服務等級的模型，再依 `model_list` 順序保留其餘模型；若某個項目太大而無法放入剩餘位元組，會略過它，但其後較小的項目仍會保留，而被排除的模型會被記錄。每個項目大小為 20 到 65 KB，因此大約可容納 20 到 45 個模型，而被排除但沒有等級的模型，仍可透過名稱與 Codex 的備援中繼資料運作。
+對 `/v1/models` 或 `/models` 的請求若未帶有 Codex 的 `client_version` 查詢參數，會保留 OpenAI 的回應格式，因此其他用戶端不會看到差異。Codex 0.165 及更早版本接受最大 1 MiB 的目錄；當主體更大時，會靜默保留其內建清單。對於這些較早的版本，閘道只保留放得下的項目：先保留列出服務等級的模型，再依 `model_list` 順序保留其餘模型；若某個項目太大而無法放入剩餘位元組，會略過它，但其後較小的項目仍會保留，而被略過的模型會被記錄。每個項目大小為 20 到 75 KB，因此大約可容納 14 到 50 個模型，而被排除但沒有等級的模型，仍可透過名稱與 Codex 的備援中繼資料運作。<SinceVersion v="1.111.0" /> Codex 0.166.0 及更新版本接受任意大小的目錄，並會取得所有項目。
 
 #### Codex 已知模型的上下文視窗 {#context-window}
 

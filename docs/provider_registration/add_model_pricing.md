@@ -58,6 +58,8 @@ title: "新增模型定價與上下文視窗"
 }
 ```
 
+此範例顯示最常見的欄位。[Model Cost Map Field Reference](../proxy/model_cost_map_fields) 列出了每個功能、限制與推理欄位及其值。
+
 ### 批次計價鍵 {#batch-pricing-keys}
 
 當批次 API 項目帶有 `*_batches` 鍵時，就依這些鍵計費。未帶有這些鍵的項目則以其標準費率的一半計費

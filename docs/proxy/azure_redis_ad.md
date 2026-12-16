@@ -77,6 +77,10 @@ LiteLLM 只會送出權杖，而這可能會被已設定 ACL 的執行個體拒�
 `DefaultAzureCredential`，這涵蓋系統指派的受管理識別、Azure CLI，以及
 其他標準的 azure-identity 機制
 
+<SinceVersion v="1.112.7" />
+
+在啟用 Workload Identity 的 AKS 上，將 client ID 設定為 `azure_client_id` 或 `AZURE_CLIENT_ID`，會使 Rust Redis 儲存區（保存共享的虛擬金鑰快取及其跨 pod 失效通知）以該 client ID 向 Entra 交換 pod 的 projected service account token，就像 Python 用戶端已經做的那樣。這需要 pod 中有 `AZURE_AUTHORITY_HOST`、`AZURE_TENANT_ID` 與 `AZURE_FEDERATED_TOKEN_FILE`（由 AKS Workload Identity webhook 注入），以及該識別上針對 pod service account 的同盟認證。當 `IDENTITY_ENDPOINT` 或 `MSI_ENDPOINT` 有值，或三個變數中缺少任一個時，Rust 儲存區會改向受管理識別端點請求。
+
 ## 設定 {#settings}
 
 | 設定 | 必要 | 說明 |

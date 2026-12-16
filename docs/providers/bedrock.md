@@ -1200,37 +1200,99 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 
 ## 用法 - 服務層級 {#usage---service-tier}
 
-使用 `serviceTier` 控制 Bedrock 請求的處理層級。有效值為 `priority`、`default` 或 `flex`。
+透過 `serviceTier` 控制您 Bedrock 請求的處理層級。Bedrock 接受 `priority`、`default`、`flex` 或 `reserved`。
 
-- `priority`：具保證容量的較高優先順序處理
-- `default`：標準處理層級
-- `flex`：適用於批次工作負載的成本最佳化處理
+- `priority`：以較高價格換取較高優先順序的處理
+- `default`：標準處理層級；當請求未指定層級時，Bedrock 也會使用此層級
+- `flex`：適用於可容忍較長延遲之工作負載的成本最佳化處理
+- `reserved`：您已為 AWS 帳戶預先購買的容量。您的 AWS 帳戶團隊會啟用此功能，而超出預留容量的流量將在標準層級上執行。
+
+Bedrock 依模型分別銷售各層級，因此在固定使用某個層級之前，您需要先查看 [Bedrock 服務層級指南](https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html) 中的模型頁面。
 
 [Bedrock ServiceTier API 參考](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ServiceTier.html)
 
 ### OpenAI 相容的 `service_tier` 參數 {#openai-compatible-service_tier-parameter}
 
-LiteLLM 也支援 OpenAI 風格的 `service_tier` 參數，並會自動轉換為 Bedrock 原生的 `serviceTier` 格式：
+LiteLLM 也支援 OpenAI 風格的 `service_tier` 參數，並會如以下表格所示，將其對應到 Bedrock 原生的 `serviceTier` 格式 <SinceVersion v="1.111.0" />，在 1.108.x LTS 線上則為 `v1.108.26`。層級名稱不區分大小寫。
 
 | OpenAI `service_tier` | Bedrock `serviceTier` |
 |-----------------------|----------------------|
 | `"priority"` | `{"type": "priority"}` |
 | `"default"` | `{"type": "default"}` |
+| `"standard"` | `{"type": "default"}` |
+| `"standard_only"` | `{"type": "default"}` |
 | `"flex"` | `{"type": "flex"}` |
-| `"auto"` | `{"type": "default"}` |
+| `"reserved"` | `{"type": "reserved"}` |
+| `"auto"` 或 `null` | 不傳送，因此 Bedrock 會選用其預設層級 |
+| 其他任何值 | 400 錯誤，或在 `drop_params` 開啟時移除 |
+
+在 v1.111.0 之前（1.108.x LTS 線上為 v1.108.2），LiteLLM 會將 `"auto"` 以 `{"type": "default"}` 傳送、傳送 `priority`、`default` 與 `flex`，並在不回報錯誤的情況下移除其他所有值（包括 `"reserved"`）。從 v1.108.2 到 v1.108.25，`"standard"` 以及任何大小寫不同的其他名稱（例如 `"Priority"`）會回傳 400，或在 `drop_params` 開啟時被移除。在 v1.111.0 之前（LTS 線上為 v1.108.26），`bedrock/invoke/` Nova 模型完全沒有層級，因此會在預設層級上執行。
+
+此表格也適用於 `bedrock/invoke/` Nova 模型（LiteLLM 會在 `X-Amzn-Bedrock-Service-Tier` 標頭中傳送層級）。它也適用於 `bedrock/invoke/` Qwen 模型，以及 Ministral 3、Magistral、Devstral 2、Voxtral 與 Mistral Large 3 模型（層級會以字串形式放在請求本文中，首次出現在 `v1.114.0-rc.1`）。<SinceVersion v="1.114.0" /> `bedrock/invoke/` Kimi 模型會將 `service_tier` 原樣傳送給 Bedrock，不套用表格、不回傳 400，且 `drop_params` 不會預先將其移除（不過下述重試仍適用於這些模型）。其他 `bedrock/invoke/` 模型（包括 Claude 與較舊的 Mistral 模型，例如 `mistral.mistral-large-2407-v1:0`），以及 `bedrock/mantle/` 與 `bedrock/claude_platform/` 模型，在 `/v1/chat/completions` 上不接受 `service_tier`，因此它們只會收到一般的 unsupported-param 400，或在 `drop_params` 開啟時被移除。在 `/v1/messages` 上，LiteLLM 一律會為 Bedrock Invoke 上的 Claude 模型移除 `service_tier`（這也是沒有路由前綴的 `bedrock/` Claude 模型在該處採用的路由），而 `bedrock/mantle/` Claude 模型則會將其原樣傳送給 Bedrock。
+
+對 Bedrock 原生 Responses 路由上 GPT 模型的 `/v1/responses` 呼叫，只會將 `service_tier` 原樣傳送給 Bedrock，因此在該情況下，表格、400 與下述重試都不適用。`bedrock/openai/` 匯入模型路由上的模型也會收到照原樣寫入的值（不套用表格、不回傳 400），不過下述重試仍適用於這些模型。
+
+透過 `/v1/files` 上傳的批次中的各列會在上傳時進行檢查 <SinceVersion v="1.111.0" />，在 1.108.x LTS 線上則為 `v1.108.26`。Nova 或 Claude 列不接受層級，而 OpenAI 格式模型（例如 gpt-oss）的列接受不區分大小寫的 `default`、`flex` 或 `priority`，其中 `standard` 與 `standard_only` 會以 `default` 傳送。`"auto"` 在每一列上都可通過，且不傳送層級；其他任何層級都會使上傳失敗並回傳 400，且會標明檔案行號，除非 `drop_params` 已開啟。
 
 ```python
 from litellm import completion
 
 # Using OpenAI-style service_tier parameter
 response = completion(
-    model="bedrock/converse/us.anthropic.{{anthropic}}",
+    model="bedrock/converse/us.amazon.nova-2-lite-v1:0",
     messages=[{"role": "user", "content": "Hello!"}],
     service_tier="priority"  # Automatically translated to serviceTier={"type": "priority"}
 )
 ```
 
+### Bedrock 無法提供的層級 {#tiers-bedrock-cannot-serve}
+
+表格之外的 `service_tier` 值，例如 `"ultrafast"`，會在 LiteLLM 呼叫 Bedrock 之前回應 400：
+
+```json
+{
+  "error": {
+    "message": "litellm.UnsupportedParamsError: converse/us.amazon.nova-2-lite-v1:0 does not support service_tier='ultrafast' on this Bedrock route, which takes auto, standard, or one of default, flex, priority, reserved. To drop unsupported params, set `litellm.drop_params = True`, or `drop_params: true` under `litellm_settings` in the proxy config.\n\nLiteLLM: model group 'nova-lite' failed with the error above. No fallback was attempted.",
+    "type": "invalid_request_error",
+    "param": null,
+    "code": "400"
+  }
+}
+```
+
+若要移除該值並改在預設層級上執行請求，請在部署上設定 `drop_params: true`，或為每個模型設定 `litellm_settings.drop_params: true`。
+
+```yaml
+model_list:
+  - model_name: nova-lite
+    litellm_params:
+      model: bedrock/converse/us.amazon.nova-2-lite-v1:0
+      aws_region_name: us-east-1
+      drop_params: true
+```
+
+```bash
+curl http://0.0.0.0:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "nova-lite",
+    "messages": [{"role": "user", "content": "What is the capital of France?"}],
+    "service_tier": "ultrafast"
+  }'
+```
+
+請求會在預設層級上回傳 200，而 proxy 會記錄 `Dropping service_tier='ultrafast' for converse/us.amazon.nova-2-lite-v1:0, since this Bedrock route does not serve it.`
+
+Bedrock 有列出、但模型未銷售的層級（例如 Claude 模型上的 `priority`）會送達 Bedrock，而 Bedrock 會回傳 400。在 Converse 上，訊息為 `The provided service tier is not supported for this model.`，而在原生 Chat Completions 路徑上則為 `'priority' is not supported for 'service_tier' on this model`。在 `drop_params` 開啟時，LiteLLM 會將收到上述任一訊息的請求在不帶層級的情況下重試一次，使其在預設層級上執行。若未開啟 `drop_params`，呼叫者會收到 Bedrock 的 400。具有其他任何訊息的拒絕（`bedrock/invoke/` 模型可能會傳送此類訊息）即使在 `drop_params` 開啟時也會送達呼叫者。重試首次出現在 `v1.114.0-rc.1`。<SinceVersion v="1.114.0" />
+
+在表格涵蓋的路由上，`"reserved"` 一律會送達 Bedrock。在 Converse 上，對於某模型沒有預留容量的帳戶可能會收到形式為 `The provided model identifier is invalid.` 的 400，這是 Bedrock 會為 Nova 2 Lite 傳送的訊息。該訊息並非上述兩則之一，因此即使 `drop_params` 已開啟，LiteLLM 也不會重試它。以類似上述兩則訊息措辭的 `"reserved"` 拒絕，則會以與其他任何層級相同的方式重試。
+
+LiteLLM 成本 map 中沒有任何 Bedrock 模型具有 reserved 價格，因此 `reserved` 呼叫的支出會依模型的 `default` 層級費率追蹤。若要追蹤預留容量的實際成本，您需要在該部署上設定 `input_cost_per_token` 與 `output_cost_per_token`，如[自訂定價](../proxy/custom_pricing.md)所示。
+
 ### 原生 Bedrock `serviceTier` 參數 {#native-bedrock-servicetier-parameter}
+
+LiteLLM 只會將原生 `serviceTier` 照原樣傳送給 Bedrock，因此上述表格（及其大小寫比對與 400）不適用於它。
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -1281,6 +1343,7 @@ curl http://0.0.0.0:4000/v1/chat/completions \
 
 </TabItem>
 </Tabs>
+
 ## 用法 - Bedrock 防護欄 {#usage---bedrock-guardrails}
 
 使用 [LiteLLM 搭配 Bedrock Guardrails 的範例](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-converse-api.html)
@@ -1738,7 +1801,7 @@ AWS 在 OpenAI 相容端點上提供部分 Bedrock 模型，`https://bedrock-run
 | Grok 4.6 | `bedrock/us.xai.grok-4.6`、`bedrock/global.xai.grok-4.6`、`bedrock/us-gov.xai.grok-4.6` | Converse；原生 Chat Completions 使用 `bedrock/chat_completions/us.xai.grok-4.6` |
 | 其他所有項目（Claude、Nova、Llama、Mistral、...） | `bedrock/<model-id>` | 依照先前方式使用 Converse 或 Invoke |
 
-GPT-5.6 及更新版本（`openai.gpt-5.6-*`、`openai.gpt-6-*`、`openai.gpt-6.1-*`，以及後續版本）在其於 [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 中的項目將 `/v1/chat/completions` 列在 `supported_endpoints` 下時，預設會採用原生路由，這與將模型啟用原生 `/v1/responses` 路由所用的相同鍵。較舊的 GPT ids、GPT-OSS 與 Grok 會維持先前的 Converse 路由，除非您在模型前綴加上 `bedrock/chat_completions/`，而 `bedrock/converse/` 則會將任何模型固定到 Converse。驗證、區域、`aws_bedrock_runtime_endpoint` 與成本追蹤在兩種路由上的運作方式相同。模型名稱中的區域路徑（`bedrock/chat_completions/us-gov-west-1/openai.gpt-oss-20b-1:0`）也同樣有效：區域會決定端點，而其後的 id 才是 AWS 接收的內容，且明確的 `aws_region_name` 仍會優先於路徑。[`bedrock/openai/<imported-model-arn>`](./bedrock_imported.md#openai-compatible-imported-models-qwen-25-vl-etc) 是匯入模型的獨立路由，且維持不變。
+GPT-5.6 及後續版本（`openai.gpt-5.6-*`、`openai.gpt-6-*`、`openai.gpt-6.1-*` 以及更後版本）在其於 [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 中的項目將 `/v1/chat/completions` 列在 `supported_endpoints` 下時，預設會採用原生路由（這與將模型啟用原生 `/v1/responses` 路由所用的相同鍵）。較舊的 GPT ids、GPT-OSS 與 Grok 會維持先前的 Converse 路由，除非您在模型前綴加上 `bedrock/chat_completions/`。`bedrock/converse/` 會將任何模型固定到 Converse。驗證、區域、`aws_bedrock_runtime_endpoint` 與成本追蹤在兩種路由上皆相同。若部署同時具有 `api_base` 與 `aws_bedrock_runtime_endpoint`，則在兩種路由上 runtime endpoint 都會優先，無論 `api_base` 是否為完整的 `/openai/v1/chat/completions` URL。Converse 先前即已如此運作，而原生 Chat Completions 則自 <SinceVersion v="1.112.0" /> 起如此，在 1.108.x LTS 線上則自 `v1.108.16` 起。自相同版本起，Converse 也會從其主機移除尾端的 chat 或 Responses 路由，因此 `https://gateway.example.com/openai/v1/chat/completions` 的 `api_base` 會在 `https://gateway.example.com/model/<id>/converse` 被呼叫（較早版本會在 `/chat/completions` 之後加上 Converse 路徑）。`AWS_BEDROCK_RUNTIME_ENDPOINT` 環境變數在每種路由上的優先順序不同，如[原生 Responses 章節](#openai-models-on-the-native-responses-api)所述。模型名稱中的區域路徑（`bedrock/chat_completions/us-gov-west-1/openai.gpt-oss-20b-1:0`）也同樣有效：區域會選定端點，而其後的 id 才是 AWS 接收的內容，且明確的 `aws_region_name` 仍會優先於路徑。[`bedrock/openai/<imported-model-arn>`](./bedrock_imported.md#openai-compatible-imported-models-qwen-25-vl-etc) 是匯入模型的獨立路由，且維持不變。
 
 取捨在於 OpenAI 相容端點對少數 Converse 功能沒有對應，因此當您使用其中之一時，LiteLLM 會在每次請求時回退到 Converse：
 
@@ -1756,7 +1819,7 @@ GPT-5.6 及更新版本（`openai.gpt-5.6-*`、`openai.gpt-6-*`、`openai.gpt-6.
 | `thinking` 區塊在 `/chat/completions` 上 | Converse | OpenAI 相容端點沒有 `thinking` 欄位；在 `/v1/messages` 上，LiteLLM 會將 `thinking` 對應到 `reasoning_effort`，而請求會維持原生 |
 | `bedrock/converse/<model>` | Converse | 因為您明確要求了它 |
 
-在原生路由上您會注意到：回應帶有 AWS 自己的 `id` 與 `service_tier` 欄位，工具呼叫 id 也改為 AWS 自己的（GPT-5.6 及更新系列與 Grok 使用 `call_0`，GPT-OSS 使用 `chatcmpl-tool-...`），而不是 `tooluse_...`，`max_tokens` 會以 `max_completion_tokens` 送出，JSON schema `response_format` 與 `service_tier` 會照您寫的方式傳送，`n` 大於 1 不受支援（如同在 Converse），GPT-OSS 的推理會以 `reasoning_content` 回傳（LiteLLM 會將 AWS 回傳的行內 `<reasoning>...</reasoning>` 前綴拆出）且不含 Converse 專用的 `thinking_blocks` 欄位，訊息中的 `http(s)://` 圖片 URL 會由 LiteLLM 下載，並以 `data:` URL 內嵌送出，因為端點本身不會抓取遠端圖片，而 Grok 會捨棄 `reasoning_effort: "none"`（它總是會推理），同時 `low`、`medium`、`high` 與 `xhigh` 會照常傳送。
+在原生路由上您會看到：回應包含 AWS 自己的 `id` 與 `service_tier` 欄位，工具呼叫 id 也改為 AWS 自己的（GPT-5.6 及更新系列與 Grok 使用 `call_0`，GPT-OSS 使用 `chatcmpl-tool-...`），而不是 `tooluse_...`，`max_tokens` 會以 `max_completion_tokens` 送出，JSON schema `response_format` 會照您寫的方式傳送，`service_tier` 遵循[服務層級](#usage---service-tier)表格並以字串形式傳送層級，首次出現在 `v1.114.0-rc.1` <SinceVersion v="1.114.0" />（較早版本會照您寫的方式傳送），`n` 大於 1 不受支援（如同在 Converse），GPT-OSS 的推理會以 `reasoning_content` 回傳（LiteLLM 會將 AWS 回傳的行內 `<reasoning>...</reasoning>` 前綴拆出）且不含 Converse 專用的 `thinking_blocks` 欄位，訊息中的 `http(s)://` 圖片 URL 會由 LiteLLM 下載，並以 `data:` URL 內嵌送出，因為端點本身不會抓取遠端圖片，而 Grok 會捨棄 `reasoning_effort: "none"`（它總是會推理），同時 `low`、`medium`、`high` 與 `xhigh` 皆會照常傳送。
 
 在 GPT-5.6 及更新系列上，AWS 會將 `temperature`、`top_p`、`frequency_penalty`、`presence_penalty`、`logprobs` 與 `top_logprobs` 綁定到推理關閉：當 `reasoning_effort: "none"` 時，LiteLLM 會照您寫的方式傳送；而在任何其他 effort，或未設定時，AWS 會回傳 400，因此 LiteLLM 會預先回傳 400 並標明這些參數，或者在 `drop_params` 開啟時將它們移除。GPT-6.1 完全不接受 `"none"`，所以它在 Bedrock 上從不進行取樣。Converse 會在任何 effort 下拒絕這些模型的 `temperature` 與 `top_p`，因此在原生路由上使用 `reasoning_effort: "none"` 是取樣它們的唯一方式。GPT-OSS 一律拒絕 `logit_bias`，而 Grok 一律拒絕 penalties，無論任何 effort，且處理方式同樣是回傳 400 或移除。
 
@@ -2122,11 +2185,35 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 AWS 透過 bedrock-runtime 的專屬 Responses 端點提供其 OpenAI 模型，`https://bedrock-runtime.{region}.amazonaws.com/openai/v1/responses`。對於選擇加入的模型，LiteLLM 會依照請求原本的形狀，將您的 `/v1/responses` 請求送到那裡，而不是透過 Chat Completions 橋接轉換成 Converse。這正是讓僅限 Responses 的參數能正常運作的原因：`prompt_cache_key` 會送達 Bedrock，而重複呼叫會在 `usage.input_tokens_details` 回報快取的 token，這在橋接層會以 `bedrock does not support parameters: ['prompt_cache_key']` 回傳 400。
 
-模型會透過其在 [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 中項目的 `"supported_endpoints": ["/v1/responses"]` 來選擇加入。現今這包括 GPT-5.4、GPT-5.5、GPT-5.6（Sol、Terra、Luna）以及 GPT-6（Astra、Sol、Luna）的 `us.` 與 `global.` inference profiles，因此 `bedrock/us.openai.gpt-6-astra` 和 `bedrock/global.openai.gpt-5.6-sol` 會走原生路徑，而 `bedrock/openai.gpt-oss-120b-1:0` 保留橋接。此旗標可透過 proxy 上的 `model_info` 或 SDK 中的 `litellm.register_model` 針對每個部署覆寫，因此導入模型只需要變更 JSON。
+模型會透過其在 [model cost map](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 中項目的 `"supported_endpoints": ["/v1/responses"]` 來選擇加入。現今這包括 GPT-5.4 及後續版本的 `us.` 與 `global.` inference profiles，以及成本 map 為 GPT-5.4 與 GPT-5.6 列出的 `us-gov.` 與 `in.` profiles。因此 `bedrock/us.openai.gpt-6-astra` 和 `bedrock/global.openai.gpt-5.6-sol` 會走原生路徑，而 `bedrock/openai.gpt-oss-120b-1:0` 保留橋接。此旗標可透過 proxy 上的 `model_info` 或 SDK 中的 `litellm.register_model` 針對每個部署覆寫，因此導入模型只需要變更 JSON。
 
-驗證、區域與成本追蹤的運作方式與 Converse 相同：使用 SigV4 憑證或 Bedrock API 金鑰作為 `api_key`，主機則依區域的 partition 選定。若 `aws_bedrock_runtime_endpoint` 已經以 `/openai/v1/responses`、`/v1/responses` 或 `/responses` 結尾，則會原樣使用。
+驗證、區域與成本追蹤的運作方式與 Converse 相同：使用 SigV4 憑證或 Bedrock API 金鑰作為 `api_key`，主機則依區域的 partition 選定。已經以 `/openai/v1/responses` 結尾的 `aws_bedrock_runtime_endpoint` 會原樣使用。以 `/v1/responses` 或 `/responses` 結尾者，則會將該結尾改為 `/openai/v1/responses`。
 
-原生路徑上的不同之處：`background` 會被移除並記錄 proxy 警告，因為 bedrock-runtime 會拒絕它，而橋接層本來也不會轉送。`web_search` 工具會被移除並記錄警告，因為 bedrock-runtime 回應不支援 web 搜尋。`file_search` 會保留 LiteLLM 的模擬。遠端 `http(s)` 圖片 URL、在 `input_image` 區塊中、在 `function_call_output` 清單中，以及在 `computer_call_output` 截圖中的內容，會被下載並內嵌為 data URI，因為 bedrock-runtime 只接受 `data:` 和 `s3://` 圖片。串流運作方式與 OpenAI 相同。
+當部署同時具有 `api_base` 與 `aws_bedrock_runtime_endpoint` 時，runtime endpoint 會優先（與 Converse 及原生 Chat Completions 的順序相同）。LiteLLM 會在附加 `/openai/v1/responses` 之前，從主機移除尾端的 `/openai/v1/chat/completions`、`/v1/chat/completions` 或 `/chat/completions`，因此單一部署可使用相同設定同時提供兩種路由 <SinceVersion v="1.112.0" />，在 1.108.x LTS 線上則自 `v1.108.16` 起。
+
+```yaml keep-model-ids
+model_list:
+  - model_name: claude-sonnet-4-1m
+    litellm_params:
+      model: bedrock/anthropic.claude-sonnet-4-20250514-v1:0
+      extra_headers:
+        anthropic-beta: "context-1m-2025-08-07"  # Enable 1M context
+
+  - model_name: claude-computer-use
+    litellm_params:
+      model: bedrock/converse/anthropic.claude-3-5-sonnet-20241022-v2:0
+      extra_headers:
+        anthropic-beta: "computer-use-2024-10-22,context-1m-2025-08-07"
+
+general_settings:
+  forward_client_headers_to_llm_api: true  # Required for client-side header forwarding
+```
+
+自 v1.112.0 與 v1.108.16 起，對 `gpt-6.1-sol` 的 `POST /v1/responses` 會前往 `https://bedrock-vpce.example.com/openai/v1/responses`，而對其的 `POST /v1/chat/completions` 則會前往 `https://bedrock-vpce.example.com/openai/v1/chat/completions`。呼叫者在請求中傳入的 `api_base`（在 [`configurable_clientside_auth_params`](../proxy/clientside_auth.md) 允許的情況下）對主機沒有影響，LiteLLM 仍會將呼叫送往部署的 `aws_bedrock_runtime_endpoint`。若呼叫前往 runtime endpoint 而非 `api_base`，則 `x-litellm-model-api-base` 回應標頭會標明 runtime endpoint 的主機。
+
+`AWS_BEDROCK_RUNTIME_ENDPOINT` 環境變數在每種路由上的優先順序不同，而其相對於 `api_base` 的順序與 v1.112.0 之前相同。在 `/v1/responses` 上，部署自己的 `api_base` 優先於它。在原生 Chat Completions 上，它優先於不是完整 `/chat/completions` URL 的 `api_base`。在 Converse 上（包括原生模型在每次請求時回退到 Converse），它優先於任何 `api_base`。因此，若環境變數已設定，且您在 `api_base` 中有 `https://gateway.example.com` 這類裸主機，則您的 chat 呼叫會前往環境變數中的主機，而 Responses 呼叫則會前往 `api_base`。自 v1.112.0 與 v1.108.16 起，如上例在部署上設定 `aws_bedrock_runtime_endpoint`，將使原生 Chat Completions、Converse 與 `/v1/responses` 皆保留在該單一主機上。
+
+原生路徑上的不同之處：`background` 會被移除並記錄 proxy 警告，因為 bedrock-runtime 會拒絕它，而橋接層本來也不會轉送。<SinceVersion v="1.113.3" /> `web_search` 工具會連同其選項完整轉送至 bedrock-runtime；較早版本會將其移除並記錄警告。當呼叫者的 IAM 角色授予 `bedrock-websearch:InvokeSearch` 時，Bedrock 會執行 `web_search`。沒有該權限、且其用戶端預設傳送 `web_search` 的呼叫者（例如 Codex），會收到 Bedrock 的 403 錯誤，與 Bedrock Mantle 相同。`file_search` 會保留 LiteLLM 的模擬。遠端 `http(s)` 圖片 URL、在 `input_image` 區塊中、在 `function_call_output` 清單中，以及在 `computer_call_output` 截圖中的內容，會被下載並內嵌為 data URI，因為 bedrock-runtime 只接受 `data:` 和 `s3://` 圖片。串流運作方式與 OpenAI 相同。
 
 <Tabs>
 <TabItem value="sdk" label="SDK">

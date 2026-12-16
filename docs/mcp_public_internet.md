@@ -265,15 +265,14 @@ general_settings:
 | 顧慮 | 由誰控制 | 預設 |
 |---|---|---|
 | 外部（非私人 CIDR）呼叫端是否可以在 MCP 工具端點（list/call）看到此伺服器？ | 伺服器上的 `available_on_public_internet` | `True`（預設可見；切換為 `false` 可限制為私人 CIDR） |
-| 此伺服器是否會出現在未驗證的 `GET /public/mcp_hub` 廣告中？ | `litellm.public_mcp_servers` 清單，受 `litellm.public_mcp_hub_strict_whitelist` 控制 | Hub 嚴格白名單預設為**開啟**——只有明確列於 `public_mcp_servers` 的伺服器才會被廣告 |
+| 此伺服器是否會出現在未驗證的 `GET /public/mcp_hub` 廣告中？ | `litellm.public_mcp_servers` 清單 | 只有明確列於 `public_mcp_servers` 的伺服器才會被廣告 |
 
-在**預設嚴格白名單模式**下，`available_on_public_internet: true`（預設）不會讓伺服器出現在 hub 中。若要在 hub 上廣告某個伺服器，您還需要將其加入 `public_mcp_servers`：
+`available_on_public_internet: true`（預設）不會讓伺服器出現在 hub 中。若要在 hub 上廣告某個伺服器，您還需要將其加入 `public_mcp_servers`：
 
 ```yaml title="Server on the hub AND visible to external callers (the default)" showLineNumbers
 litellm_settings:
   public_mcp_servers:
     - deepwiki
-  # public_mcp_hub_strict_whitelist defaults to true
 
 mcp_servers:
   deepwiki:
@@ -281,4 +280,4 @@ mcp_servers:
     # available_on_public_internet defaults to true
 ```
 
-如果您設定 `litellm.public_mcp_hub_strict_whitelist: false`，hub 會回退為廣播所有具有 `available_on_public_internet: true` 的伺服器。此頁面上的基於 IP 存取篩選器仍會獨立套用到實際的工具端點。
+此頁面上的基於 IP 存取篩選器仍會獨立套用到實際的工具端點。

@@ -158,6 +158,8 @@ litellm /path/to/config.yaml
   - `x-litellm-response-cost-margin-amount` - 以 USD 計算的新增總加成
   - `x-litellm-response-cost-margin-percent` - 套用的加成百分比
 
+<SinceVersion v="1.113.2" /> 回傳 `usage.cost` 的 Fireworks AI router 呼叫（例如 [FireRouter](../providers/fireworks_ai.md#cost-tracking)）會原樣記錄 Fireworks 回報的成本，並略過 `cost_margin_config`（包含 `global` 加成），因此這些回應不會包含 `x-litellm-response-cost-margin-amount` 與 `x-litellm-response-cost-margin-percent`。直接的 Fireworks 模型呼叫仍會套用已設定的加成。
+
 ## 加成計算範例 {#margin-calculation-examples}
 
 **範例 1：僅百分比加成**

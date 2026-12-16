@@ -35,6 +35,8 @@ litellm /path/to/config.yaml
   - `x-litellm-response-cost-original` - 折扣前的成本
   - `x-litellm-response-cost-discount-amount` - 美元計價的折扣金額
 
+<SinceVersion v="1.113.2" /> 回傳 `usage.cost` 的 Fireworks AI router 呼叫（例如 [FireRouter](../providers/fireworks_ai.md#cost-tracking)）會原樣記錄 Fireworks 回報的成本，並略過 `cost_discount_config`，因此這些回應不會包含 `x-litellm-response-cost-discount-amount`。直接的 Fireworks 模型呼叫仍會套用已設定的折扣。
+
 ## 支援的提供者 {#supported-providers}
 
 您可以將折扣套用至所有 LiteLLM 支援的提供者。常見範例：

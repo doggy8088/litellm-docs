@@ -87,11 +87,13 @@ model_list:
 
 [AIPerf 的 Mooncake 追蹤記錄格式](https://docs.nvidia.com/aiperf/dev/benchmark-modes/trace-replay-with-mooncake-traces)使用 `timestamp` 表示以毫秒為單位的到達時間，使用 `input_length` 與 `output_length` 表示權杖數，並使用選用的整數 `hash_ids`。請將十六進位 ID 轉換為整數，而不是直接傳遞字串。
 
-以下指令碼會從標準輸入讀取匯出的支出記錄資料列 JSON 陣列，並寫出 JSONL。它會略過沒有 ID 的資料列，處理以物件或 JSON 字串形式匯出的中繼資料，並將時間戳記設為相對於第一個保留請求的時間。請從同一組模型與分詞器設定、密鑰與區塊大小匯出資料列，以取得可比較的追蹤記錄。
+以下指令碼會從標準輸入讀取匯出的支出記錄資料列 JSON 陣列，並寫出 JSONL。它會略過沒有 ID 或沒有已計費提示詞權杖的資料列，處理以物件或 JSON 字串形式匯出的中繼資料，並將時間戳記設為相對於第一個保留請求的時間。LiteLLM 的分詞器計算出的區塊數可能多於或少於提供者計費的區塊數，而如果某個請求的雜湊 ID 數量超過其 `input_length` 所能涵蓋的範圍，或某個雜湊 ID 在不同請求中有不同的區塊大小，AIPerf 就會拒絕該追蹤記錄。因此，這個指令碼會將 `input_length` 設為已計費的數量，只保留已計費權杖所能涵蓋的 ID 數量。接著，它會讓每個 ID 維持單一區塊大小（如果有任何請求將它作為完整區塊，就用完整區塊；否則用最多請求給它的大小，平手時由較大的大小勝出），並將它從任何需要另一種大小的請求中，作為最後一個 ID 移除。被移除的區塊會以全新文字重播，因此共用提示詞的請求（例如對話的下一輪，或傳送兩次的相同請求）重播時共用的部分，可能比其支出記錄資料列所暗示的少一個區塊。AIPerf 已經接受的追蹤記錄會原封不動地輸出。請從同一組模型與分詞器設定、密鑰與區塊大小匯出資料列，以取得可比較的追蹤記錄。
 
 ```python
 import json
+import math
 import sys
+from collections import Counter, defaultdict
 from datetime import datetime
 
 records = []
@@ -100,17 +102,36 @@ for row in json.load(sys.stdin):
     if isinstance(metadata, str):
         metadata = json.loads(metadata)
     hashes = (metadata or {}).get("spend_logs_metadata", {}).get("prefix_block_hashes")
-    if hashes and hashes["hash_ids"]:
+    if hashes and hashes["hash_ids"] and row["prompt_tokens"]:
         started = datetime.fromisoformat(row["startTime"].replace("Z", "+00:00"))
-        records.append((started, row, hashes))
+        block_size = hashes["block_size"]
+        hash_ids = hashes["hash_ids"][:math.ceil(row["prompt_tokens"] / block_size)]
+        last_block = min(row["prompt_tokens"] - (len(hash_ids) - 1) * block_size, block_size)
+        records.append((started, row, hash_ids, block_size, last_block))
+
+block_sizes = defaultdict(Counter)
+for _, _, hash_ids, block_size, last_block in records:
+    for hash_id in hash_ids[:-1]:
+        block_sizes[hash_id][block_size] += 1
+    block_sizes[hash_ids[-1]][last_block] += 1
+
+
+def kept_size(hash_id, block_size):
+    sizes = block_sizes[hash_id]
+    if block_size in sizes:
+        return block_size
+    return max(sizes, key=lambda size: (sizes[size], size))
+
 
 records.sort(key=lambda record: record[0])
-for started, row, hashes in records:
+for started, row, hash_ids, block_size, last_block in records:
+    if last_block != kept_size(hash_ids[-1], block_size):
+        hash_ids = hash_ids[:-1]
     print(json.dumps({
         "timestamp": (started - records[0][0]).total_seconds() * 1000,
         "input_length": row["prompt_tokens"],
         "output_length": row["completion_tokens"],
-        "hash_ids": [int(value, 16) for value in hashes["hash_ids"]],
+        "hash_ids": [int(value, 16) for value in hash_ids],
     }))
 ```
 
@@ -118,6 +139,6 @@ for started, row, hashes in records:
 
 ## 分詞器與重播限制 {#tokenizer-and-replay-limits}
 
-這個回呼會先將工具序列化為按鍵排序的 JSON，再序列化每則訊息的角色與文字，以及存在時的 `tool_calls`、`tool_call_id` 與 `name`。它會保留清單內容中的文字部分，並忽略圖片等非文字部分。分詞會使用 LiteLLM 以模型為基礎的 `encode` 選擇，並以預設編碼作為備援。
+這個回呼會先將工具序列化為按鍵排序的 JSON，再序列化每則訊息的角色與文字，以及存在時的 `tool_calls`、`tool_call_id` 與 `name`。它會保留清單內容中的文字部分，並忽略圖片、檔案、音訊等非文字部分。文字相同但非文字部分不同的請求最終會得到相同的 ID，因此即使共同的文字只有幾個權杖，重播也可能將它們視為共用一整個區塊。分詞會使用 LiteLLM 以模型為基礎的 `encode` 選擇，並以預設編碼作為備援。
 
 這是一種確定性的表示方式，不是提供者的確切聊天範本。提供者的輸入權杖數可能與序列化後的權杖數不同，因此 `len(hash_ids)` 未必等於提供者的 `prompt_tokens` 除以區塊大小的結果。請使用支出記錄資料列的實際權杖數作為追蹤記錄長度，並將前綴 ID 視為共用情況的近似值，而不是快取命中的預測。重播會合成內容，而不是還原原始提示詞。比較 ID 時，請保持分詞器、序列化方式、區塊大小與密鑰一致。

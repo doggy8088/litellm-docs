@@ -16,7 +16,7 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 <span id="1-turn-the-gateway-on" />
 
-**先決條件：** Claude Code **v2.1.195 或更新版本**，以及已 [設定 Claude apps gateway SSO](./claude_code_gateway_reference.md#1-turn-the-gateway-on) 的 LiteLLM 閘道。請向您的管理員詢問閘道 URL。
+**先決條件：** Claude Code **v2.1.195 或更新版本**，以及已[開啟 Claude apps gateway](./claude_code_gateway_reference.md#1-turn-the-gateway-on) 的 LiteLLM 閘道。開發者可以透過閘道的自訂 UI SSO 處理常式或 SSO 提供者登入；如果兩者都沒有，則可以透過閘道 Admin UI 的使用者名稱與密碼登入 <SinceVersion v="1.114.0" />。請向您的管理員詢問閘道 URL。
 
 ### 1. 設定 Claude Code {#3-point-claude-code-at-the-proxy}
 
@@ -41,7 +41,7 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 ### 2. 登入 {#3-sign-in}
 
-執行 `claude`，或在現有的工作階段中輸入 `/login`。信任您的閘道，在瀏覽器中完成 SSO，並確認終端機中顯示的代碼。Claude Code 接著會顯示 **Cloud gateway**。送出一個提示，並查看 LiteLLM **Logs**。
+執行 `claude`，或在現有的工作階段中輸入 `/login`。信任您的閘道，在瀏覽器中登入 LiteLLM，並確認終端機中顯示的代碼。Claude Code 接著會顯示 **Cloud gateway**。送出一個提示，並查看 LiteLLM **Logs**。
 
 若要略過團隊選取，並將支出歸因於單一團隊，請您的管理員[為閘道登入設定預設團隊](./claude_code_gateway_reference.md#set-a-default-team-for-gateway-sign-in)。
 
@@ -58,7 +58,7 @@ description: 使用 Claude apps gateway 登入、Lite CLI SSO，或透過 LiteLL
 
 ## Lite CLI SSO {#lite-cli-sso}
 
-使用您組織的 SSO 登入 LiteLLM。推論使用閘道的提供者憑證，費用由您的組織承擔。不需要 Claude 訂閱。
+透過您組織的 SSO 登入 LiteLLM；如果閘道沒有 SSO 提供者，則使用您的 LiteLLM 使用者名稱與密碼登入。推論使用閘道的提供者憑證，費用由您的組織承擔。不需要 Claude 訂閱。
 
 **先決條件：** [`lite` CLI](../proxy/management_cli.md)，以及已[設定 CLI SSO](../proxy/cli_sso.md#configuration) 的閘道。
 
@@ -79,7 +79,7 @@ lite login      # only when you're not signed in; uses PKCE automatically
 lite claude
 ```
 
-在瀏覽器中完成您組織的 SSO。`lite claude` 會以您的 LiteLLM 憑證啟動 Claude Code。送出一個提示，並查看 LiteLLM **Logs**。
+在瀏覽器中登入 LiteLLM。在具有自訂 UI SSO 處理常式的閘道上，請改執行 `lite login --no-pkce` 並輸入終端機中顯示的代碼 <SinceVersion v="1.114.0" />，因為 PKCE 登入無法透過該處理常式完成。`lite claude` 接著會以您的 LiteLLM 憑證啟動 Claude Code。送出一個提示，並查看 LiteLLM **Logs**。
 
 ## 透過閘道的 Claude 訂閱 {#claude-subscription}
 
@@ -106,4 +106,4 @@ lite claude     # keeps your claude.ai login; no flags needed
 
 在使用訂閱模式前，請從您的 Claude Code 設定中移除任何 `apiKeyHelper` 或靜態 API 憑證。
 
-`lite login` 會讓您登入 LiteLLM。Claude Code 會保留它自己的訂閱登入；如有需要，請在出現提示時登入您的 Claude 帳戶。送出一個提示，並查看 LiteLLM **Logs**。
+`lite login` 會讓您登入 LiteLLM。如果您使用具有自訂 UI SSO 處理常式的閘道，則需要執行 `lite login --no-pkce` 並輸入終端機中顯示的代碼 <SinceVersion v="1.114.0" />，因為 PKCE 登入無法透過該處理常式完成。Claude Code 有它自己的訂閱登入，因此如果系統要求您登入 Claude 帳戶，您需要照做。送出一個提示，並查看 LiteLLM **Logs**。

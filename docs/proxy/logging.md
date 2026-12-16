@@ -1511,6 +1511,54 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 
 [**標準 logging 物件會記錄到 Azure Data Lake Storage**](../proxy/logging_spec)
 
+### 在 Logs 頁面檢視請求與回應內容 {#view-request-and-response-content-on-the-logs-page}
+
+<SinceVersion v="1.115.0" />
+
+proxy 可以從 Azure Data Lake Storage 載入 Logs 頁面某一列的請求與回應內容，因此內容不需要儲存在資料庫中。請在 callback 旁邊加上 `cold_storage_custom_logger: azure_storage`
+
+```yaml
+litellm_settings:
+  callbacks: ["azure_storage"]
+  cold_storage_custom_logger: azure_storage
+```
+
+啟用此設定後，每個請求都會寫入檔案系統中各自的檔案，路徑為 `<date>/time-<HH-MM-SS-ffffff>_<request id>.json`，例如 `2026-12-13/time-14-05-09-123456_chatcmpl-abc.json`，該路徑會以 `metadata.cold_storage_object_key` 儲存在 spend log 列上。當您在 [Logs 頁面](./ui_logs)開啟該列時，proxy 會讀取該檔案並顯示其請求與回應。同一個檔案也會回應 [Responses API 工作階段管理](../response_api#session-management)的 `previous_response_id` 後續請求
+
+<Image img={require('../../img/azure_storage_logs_page.png')} />
+
+注意事項
+
+- 步驟 2 的身分或金鑰也需要能讀取這些檔案。Storage Blob Data Contributor 與帳戶金鑰都涵蓋此權限
+- 只有在設定啟用期間寫入的列才會帶有路徑。較舊的列在 Logs 頁面上仍為空白；當 `metadata` 列在 `standard_logging_payload_excluded_fields` 之下時寫入的列也是如此
+- 開啟一列最多會等待 Azure 5 秒。若無法在該時間內讀取檔案，該列會在沒有內容的情況下開啟，proxy 會記錄一則指明該檔案的警告
+- 當同時設定 `store_prompts_in_spend_logs: true` 時，Logs 頁面會顯示資料庫中的內容，不會讀取該檔案
+- 未設定此項時，callback 會保留先前的檔名，Logs 頁面不會從 Azure 讀取任何內容
+
+### 團隊與金鑰資料夾 {#team-and-key-folders}
+
+<SinceVersion v="1.116.0" />
+
+若要讓每個團隊或金鑰的記錄放在各自的資料夾中，如同 `s3_use_team_prefix` 與 `s3_use_key_prefix` 為 [S3](#team-alias-prefix-in-object-key) 所做的那樣，請在 proxy 上設定以下任一項或兩項
+
+```shell
+AZURE_STORAGE_USE_TEAM_PREFIX="true" # a folder named after the key's team alias
+AZURE_STORAGE_USE_KEY_PREFIX="true"  # a folder named after the key alias
+```
+
+設定任一項後，每筆記錄都會寫入 `<team alias>/<key alias>/<date>/<request id>.json`，例如 `analytics/svc-prod/2026-12-14/chatcmpl-abc.json`，無論 proxy 是以帳戶金鑰還是 Entra ID 進行驗證
+
+- 當其設定關閉，或金鑰沒有團隊別名或金鑰別名時，該資料夾會被省略，因此兩者皆無的金鑰會寫入 `<date>/<request id>.json`
+- 在資料夾名稱中，`=` 會被移除，`/`、`\` 與控制字元會變成 `_`，名稱會截斷為 255 個位元組，尾隨的句點會被移除，因此 `svc/prod` 會寫成 `svc_prod`，`Eng.` 會寫成 `Eng`
+- 僅由空格或句點組成的別名不會命名任何資料夾，與缺少別名相同
+- 成功與失敗記錄都會進入這些資料夾。稽核記錄仍留在 `audit_logs/` 之下
+- 使用 `cold_storage_custom_logger: azure_storage` 時，檔案與儲存在 spend log 列上的路徑都在這些資料夾內，因此 Logs 頁面會從那裡讀取檔案
+- 資料夾名稱是該已儲存路徑的一部分，因此即使 `spend_logs_metadata_fields` 將團隊與金鑰別名排除在該列之外，它們仍會出現在路徑中
+- 未設定任一項時，什麼都不會移動：帳戶金鑰記錄仍留在 `<date>/<request id>.json`，Entra ID 記錄仍留在檔案系統頂層，因此為 Entra ID 啟用一項設定也會開始使用日期資料夾
+- 當 `standard_logging_payload_excluded_fields` 移除 `metadata` 時，logger 沒有別名可讀，因此記錄會略過這些資料夾，如同 S3 記錄的做法
+- 在設定啟用之前寫入的記錄仍留在原處
+
+
 ## [Datadog](../observability/datadog) {#datadog}
 
 請到這裡使用 [Datadog LLM 可觀測性](../observability/datadog) 搭配 LiteLLM Proxy

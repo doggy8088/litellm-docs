@@ -109,7 +109,13 @@ litellm_settings:
 $ litellm
 ```
 
-proxy 現在會以 json 格式記錄所有記錄。
+proxy 現在會以 JSON 格式寫出所有記錄。
+
+每行都有一個頂層 `severity` 欄位，其值與 `level` 相同。Cloud Run 使用的 Google Cloud Logging 會將 `severity` 讀取為該項目的嚴重程度，因此嚴重程度篩選器與以記錄為基礎的警示能與記錄等級相符。
+
+```json showLineNumbers
+{"message": "...", "level": "ERROR", "severity": "ERROR", "timestamp": "...", "component": "LiteLLM Proxy", "logger": "..."}
+```
 
 ## 請求關聯 ID {#request-correlation-ids}
 
@@ -127,7 +133,7 @@ litellm_settings:
 含有 `json_logs: true` 的範例記錄行：
 
 ```json showLineNumbers
-{"message": "...", "level": "INFO", "timestamp": "...", "trace_id": "2a5cbcfa-ccdf-493c-858b-eb8e9b07f32c", "session_id": "user-123-session-1"}
+{"message": "...", "level": "INFO", "severity": "INFO", "timestamp": "...", "trace_id": "2a5cbcfa-ccdf-493c-858b-eb8e9b07f32c", "session_id": "user-123-session-1"}
 ```
 
 沒有 `json_logs` 的範例記錄行（純文字）：

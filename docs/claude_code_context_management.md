@@ -11,9 +11,9 @@ LiteLLM 在 Anthropic 與許多其他提供者上支援 Anthropic 的 `context_m
 
 | 路由路徑 | context_management 的套用方式 |
 |---|---|
-| **Anthropic API**，以及 Bedrock Invoke、Vertex AI、Azure AI 與 Databricks 上的 Claude | 傳遞至提供者，由其原生套用編輯。在 Azure AI 上，LiteLLM 會捨棄 `compact-2026-01-12` beta 標頭，因此 Azure 對 `compact_20260112` 回應 400 |
+| **Anthropic API**，以及 Bedrock Invoke、Vertex AI、Azure AI 與 Databricks 上的 Claude | 傳遞至提供者，由其原生套用編輯。在 Azure AI 上，LiteLLM 會捨棄 `compact-2026-01-12` beta 標頭，因此 Azure 對 `compact_20260112` 回應 400。在 Bedrock Invoke 上，LiteLLM 只傳遞 `clear_tool_uses_20250919` 與 `compact_20260112` 這兩種編輯，並捨棄其餘編輯。在其他路由上，當請求在沒有 thinking 的情況下送出時，LiteLLM 會在[某些情況下](#clear_thinking_20251015-without-thinking)捨棄 `clear_thinking_20251015` 編輯。 |
 | **OpenAI Responses API**（`openai/*` 模型，以及少數其他提供者的 Responses 專用部署，例如 `perplexity/perplexity/sonar`） | `compact_20260112` 會成為 Responses API 的原生壓縮。所有其他編輯，例如 `clear_tool_uses_20250919`，會在**閘道內 polyfill** 中執行 |
-| **LiteLLM 透過其自有 `/v1/messages` 端點呼叫的其他提供者**（DeepSeek、Tencent、MiniMax、BigModel、EdenAI、DashScope 的 Anthropic 端點、GitHub Copilot 與 Bedrock Mantle 上的 Claude、…） | 照原樣傳遞。LiteLLM 不執行 polyfill，也不檢查編輯，因此由提供者決定如何處理它們 |
+| **LiteLLM 透過其自有 `/v1/messages` 端點呼叫的其他提供者**（DeepSeek、Tencent、MiniMax、BigModel、EdenAI、DashScope 的 Anthropic 端點、GitHub Copilot 與 Bedrock Mantle 上的 Claude、…） | 照原樣傳遞。LiteLLM 不執行 polyfill，也不檢查編輯，因此由提供者決定如何處理它們。唯一的例外是 `clear_thinking_20251015`，當請求在沒有 thinking 的情況下送出時，LiteLLM 會在[某些情況下](#clear_thinking_20251015-without-thinking)將它捨棄 |
 | **任何其他提供者**（OpenAI chat completions、xAI、Gemini、Azure、Bedrock Converse、Bedrock non-Anthropic、…） | **閘道內 polyfill** - LiteLLM 在轉送前先對訊息陣列套用編輯 |
 
 Databricks 上的 Claude <SinceVersion v="1.109.0" /> 會針對名稱以 `databricks-claude-` 或 `system.ai.claude-` 開頭的端點傳遞過去。其他任何 Databricks 端點名稱則執行 polyfill。DashScope 的 Anthropic 端點 <SinceVersion v="1.109.0" /> 在部署的 `api_base` 指向它時會傳遞過去。`model_info.supported_endpoints` 列出 `/v1/messages` 的部署，無論其提供者為何，都會照原樣傳遞。
@@ -29,7 +29,7 @@ Databricks 上的 Claude <SinceVersion v="1.109.0" /> 會針對名稱以 `databr
 | 編輯類型 | 狀態 | 功能 |
 |---|---|---|
 | `clear_tool_uses_20250919` | ✅ **支援** | 當觸發門檻達成時，從對話歷史中清除舊的 `tool_result` 內容，只保留最新的 `N` 工具結果 |
-| `clear_thinking_20251015` | ❌ 即將推出 | 從歷史中清除 extended-thinking 區塊 |
+| `clear_thinking_20251015` | ❌ 即將推出 | 從歷史中清除 extended thinking 區塊。polyfill 只會略過它，且不記錄警告。請參閱 [LiteLLM 在其他路由上如何處理它](#clear_thinking_20251015-without-thinking) |
 | `compact_20260112` | ✅ **支援** | 摘要編輯 - LiteLLM 會呼叫已設定的摘要模型，將摘要注入為 system 前綴，並在回應中回傳 `compaction` 區塊。在 OpenAI Responses API 路徑上，改由 OpenAI 執行壓縮 |
 
 ## 運作方式 {#how-it-works}
@@ -431,11 +431,33 @@ import litellm
 litellm.completion(..., additional_drop_params=["context_management"])
 ```
 
-`drop_params: true` 不會停用 polyfill。`context_management` 是 LiteLLM 支援的參數（在原生 `/v1/messages` 端點上傳遞過去，在其他地方由 polyfill 提供），因此 `drop_params` 會保留它。在 polyfill 執行的 `clear_tool_uses_20250919` 編輯內部，`drop_params` 只會捨棄格式錯誤的欄位，例如不是物件的 `trigger` 或 `keep`，而編輯會以它們的預設值執行。在傳遞路由上，編輯會照原樣送至提供者，因此 Anthropic 仍會以自己的 400 回答格式錯誤的欄位。
+`drop_params: true` 不會停用 polyfill。`context_management` 是 LiteLLM 支援的參數（在原生 `/v1/messages` 端點上傳遞過去，在其他地方由 polyfill 提供），因此 `drop_params` 會保留它。唯一的例外是用戶端已停用 thinking 的請求上的 `clear_thinking_20251015` 編輯 <SinceVersion v="1.114.0" />，即[下方](#clear_thinking_20251015-without-thinking)所述。在 polyfill 執行的 `clear_tool_uses_20250919` 編輯內部，`drop_params` 只會捨棄格式錯誤的欄位，例如不是物件的 `trigger` 或 `keep`，而編輯會以它們的預設值執行。在傳遞路由上，編輯會照原樣送至提供者，因此 Anthropic 仍會以自己的 400 回答格式錯誤的欄位。
 
 來自 Claude Code 與 Codex 的請求（依其 user agent 辨識）預設會取得 `drop_params: true`。自行設定 `drop_params` 的請求，或在 proxy 設定中設定 `litellm_settings.drop_params: false`，會關閉此行為。因此在這一頁上，Claude Code 與 Codex 會取得捨棄行為，而其他用戶端會取得 400。請參閱 [Claude Code 與 Codex 在 proxy 上](/docs/completion/drop_params#claude-code-and-codex-on-the-proxy)。
 
 `text` 不是字串的 `tool_result` 文字部分，在執行 polyfill 的 `/v1/messages` 請求上，以及每個 `/v1/messages/count_tokens` 請求上（無論有無編輯），都會取得 HTTP 400 <SinceVersion v="1.109.0" />。當 LiteLLM 將計數傳送給 Claude 時，例如在 Vertex AI 與 Azure AI 上，400 來自 Claude。使用 `drop_params: true` 時，LiteLLM 會改為在任何編輯執行之前捨棄該文字部分。
+
+## 沒有 thinking 時的 `clear_thinking_20251015` {#clear_thinking_20251015-without-thinking}
+
+當請求關閉 thinking 時，Claude 會以 400 回應 `clear_thinking_20251015` 編輯。如果傳送給 Claude 的請求關閉了 thinking，LiteLLM 會在下列情況下捨棄該編輯並保留其他編輯 <SinceVersion v="1.114.0" />：
+
+- LiteLLM 關閉了用戶端要求的 thinking（例如在無法做到這一點的模型上使用 adaptive thinking），或在 `/v1/messages` 上，當 `max_tokens` 為 1024 或更少時，LiteLLM 從 `reasoning_effort` 對映出的 thinking 預算（即沒有空間容納 Claude 接受的最小預算）。`max_tokens` 較大時，LiteLLM 會縮小該預算以符合限制，並仍允許 thinking 與該編輯。用戶端自己的 `budget_tokens` 會照原樣送給 Claude。在 chat completions 上，無法納入 `max_tokens` 的 `reasoning_effort` 預算仍會在預算上失敗。
+- 在 `/v1/messages` 上，部署在要求 thinking 的請求上固定 `reasoning_effort: none`（如同 Claude Code 請求）。沒有 thinking 的請求會遵循下方的 `drop_params` 情況，因為 LiteLLM 無法區分固定值與用戶端自己的 effort。在 chat completions 上，用戶端的 thinking 勝過部署的固定值，因此 thinking 與該編輯都會保留。
+- complexity router 層級無論用戶端傳送了什麼 thinking，都固定 `reasoning_effort: none`。LiteLLM 會對它挑選的每個部署分別判斷，而設定了其他 effort 的備援會保留該編輯。永遠會思考的模型會在有該功能時，將 `reasoning_effort: none` 轉成工具之間的 thinking（Claude Sonnet 5.5 就是如此），並同樣會以工具之間的 thinking 拒絕該編輯，因此 LiteLLM 只會將它捨棄。永遠會思考且沒有工具之間 thinking 的模型（例如 Claude Fable 5.2）會繼續思考並保留該編輯，在該情況下，固定值本身需要 `drop_params`，因為沒有它，LiteLLM 會在該處拒絕 `reasoning_effort: none`。
+- 用戶端以 `reasoning_effort: none` 或 `thinking: {"type": "disabled"}` 自行關閉 thinking，且 `drop_params` 已開啟。沒有 `drop_params` 時，Claude 的 400 會回傳，讓用戶端得知該編輯沒有作用。在 chat completions 上，`thinking: {"type": "disabled"}` 與 `none` 以外的 `reasoning_effort`（例如 `high`）一起傳送時，即使沒有 `drop_params` 也會失去該編輯。
+- 部署的 `additional_drop_params: ["thinking"]` 移除了用戶端的 thinking。
+
+只是將該編輯傳遞過去、完全沒有 thinking 也沒有任何 effort，且傳給預設不會思考的模型的請求，無論有無 `drop_params`，仍會取得 Claude 的 400。唯一的例外是您位於固定為 `reasoning_effort: none` 的 router 層級之後。
+
+LiteLLM 透過其自有 `/v1/messages` 端點呼叫的其他提供者（例如 DeepSeek、MiniMax、Tencent 與 DashScope 的 Anthropic 端點），在 LiteLLM 關閉用戶端要求的 thinking 時會取得相同的移除，例如在 DeepSeek 的 `deepseek-chat` 上使用 adaptive thinking 時、router 層級固定 `reasoning_effort: none` 時、部署捨棄 `thinking` 時，或用戶端在 `drop_params` 開啟時傳送 `thinking: {"type": "disabled"}` 時。MiniMax、Tencent 與 DashScope 都遵循上述 `reasoning_effort: none` 的情況，DeepSeek 只會將它傳遞過去並保留該編輯。那裡永遠會思考的模型（例如 BigModel 的 GLM 5.3）當然會在上述所有情況下繼續思考並保留該編輯。
+
+在所有這些情況下，LiteLLM 每次捨棄該編輯時都會記錄一則警告，因此重試的請求會為每次嘗試各記錄一則。如果請求送出時既沒有 thinking 也沒有任何 effort（例如在部署捨棄了 `thinking` 之後），警告會建議 `model_info.thinking_on_by_default: true`。為在請求省略 thinking 時會思考的模型設定它，LiteLLM 就會保留該編輯。LiteLLM 會將此套用到呼叫同一個模型的每個部署（不只是設定它的那個），因此如果您有另一個捨棄 `thinking` 的該模型部署，它接著會取得 Claude 的 400。LiteLLM 已經為其模型對映中標記為如此的模型這樣做（例如 Claude Opus 5、Sonnet 5 與 Haiku 5.5），並會為永遠會思考的模型（例如 Claude Opus 5.5）保留該編輯。
+
+Bedrock 在 `/v1/messages` 上的行為不同。Bedrock Invoke 不接受此編輯，因此 LiteLLM 會在該處將它捨棄，且只在上述情況下記錄警告。如果傳給 Bedrock Invoke 的請求包含它，LiteLLM 會開啟 thinking，無論部署是否固定為 `reasoning_effort: none`，或用戶端是否在沒有 `drop_params` 時傳送了 `thinking: {"type": "disabled"}`。具有 adaptive thinking 的 Claude 模型（例如 Claude Sonnet 4.6）會取得 `low` effort 的 adaptive thinking，而 Claude Opus 4、Opus 4.1、Opus 4.5、Sonnet 4 與 Sonnet 4.5 都會取得 1024 token 的 thinking 預算。當 `max_tokens` 為 1024 或更少時，LiteLLM 不會開啟 thinking。其他模型（例如 Claude Haiku 4.5）既不會取得 thinking，也不會取得該編輯。Bedrock Mantle 會以相同方式開啟 thinking，並將該編輯與它一起傳送。當 Mantle 在上述情況下無法重新開啟 thinking 時（即模型不是其中之一，或 `max_tokens` 為 1024 或更少），LiteLLM 會捨棄該編輯。傳給那些其他模型之一（例如 Claude Haiku 4.5）、既沒有 thinking 也沒有 effort 的 Mantle 請求，會保留該編輯並取得 Bedrock 的 400。這些 Mantle 規則適用於 `bedrock_mantle/` 模型。`bedrock/mantle/` 路由只接受 Invoke 接受的編輯，因此它會以與 Invoke 相同的方式捨棄此編輯。
+
+在固定為 `reasoning_effort: none` 的 router 層級之後，兩條路由都會保持 thinking 關閉，而 LiteLLM 會移除該編輯。永遠會思考的模型（例如 Claude Opus 5.5）需要 `drop_params` 才能使用該固定值，LiteLLM 接著會如上所述開啟 `low` effort 的 adaptive thinking，而 Mantle 會將該編輯與它一起傳送。部署的 `additional_drop_params: ["thinking"]` 會在用戶端傳送 `thinking` 時移除 thinking 與該編輯。在預設會思考或永遠會思考的模型上（例如 Claude Sonnet 5 或 Opus 5.5），LiteLLM 會保留該編輯，因此 Bedrock 會開啟 `low` effort 的 adaptive thinking，而 Mantle 會將該編輯與它一起傳送。當用戶端省略 `thinking` 時，部署沒有任何東西可移除，因此 LiteLLM 仍會如上所述開啟 thinking，而在 Mantle 上也會傳送該編輯。
+
+當 Claude 拒絕來自另一個模型的 thinking 簽章時，LiteLLM 只會在沒有 thinking 區塊的情況下重試。帶有 `clear_thinking_20251015` 編輯的請求，在該重試中會繼續開啟 thinking <SinceVersion v="1.114.0" />，因為 Claude 會在沒有 thinking 時拒絕該編輯。
 
 ## 提供者支援矩陣 {#provider-support-matrix}
 

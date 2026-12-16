@@ -57,15 +57,17 @@ response = completion(
 
 ## 決策 {#decisions}
 
-Gemini Decision 1 透過 LiteLLM 的 [`/v1/decisions` 與 `/v1/systemone`](../decisions.md) 路由回答是非題、選擇題與評分量表分數問題。<SinceVersion v="1.111.0" />，最早出現在 `v1.111.0-rc.1`，以及 1.108.x LTS 系列的 `v1.108.16`。
+Gemini Decision 2 與 Gemini Decision 1 透過 LiteLLM 的 [`/v1/decisions` 與 `/v1/systemone`](../decisions.md) 路由回答是非題、選擇題與評分量表分數問題 <SinceVersion v="1.111.0" />（最早出現在 `v1.111.0-rc.1`，以及 1.108.x LTS 系列的 `v1.108.16`）。兩者皆為每 1M 輸入 token $0.10、輸出 $0，因為它們以機率而非文字作答。
 
-在 proxy 環境中設定 `GEMINI_API_KEY`，並將此部署加入 `config.yaml`
+Google 於 2026 年 12 月 15 日發佈 Gemini Decision 2，LiteLLM 的成本對照表在當天稍晚即加入其價格。它與 Gemini Decision 1 在相同版本上運作，無需升級，因為 LiteLLM 只是原樣把模型名稱傳給 Google，並從 proxy 啟動時下載的成本對照表讀取價格。若 proxy 在價格加入前已載入成本對照表，它會把所有 Gemini Decision 2 呼叫記錄為 $0、對其任何音訊或視訊片段回傳 400，並在 `/health` 上回報其不健康，直到再次載入對照表為止。重新啟動時會重新載入，管理員也可以用 `POST /reload/model_cost_map` 或[排程重新載入](../proxy/sync_models_github.md)重新載入（兩者都要求 proxy 已連接資料庫）。
+
+在 proxy 環境中設定 `GEMINI_API_KEY`，並將該部署加入 `config.yaml`。
 
 ```yaml showLineNumbers
 model_list:
-  - model_name: gemini/gemini-decision-1
+  - model_name: gemini/gemini-decision-2
     litellm_params:
-      model: gemini/gemini-decision-1
+      model: gemini/gemini-decision-2
       api_key: os.environ/GEMINI_API_KEY
 ```
 
@@ -76,7 +78,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 -H "Authorization: Bearer $LITELLM_API_KEY" \
 -H 'Content-Type: application/json' \
 -d '{
-  "model": "gemini/gemini-decision-1",
+  "model": "gemini/gemini-decision-2",
   "input": "The mug arrived cracked.",
   "questions": [
     {"type": "predicate", "name": "damaged", "instructions": "Is the mug damaged?"},
@@ -98,9 +100,33 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 
 LiteLLM 會將請求傳送至 Google 的 [Decisions API](https://aistudio.google.com/docs/decisions-api)，路徑為 `/v1beta/decisions`，並使用 `x-goog-api-key` 驗證。兩條 LiteLLM 路由使用同一個部署，回答的格式取決於您呼叫的路由。用量會回報輸入 token 數與零個輸出 token，供成本追蹤使用
 
+proxy 會在下列情況下使用其發行版內附的成本對照表：設定 `LITELLM_LOCAL_MODEL_COST_MAP=True` 時、在 `v1.111.0` 或更新版本設定 `LITELLM_OFFLINE_MODE=true` 時，以及啟動時下載失敗時（此時僅記錄警告）。`v1.116.0-rc.1` 之前的版本，其內附對照表沒有 Gemini Decision 2，因此回應其呼叫時不計費用、會以 400 拒絕其音訊與視訊片段（或在開啟 `drop_params` 時捨棄片段並在不含片段的情況下作答），並在 `/health` 上回報其不健康。從 `LITELLM_MODEL_COST_MAP_URL` 載入的對照表，在其副本加入 Gemini Decision 2 之前也有同樣缺口。在升級之前，您需要在部署上設定價格、模式與片段支援，升級後再移除這些設定，讓後續的成本對照表變更能套用到該部署。
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini/gemini-decision-2
+    litellm_params:
+      model: gemini/gemini-decision-2
+      api_key: os.environ/GEMINI_API_KEY
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0
+    model_info:
+      mode: decisions
+      supports_audio_input: true
+      supports_video_input: true
+```
+
 支援文字、圖片與行內音訊/視訊。每個請求最多接受 16 張圖片，解碼後的圖片資料總量上限為 20 MiB，包括 LiteLLM 下載的遠端圖片。訊息輸入會保留文字與圖片的順序。Box 問題會回傳 400。PDF 與遠端音訊/視訊 URL 不會由 LiteLLM 的 Decisions 輸入結構描述對應
 
 每個請求層級的 `api_base` 或 `base_url` 覆寫，必須在同一個請求中明確提供 `api_key`，否則會回傳 400，即使部署已設定金鑰也一樣。請為自訂部署 URL 設定其專屬的金鑰，避免將共用的 Google 憑證傳送到其他主機
+
+### 從 Gemini Decision 1 移轉到 Gemini Decision 2 {#move-from-gemini-decision-1-to-gemini-decision-2}
+
+成本對照表為最新版的 proxy 只需把模型改為 `gemini/gemini-decision-2`；使用內附對照表的 proxy 還需要上述部署設定。Google 的[移轉說明](https://aistudio.google.com/docs/decisions-api#calibration-migration)列出兩種回傳方式不同的答案，並建議切換版本時重新校準每個門檻。因此，請重新檢查您的程式碼對 `noul`、機率或 `confidence` 套用的任何界限，以及[決策模型防護欄](../proxy/guardrails/decision_model.md)每個檢查的 `threshold`。
+
+是非答案使用完整的 0 到 1 範圍。Gemini Decision 1 回傳的值介於 0.01 到 0.99 之間。這涵蓋 `/v1/systemone` 上的 `noul` 與 `/v1/decisions` 上 predicate 的 `probability`，因此請移除任何預期舊界限的用戶端檢查。`/v1/systemone` 上是非題的 `confidence` 是 `noul` 與（1 減 `noul`）兩者中的最大值，因此仍不會低於 0.5，但現在可達 1.0，不再以 0.99 為上限。
+
+`score` 答案的 `confidence` 現在反映各等級機率圍繞 `score` 的集中程度（Gemini Decision 1 回傳的是最高等級機率）。依 Gemini Decision 1 的 confidence 值調整的閘門，需要根據您自己已標記的流量範例推導新的界限。若想保留舊量測方式，只需讀取答案 `probabilities` 中的最高等級機率，而非 `confidence`。在 `/v1/decisions` 上，那是最大的項目 `probability`；在 `/v1/systemone` 上，則是最大值。
 
 ## 支援的 OpenAI 參數 {#supported-openai-params}
 - temperature

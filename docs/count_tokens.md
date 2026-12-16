@@ -11,7 +11,7 @@ LiteLLM 透過呼叫各提供者特定的 token 計數 API 提供精確的 token
 |---------|---------|
 | SDK 方法 | `litellm.acount_tokens()` |
 | Proxy 端點 | `/v1/messages/count_tokens`（Anthropic 格式）、`/v1/responses/input_tokens`（OpenAI 格式） |
-| 本地計數 | SDK 以及沒有計數 API 的提供者會使用本地計數。在 proxy 上，提供者計數失敗會回傳錯誤。請參閱 [Proxy 錯誤](#proxy-errors-instead-of-local-estimates) |
+| 本地計數： | SDK 以及沒有計數 API 的提供者會使用本地計數。在 proxy 上，提供者計數失敗會回傳錯誤。請參閱 [Proxy 錯誤](#proxy-errors-instead-of-local-estimates) |
 
 ## 支援的提供者 {#supported-providers}
 
@@ -25,6 +25,7 @@ LiteLLM 透過呼叫各提供者特定的 token 計數 API 提供精確的 token
 | Gemini | Google AI Studio countTokens API | Anthropic Messages |
 | Vertex AI (Gemini) | Vertex AI countTokens API | Anthropic Messages |
 | Azure AI (Claude) | Azure AI Anthropic Messages `/count_tokens` | Anthropic Messages |
+| xAI (grok)，以及選擇加入的 Azure AI grok | xAI `/v1/tokenize-text`，加上成本對照表中的 framing（請參閱 [xAI grok 模型](#xai-grok-models)） | grok 聊天範本中的文字 |
 | 沒有計數 API 的提供者（Groq、Together AI、Fireworks AI、OpenRouter、自我託管的 vLLM，以及其他提供者） | 本地 tiktoken 計數，或您設定的模型 Hugging Face tokenizer | N/A |
 
 ## SDK 使用方式 {#sdk-usage}
@@ -100,7 +101,7 @@ TokenCountResponse(
     total_tokens=15,           # Token count
     request_model="openai/{{openai_large}}",  # Model requested
     model_used="{{openai_large}}",      # Model used for counting
-    tokenizer_type="openai_api",    # "openai_api", "anthropic_api", "mistral_api", "bedrock_api", "bedrock_mantle_api", "local_tokenizer"
+    tokenizer_type="openai_api",    # "openai_api", "anthropic_api", "mistral_api", "bedrock_api", "bedrock_mantle_api", "xai_api", "local_tokenizer"
     original_response={"input_tokens": 15},  # Raw API response
     error=False,               # True if counting failed
     error_message=None,        # Error details if failed
@@ -214,7 +215,7 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 | 非 Claude 的 Bedrock 模型（例如 Amazon Nova）沒有計數 API | AWS 回傳的 400 或 404 |
 | 已設定 `litellm.disable_token_counter`，且提供者沒有計數 API | 503 |
 
-如果部署設定了 `token_count_framing` 或其他 framing 鍵，proxy 會以本地估算值取代提供者的 400 或 404。請參閱[沒有計數 API 之模型的本地估算](#local-estimates-for-models-without-a-count-api)。在 `model_info` 中設有 `custom_tokenizer` 的 Vertex AI 合作夥伴模型會繼續使用本地計數，不會回傳 400。
+如果部署設定了 `token_count_framing` 或其他 framing 鍵，proxy 會以本地估算值取代提供者的 400 或 404。請參閱[沒有計數 API 之模型的本地估算](#local-estimates-for-models-without-a-count-api)。在 `model_info` 中設有 `custom_tokenizer` 的 Vertex AI 合作夥伴模型會繼續使用本地計數，不會回傳 400。除非設定了 `litellm.disable_token_counter`，否則 `xai/` 部署會以本地估算值取代 xAI 的任何錯誤。請參閱 [xAI grok 模型](#xai-grok-models)。
 
 這項變更不適用於沒有計數 API 的提供者，例如 Groq。它們會繼續使用本地計數。SDK 函式 `litellm.acount_tokens()` 也會繼續使用本地計數。
 
@@ -224,7 +225,7 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 
 framing 鍵只會將提供者的 400 或 404 轉換成本地估算值。Framing 鍵包括 `token_count_framing` 以及[工具請求與 Responses API 的 framing](#framing-for-tool-requests-and-the-responses-api) 中的三個鍵。其中任何一個都會為該部署的每個請求開啟本地估算，即使是該鍵不適用的請求也一樣。在 v1.107.0 到 v1.109.x，只有 `token_count_framing` 會開啟它。例如，從 v1.110.0 起，如果只設定了 `token_count_tool_framing`，沒有函式工具的聊天請求會取得一個本地估算值，其中加上成本對照表項目中 `token_count_framing` 的值；如果該項目沒有此值，則不加任何 framing。因此請同時設定 `token_count_framing`。對於 401、403、429 或 5xx 錯誤，proxy 會回傳該錯誤。請在模型群組的每個部署上都設定 framing 鍵。沒有設定它們的部署會繼續回傳 400。
 
-另一個做法是設定 `token_count_model`，改用提供者可以計數的另一個模型來計數。使用 `model` 與 `region` 這兩個鍵。`region` 鍵是選填的。如果您設定了 `token_count_model`，提供者的 400 或 404 會改以該模型計數，取代本地估算值。如果以 `token_count_model` 計數失敗，proxy 會回傳該錯誤。每個本地估算值仍會加上 framing 鍵，例如對於沒有計數 API 的提供者，或沒有 `call_endpoint=true` 的 `/utils/token_counter` 請求。
+另一個做法是設定 `token_count_model`，改用提供者可以計數的另一個模型來計數。使用 `model`、`region` 與 `litellm_provider` 這三個鍵。`region` 與 `litellm_provider` 是選填的。`litellm_provider` 指名計算 `model` 的提供者（例如 `xai`）。以 `xai/` 開頭的 `model` 即表示 `litellm_provider: xai`。xAI 的情況請見 [Azure AI grok](#azure-ai-grok)。如果您設定了 `token_count_model`，提供者的 400 或 404 會改以該模型計數，取代本地估算值。如果以 `token_count_model` 計數失敗，proxy 會回傳該錯誤。每個本地估算值仍會加上 framing 鍵，例如對於沒有計數 API 的提供者，或沒有 `call_endpoint=true` 的 `/utils/token_counter` 請求。
 
 ```yaml
 model_list:
@@ -262,7 +263,7 @@ model_list:
 | `token_count_responses_framing` | 原生 Responses 請求 |
 | `token_count_responses_tool_framing` | 帶有函式工具的原生 Responses 請求 |
 
-Proxy 會為每個本地估算值加上一個 framing 值。來自提供者計數 API 的計數不會加上 framing，只有 `prompt` 的 `/utils/token_counter` 請求也不會。範圍較窄的鍵會取代 `token_count_framing`，而不是與它相加。例如，當 `token_count_framing: 149` 且 `token_count_tool_framing: 302` 時，帶有一個函式工具的請求會加上 302 個 token，而不是 451 個。
+Proxy 會為每個本地估算值加上一個 framing 值。來自提供者計數 API 的計數不會加上 framing，只有 `prompt` 的 `/utils/token_counter` 請求也不會。唯一的例外是來自 xAI 的計數：xAI 會加上 framing，因為它只計算文字，不計算隱藏提示。請參閱 [xAI grok 模型](#xai-grok-models)。範圍較窄的鍵會取代 `token_count_framing`，而不是與它相加。例如，當 `token_count_framing: 149` 且 `token_count_tool_framing: 302` 時，帶有一個函式工具的請求會加上 302 個 token，而不是 451 個。
 
 函式工具是指具有名稱的工具，但 Anthropic 的 `web_search` 工具除外。這包括 OpenAI 函式工具、Anthropic 自訂工具，以及 Anthropic 內建工具，例如 `web_fetch` 與 `code_execution`。如果一個請求的工具只有 Anthropic 的 `web_search` 工具，或沒有名稱的工具（例如 Responses 的 `web_search` 與 `file_search` 工具），則使用無函式工具請求所用的鍵。
 
@@ -315,6 +316,9 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 | 成本對照表項目 | 已設定的鍵 |
 |----------------|----------|
 | `azure_ai/grok-4-1-fast-reasoning` | 全部四個鍵 |
+| `azure_ai/grok-4-1-fast-non-reasoning` | 全部四個鍵 |
+| `xai/grok-4.7` | `token_count_framing`、`token_count_tool_framing` |
+| `xai/grok-4.20` | `token_count_framing`、`token_count_tool_framing` |
 | `xai/grok-4.3` | `token_count_framing`、`token_count_tool_framing` |
 | `deepseek/deepseek-v4-flash` | `token_count_framing`、`token_count_tool_framing` |
 | `deepseek/deepseek-v4-pro` | `token_count_framing`、`token_count_tool_framing` |
@@ -322,6 +326,76 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 | `fireworks_ai/accounts/fireworks/models/deepseek-v4p1-flash` | `token_count_framing` |
 
 Proxy 會在啟動時以及呼叫 `/reload/model_cost_map` 時從 GitHub 載入成本對照表，因此這些值也會送達較舊的 proxy。v1.107.0 到 v1.109.x，以及 v1.104.4、v1.105.2 與 v1.106.1 的修補版本，會將該項目的 `token_count_framing` 值加到每個本地估算值中（包括工具請求），且不會讀取三個較新的鍵。若要在那些版本使用不同的值，請在 `model_info` 中設定 `token_count_framing`，它會取代內建值。更舊的版本不會讀取任何 framing 鍵。[`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) 會保留已安裝版本的成本對照表，但也會保留該版本的模型價格。
+
+### xAI grok 模型 {#xai-grok-models}
+
+xAI 沒有能計算聊天請求 token 數的 API，不過他們的 `/v1/tokenize-text` API 會回傳文字的 token。對於 `xai/` 部署，proxy 會以 Grok 的聊天範本呈現請求，並將該文字傳給 `tokenize-text`。接著它會加上該部署的 framing，因為傳給 `tokenize-text` 的文字不包含 xAI 加到每個請求的隱藏提示。計數來源為 `provider`。在 v1.114.0 之前，這些部署使用的是本地估算值。<SinceVersion v="1.114.0" />
+
+```yaml
+model_list:
+  - model_name: grok-4.7
+    litellm_params:
+      model: xai/grok-4.7
+      api_key: os.environ/XAI_API_KEY
+```
+
+```bash
+curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "grok-4.7",
+    "messages": [{"role": "user", "content": "What is the capital of France?"}]
+  }'
+# {"input_tokens": 1222, "litellm_count_source": "provider"}
+```
+
+xAI 對同一個送往 `/v1/messages` 的請求收取 1222 個輸入 token（包含快取的 token）。`/v1/responses/input_tokens` 與 `/utils/token_counter?call_endpoint=true` 以相同方式計數。在 SDK 中，`litellm.acount_tokens(model="xai/grok-4.7", ...)` 也以 `tokenize-text` 計數，加上成本對照表中的 framing，並回傳 `tokenizer_type: "xai_api"`。
+
+framing 來自成本對照表項目中的 [`token_count_framing`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 與 `token_count_tool_framing` 欄位。`model_info` 中的值優先於這些值，如[工具請求與 Responses API 的 framing](#framing-for-tool-requests-and-the-responses-api)所述。xAI 可能變更其隱藏提示，因此內建值可能過時。如果成本對照表與 `model_info` 都沒有為該模型設定 `token_count_framing`，proxy 就不會呼叫 xAI，而會回傳本地估算值（例如 `xai/grok-4.20-multi-agent`）。若要透過 xAI 計算該模型，請在 `model_info` 中設定 `token_count_framing`。
+
+proxy 使用部署中的 `api_key` 與 `api_base` 呼叫 xAI。如果部署沒有設定這些值，則使用 `XAI_API_KEY` 與 `XAI_API_BASE`。沒有金鑰且沒有 `XAI_API_KEY` 的部署會得到本地估算值。
+
+如果 xAI 呼叫因任何原因失敗（金鑰錯誤、429、5xx、30 秒內無回應等），proxy 會回傳本地估算值加上 framing，來源為 `local_estimate`。這與其他提供者直接回傳錯誤不同。設定 `litellm.disable_token_counter` 時，proxy 會回傳 xAI 的錯誤。帶有圖片的請求、Google `:countTokens` 請求，以及 proxy 無法轉換為聊天訊息的 Anthropic 請求，都會得到本地估算值加上 framing。
+
+`response_format` JSON 結構描述、Anthropic `output_format` 或 Responses `text.format` 結構描述會連同提示一起傳給 xAI。計數包含主機對結構描述或 `json_object` 收費的指令 token。
+
+GitHub 上的成本對照表在 2026 年 12 月為多個 `xai/` Grok 模型加入了 `token_count_framing` 值（例如 `xai/grok-4.7`、`xai/grok-4.20`）。讀取 framing 鍵的較舊 proxy 會將這些值加到其本地 `xai/` 計數中，因此未升級時總數會不同。`LITELLM_LOCAL_MODEL_COST_MAP=True` 會保留舊的計數。
+
+#### Azure AI grok {#azure-ai-grok}
+
+Azure AI 沒有 Grok 模型的計數 API，proxy 只有在您選擇加入時才會將 Azure 提示傳給 xAI。若要透過 xAI 計算 Azure AI Grok 部署，請在部署的 `model_info` 中將 `token_count_model` 設定為 xAI 模型，帶上 `litellm_provider: xai`，並在 proxy 的環境中設定 `XAI_API_KEY`。成本對照表中的 `token_count_model` 不構成選擇加入，只有 `model_info` 才算。
+
+```yaml
+model_list:
+  - model_name: prod-grok
+    litellm_params:
+      model: azure_ai/prod-grok
+      api_base: https://my-resource.services.ai.azure.com
+      api_key: os.environ/AZURE_AI_API_KEY
+    model_info:
+      base_model: azure_ai/grok-4-1-fast-reasoning
+      token_count_model:
+        model: grok-4-1-fast-reasoning  # or xai/grok-4-1-fast-reasoning, which needs no litellm_provider
+        litellm_provider: xai
+```
+
+```bash
+curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "prod-grok",
+    "messages": [{"role": "user", "content": "请用三句话介绍一下长城的历史，以及它为什么被列为世界文化遗产。"}]
+  }'
+# {"input_tokens": 174, "litellm_count_source": "token_count_model", "litellm_count_model": "grok-4-1-fast-reasoning"}
+```
+
+Azure 對同一個請求收取 174 個輸入 token（包含快取的 token）。沒有 `token_count_model` 時，proxy 會回傳 195 個 token 的本地估算值。
+
+proxy 絕不會將 Azure 部署的 `api_key` 或 `api_base` 傳給 xAI，而是使用 `XAI_API_KEY` 與 `XAI_API_BASE`。如果未設定 `XAI_API_KEY`，它會回傳一個指名 `XAI_API_KEY` 的 401。如果呼叫 xAI 失敗，由於是您要求 xAI 計數，proxy 會直接回傳錯誤（而非估算值）。該錯誤會帶有 xAI 的狀態與訊息；若 xAI 逾時、無法連線或回應中沒有 token id，則為 502。
+
+計數包含 Azure 部署的 framing，因為 Azure 有自己的隱藏提示。proxy 依[工具請求與 Responses API 的 framing](#framing-for-tool-requests-and-the-responses-api)所述，從 `base_model` 取得成本對照表項目。撰寫本文時，只有 `azure_ai/grok-4-1-fast-reasoning` 與 `azure_ai/grok-4-1-fast-non-reasoning` 項目（及其 `eu/` 與 `us/` 副本）有實測的 `token_count_framing`。對於其他 Azure AI Grok 模型，請在 `model_info` 中設定 `token_count_framing`，並為工具請求設定 `token_count_tool_framing`。如果 `token_count_framing` 未知，proxy 會記錄警告，並將該部署視為未設定 `token_count_model` 來計數。
 
 ## Proxy 設定 {#proxy-configuration}
 

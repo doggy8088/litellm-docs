@@ -69,7 +69,7 @@ litellm_settings:
   # require_managed_files: true
 ```
 
-預設情況下，LiteLLM 會在提交前讀取每個 batch 輸入檔案，並將其 token 數與記錄數計入呼叫者的 TPM 與 RPM 限制。這可能會為大型檔案增加延遲。只有在 batch 提交不需要納入 TPM 或 RPM 計算時，才使用上述設定。若要以待處理的 batch 工作量，而非每分鐘視窗來管理 batch 提交，請參閱 [Enqueued-token limits](../batches#enqueued-token-limits)。如需詳細資訊與限制，請參閱 [Batches API 的速率限制運作方式](../batches#how-rate-limiting-for-batches-api-works)。
+預設情況下，LiteLLM 會在提交前讀取每個 batch 輸入檔案，並將其 token 數與記錄數計入呼叫者的 TPM 與 RPM 限制。這可能會為大型檔案增加延遲。只有在您不需要 batch 提交計入 TPM、RPM、enqueued-token 限制或 per-model pools 時，才使用上述設定。這些設定永遠不會套用到帶有 model allowlist 的 API 金鑰。若要以待處理的 batch 工作量，而非每分鐘視窗來管理 batch 提交，請參閱 [Enqueued-token limits](../batches#enqueued-token-limits)。如需詳細資訊與限制，請參閱 [Batches API 的速率限制運作方式](../batches#how-rate-limiting-for-batches-api-works)。
 
 ### 2. 建立 Virtual Key {#2-create-virtual-key}
 

@@ -142,6 +142,17 @@ MICROSOFT_CLIENT_SECRET="<client-secret>"
 MICROSOFT_TENANT="<tenant-id>"
 ```
 
+<SinceVersion v="1.112.7" />
+
+`MICROSOFT_CLIENT_SECRET` 也可以放在您的 [secret manager](../secret_managers/overview.md) 中，而非環境變數。設定了可讀取的 `key_management_system` 時，LiteLLM 會先從 secret manager 讀取此密鑰，用於登入、回呼、設定檢查與 MCP token 重新整理；secret manager 未回傳時則退回環境變數。若您設定了 `hosted_keys`，請把 `MICROSOFT_CLIENT_SECRET` 包含在其中。Google 與通用 OIDC 的 client secret 仍只從環境變數讀取。
+
+```yaml
+general_settings:
+  key_management_system: aws_secret_manager
+  key_management_settings:
+    hosted_keys: ["MICROSOFT_CLIENT_SECRET"]
+```
+
 自訂端點請參閱 [Microsoft 端點覆寫](#microsoft-endpoint-overrides)。
 
 - 在 [Azure 入口網站](https://portal.azure.com/)上為您的 App Registration 設定 Redirect URI
@@ -237,6 +248,26 @@ MICROSOFT_USERINFO_ENDPOINT="https://your-custom-graph-api.com/v1.0/me"
 ```
 
 若未設定這些值，會依您的 tenant 使用預設的 Microsoft 端點。
+
+### Microsoft 同盟認證 {#microsoft-federated-credentials}
+
+LiteLLM 可以在不使用 client secret 的情況下，讓員工登入 Admin UI。保留 app registration 的 redirect URI、`MICROSOFT_TENANT` 與 `MICROSOFT_CLIENT_ID`，在 app registration 上新增[同盟認證](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation)，再用 `MICROSOFT_CLIENT_AUTH_METHOD` 選擇 client assertion 的來源。預設值為 `client_secret`，因此既有部署可維持不變；選定同盟方法後，您可以移除 `MICROSOFT_CLIENT_SECRET`。
+
+| proxy 執行位置 | `MICROSOFT_CLIENT_AUTH_METHOD` | Proxy 設定 | app registration 上的同盟認證 |
+| --- | --- | --- | --- |
+| Kubernetes pod | `projected_token` | `AZURE_FEDERATED_TOKEN_FILE` 是 projected service account token 的路徑 | Issuer 是叢集的 OIDC issuer URL，subject 是 `system:serviceaccount:<namespace>:<service-account>`，audience 與 projected token 相符，通常為 `api://AzureADTokenExchange` |
+| 具有使用者指派受管理識別的 Azure 主機，公用雲端 | `managed_identity` | `MICROSOFT_MANAGED_IDENTITY_CLIENT_ID` 是附加在主機上的識別的 client ID | Issuer 是 `https://login.microsoftonline.com/<tenant-id>/v2.0`，subject 是該識別的 object (principal) ID，audience 是 `api://AzureADTokenExchange` |
+
+```shell
+MICROSOFT_CLIENT_ID="<client-id>"
+MICROSOFT_TENANT="<tenant-id>"
+MICROSOFT_CLIENT_AUTH_METHOD="managed_identity"
+MICROSOFT_MANAGED_IDENTITY_CLIENT_ID="<managed-identity-client-id>"
+```
+
+proxy 會在每次登入時重新讀取 projected token 檔案，因此 Kubernetes token 輪替不需要重新啟動。在使用 identity binding 的 AKS 叢集上，預設檔案帶有不同的 audience，因此請投影第二個帶有 `api://AzureADTokenExchange` audience 的 token，並將 `AZURE_FEDERATED_TOKEN_FILE` 指向它。受管理識別必須是使用者指派，且與 app registration 位於相同 tenant；此方法尚不支援主權雲端。兩種方法都只會將 assertion 送往 HTTPS token 端點。
+
+Issuer、subject 與 audience 會精確比對且區分大小寫，而 Entra 在建立認證時會接受錯誤的值，因此不相符只會在登入時才顯現。瀏覽器接著會收到一般性錯誤，proxy 記錄中則有 HTTP 狀態與 AADSTS 錯誤碼。員工角色與團隊仍來自員工自己的登入。委派 MCP token 的背景重新整理仍需要以 secret 為基礎的 Microsoft SSO。
 
 ### Microsoft 身分屬性 {#microsoft-identity-attributes}
 

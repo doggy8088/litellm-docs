@@ -4,7 +4,7 @@ LiteLLM 將安全性列為首要優先事項。請在正式環境與企業部署
 
 ## 1. 監控安全電子郵件並及時升級 {#1-monitor-security-emails-and-upgrade-promptly}
 
-請監控與您的 LiteLLM Enterprise 帳戶相關聯的電子郵件地址，以接收 CVE 警示與安全更新。對於大型或重大安全更新，LiteLLM 會在公開揭露前 7 天透過電子郵件通知 Enterprise 客戶。請利用這段時間測試並部署更新版本，並回覆任何升級問題。
+請監控與您的 LiteLLM Enterprise 帳戶相關聯的電子郵件地址，以接收 CVE 警示與安全更新。對於最嚴重的漏洞，LiteLLM 有時會在公開揭露前，先在其[私有容器登錄](../enterprise/private_registry.md)中發行受禁運的修復。如果您有存取權限，請利用這段時間測試並部署更新版本，並回覆任何升級問題。
 
 請確保這些電子郵件能送達您的安全與平台團隊。
 

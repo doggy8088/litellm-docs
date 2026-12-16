@@ -1,7 +1,7 @@
 # Completion Token Usage 與成本 {#completion-token-usage--cost}
 預設情況下，LiteLLM 會在所有 completion 請求中回傳 token 用量（[請見此處](https://litellm.readthedocs.io/en/latest/output/))
 
-LiteLLM 會在所有呼叫中回傳 `response_cost`。
+LiteLLM 現在會在所有呼叫中回傳 `response_cost`。
 
 ```python
 from litellm import completion 
@@ -13,6 +13,23 @@ response = litellm.completion(
         )
 
 print(response._hidden_params["response_cost"])
+```
+
+串流呼叫的 `response_cost` 要等串流結束後才是最終值。在接收 chunk 期間，它會保留初始值（有定價的模型為 `0.0`，沒有價格的模型為 `None`），待最後一個 chunk 到達後，才會保存該次呼叫的總成本。如果您在中途停止讀取串流，它永遠不會真正到達結尾，因此會保留初始值。 <SinceVersion v="1.114.0" />
+
+```python
+from litellm import completion
+
+stream = completion(
+    model="{{openai_small}}",
+    messages=[{"role": "user", "content": "Hey, how's it going?"}],
+    stream=True,
+    stream_options={"include_usage": True},
+)
+for chunk in stream:
+    pass
+
+print(stream._hidden_params["response_cost"])
 ```
 
 LiteLLM 也提供一些輔助函式：
@@ -135,7 +152,7 @@ print(formatted_string)
 
 ### 7. `get_max_tokens` {#7-get_max_tokens}
 
-輸入：接受模型名稱 - 例如，gpt-5.6-luna（如需完整清單，請呼叫 litellm.model_list）。
+接受模型名稱 - 例如 gpt-5.6-luna（如需完整清單，請呼叫 litellm.model_list）
 輸出：回傳指定模型允許的最大 token 數量
 
 ```python 

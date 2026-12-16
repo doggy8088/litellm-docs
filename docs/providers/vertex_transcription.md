@@ -229,7 +229,7 @@ LiteLLM 會在 socket 一接受時立即發出帶有 `object: realtime.transcrip
 | 語音事件 | 無 | 每個語句周圍的 `input_audio_buffer.speech_started` 與 `speech_stopped` |
 | 結束輪次 | `input_audio_buffer.commit`（或 `input_audio_buffer.end`）會結束輪次並產生 `completed`；下一個 `append` 會開始新的輪次 | 語句會自行完成；`commit` 或 `end` 會完成目前進行中的輪次 |
 
-無效的 `session.update`（錯誤的編碼、聲道數、取樣率、工作階段類型、輪次偵測類型或不同模型）會以代碼 `1006` 關閉連線，且不會有 `error` 事件；原因會在除錯層級記錄為 `Error in client ack messages: ...`。無效的 base64 或 append 中奇數個 PCM 位元組也會以相同方式關閉
+無效的 `session.update`（錯誤的編碼、聲道數、取樣率、工作階段類型、輪次偵測類型或不同模型）會產生一個類型為 `invalid_request_error` 的 `error` 事件，指出問題所在，接著連線會以代碼 `1011` 關閉。append 中無效的 base64 或奇數個 PCM 位元組也會導致相同結果。在 1.116.0 之前，連線會以代碼 `1006` 而非 `1011` 關閉。
 
 ### 5. 串流音訊 {#5-stream-audio}
 

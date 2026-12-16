@@ -332,3 +332,11 @@ litellm_settings:
   ## OR ## 
   logged_real_time_event_types: ["session.created", "response.create", "response.done"] # Log only these event types
 ```
+
+### 回答中途斷線 {#hang-ups-mid-answer}
+
+如果用戶端在回答仍在串流時就關閉 OpenAI 或 Azure 即時工作階段，提供者仍會就它已生成的內容收費。LiteLLM 會取消進行中的回答，等待提供者回報其用量，然後以那些 token 以及那些 token 的成本記錄該工作階段（這也會計入該金鑰的 `tpm_limit`）。<SinceVersion v="1.116.0" />
+
+等待時間由 [`REALTIME_OPEN_RESPONSE_USAGE_WAIT_SECONDS`](./proxy/config_settings#environment-variables---reference) 控制，預設為 5 秒。`max_parallel_requests` 名額在用戶端斷線時立即釋放，因此應用程式可以在舊工作階段仍在等待時立即重新連線。如果提供者沒有在等待期間內回報用量，該工作階段會在沒有用量的情況下被記錄，Proxy 也會為該工作階段記錄一則警告。
+
+當 LiteLLM 在回答串流期間自行終止工作階段時（例如無法將用戶端訊息轉送給提供者，或在轉送提供者事件時失敗），同樣的等待也適用。用戶端會立即收到一個 `error` 事件與 `1011` 關閉，而被截斷的回答會在提供者回報其用量或等待逾時後收費。

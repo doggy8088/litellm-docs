@@ -32,6 +32,8 @@ general_settings:
 
 <Image img={require('../../img/ui_request_logs_content.png')}/>
 
+若要讓內容不進入資料庫，Logs 頁面可以改從 [Azure Blob Storage](./logging#view-request-and-response-content-on-the-logs-page) 載入內容 <SinceVersion v="1.115.0" />
+
 已知型態的 token 機密在儲存的內容中預設會被遮罩。涵蓋的型態與退出方式，請參閱 [Spend Logs 中的 Token 遮罩](./token_redaction_spend_logs.md)。提供者的請求與用戶端的回應不受影響。
 
 ### 為單一金鑰或團隊關閉提示儲存 {#turn-off-prompt-storage-for-a-key-or-team}

@@ -182,6 +182,7 @@ general_settings:
       auth: boolean                   # Enable LiteLLM authentication (Enterprise)
       forward_headers: boolean        # Forward all incoming headers
       include_subpath: boolean        # If true, forwards requests to sub-paths (default: false)
+      strip_litellm_params: boolean   # If false, forwards body keys named like LiteLLM params as sent (default: true)
       timeout: float                  # Optional: per-endpoint upstream timeout (seconds). Overrides pass_through_request_timeout
       methods: list[string]           # Optional: HTTP methods (e.g., ["GET", "POST"]). If not specified, all methods are supported.
       default_query_params:           # Optional: Default query parameters sent with every request
@@ -247,6 +248,63 @@ general_settings:
 |---------|----------|
 | `include_subpath: false`（預設） | 只會轉送 `/custom-api` |
 | `include_subpath: true` | `/custom-api`、`/custom-api/v1/chat`、`/custom-api/anything` 都會被轉送 |
+
+### LiteLLM 會讀取的請求主體鍵 {#request-body-keys-litellm-reads}
+
+在自訂直通端點上，LiteLLM 會在轉送請求之前，先讀取 JSON 請求主體的頂層鍵。
+
+| 主體鍵 | LiteLLM 會如何處理 |
+|----------|---------------------------|
+| `metadata`、`litellm_metadata` | 將這些項目加入 LiteLLM 傳給記錄回呼的中繼資料。兩者都必須是 JSON 物件 |
+| `model_list` | 拒絕請求，即使 `general_settings.allow_client_side_credentials` 為 `true` 也一樣 |
+| [`all_litellm_params`](https://github.com/BerriAI/litellm/blob/main/litellm/types/utils.py) 中的任何其他名稱（例如 `tags`、`id`、`order` 或 `fallbacks`） | 將它讀作該請求的 LiteLLM 設定 |
+| 憑證、端點、定價與記錄整合鍵（例如 `api_base`、`client_id`、`vertex_project`、`input_cost_per_token`、`pricing_currency` 或 `langfuse_secret_key`）。在 `metadata` 內，相同的鍵會被拒絕（Vertex AI 專案與位置鍵，以及 Azure Entra ID 鍵（例如 `client_id`、`client_secret` 與 `tenant_id`）除外）。`extra_body` 或 `litellm_embedding_config` 內的相同鍵也會被拒絕。 | 除非 `general_settings.allow_client_side_credentials` 為 `true`，否則以 401 拒絕請求 |
+| `custom_body` | 將它的值作為請求主體傳送至上游 |
+| `query_params` | 將它的項目作為查詢參數傳送至上游，並在轉送的主體中保留該鍵 |
+| `stream` | 為 `true` 時串流回傳上游回應，並在轉送的主體中保留該鍵 |
+
+預設情況下，LiteLLM 會從它傳遞的主體中移除 `all_litellm_params` 列出的每個鍵，以及 `pricing_currency`。那是 400 多個鍵，因此如果您的上游在自己的 API 中使用其中一個鍵（例如 JSON-RPC 的 `id` 或 `order` 物件），請求傳到上游時這些鍵就會被移除。不在清單上的任何鍵（例如 `user`）都會原封不動地通過。
+
+若要檢查某個鍵是否在清單上，只要用您的 proxy 正在執行的 LiteLLM 版本把它印出來即可。
+
+```bash
+python -c "from litellm.types.utils import all_litellm_params; print('\n'.join(sorted(all_litellm_params)))"
+```
+
+#### 原樣轉送主體 {#forward-the-body-as-sent}
+
+<SinceVersion v="1.116.0" />
+
+在端點上設定 `strip_litellm_params: false`，即可依用戶端傳送的原樣轉送這些鍵。
+
+```yaml
+general_settings:
+  pass_through_endpoints:
+    - path: "/orders"
+      target: "https://orders.example.com/v1/orders"
+      strip_litellm_params: false
+```
+
+```bash
+curl -X POST http://localhost:4000/orders \
+  -H "Authorization: Bearer <your-litellm-api-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}'
+```
+
+上游會收到 `{"id": 7, "metadata": {"source": "checkout"}, "order": {"sku": "a-1"}, "params": {"q": "hi"}}`。沒有這項設定時，它只會收到 `{"params": {"q": "hi"}}`。
+
+LiteLLM 會在轉送之前解析 JSON 主體並重新編碼（無論有沒有這項設定）。上游看到的是相同的鍵與值，只是並非用戶端的確切位元組。因此像 `1e2` 這樣的值會變成 `100.0`，而對原始主體的簽章將不再相符。
+
+在指向 LLM 提供者的任何端點上，請保留預設值。Anthropic 等提供者會以 400 拒絕未知的主體鍵（例如 `tags`）。
+
+LiteLLM 仍會依上表從它自己的主體副本讀取那些鍵。[端點上的防護欄](./pass_through_guardrails.md)也會檢查轉送的鍵（包括 `metadata`）。如果防護欄或呼叫前 hook 改變了用戶端傳送的值（例如遮蔽 `metadata` 中的電子郵件，或在用戶端的 `metadata.tags` 中加入標籤），上游就會看到改變後的值，而在該 hook 之後執行的任何防護欄也會看到改變後的值。LiteLLM 或 hook 加入 `metadata` 的鍵，以及 LiteLLM 從 `x-litellm-tags` 標頭合併進來的標籤，會留在 LiteLLM 內部，不會被轉送。如果 LiteLLM 在 hook 執行之前就取代了用戶端的值（例如它用標頭標籤換掉的 `metadata.tags` 字串或 `metadata: null`），上游就會看到用戶端原本傳送的值。
+
+`strip_litellm_params: false` 不會解除憑證、端點、定價與記錄整合鍵的 401，因為該檢查發生在請求到達端點之前。
+
+當允許用戶端憑證，且金鑰或團隊的中繼資料中有 `allow_client_pricing_override: true` 時，使用預設值的端點會對 `pricing_currency` 回傳 400，因為 LiteLLM 只在 `/v1/chat/completions` 上做貨幣換算。使用 `strip_litellm_params: false` 時，該端點只會像其他鍵一樣將它原樣通過。
+
+這項設定也適用於透過 `POST /config/pass_through_endpoint` 建立的端點。省略 `strip_litellm_params` 的更新只會保留該端點目前的值。如果 API 收到一個它無法讀作 `true` 或 `false` 的值（例如 `flase`），它會回傳 422。設定檔會為該端點保留預設值，並為每個工作程序記錄一則指出相關路徑的錯誤，因此 proxy 的其他端點仍會啟動。在該值修正之前，該端點會繼續提供請求服務，但不會出現在 `GET /config/pass_through_endpoint`、Admin UI 的端點清單與公開的 Model Hub 中，即使設定了 `show_in_model_hub: true` 也一樣。
 
 ### 將金鑰與團隊限制於特定路由 {#restricting-keys-and-teams-to-routes}
 
@@ -424,17 +482,6 @@ curl --location 'http://0.0.0.0:4000/v1/messages' \
     "messages": [{"role": "user", "content": "Hello, world"}]
   }'
 ```
-
----
-
-## 教學 - 將 Azure OpenAI Assistants API 加入為直通端點 {#tutorial---add-azure-openai-assistants-api-as-a-pass-through-endpoint}
-
-在這部影片中，我們將把 Azure OpenAI Assistants API 加入為 LiteLLM Proxy 的直通端點。
-
-<iframe width="840" height="500" src="https://www.loom.com/embed/12965cb299d24fc0bd7b6b413ab6d0ad" frameBorder="0" allowFullScreen></iframe>
-
-<br/>
-<br/>
 
 ---
 

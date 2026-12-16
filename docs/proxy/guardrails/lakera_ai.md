@@ -82,16 +82,16 @@ litellm --config config.yaml --detailed_debug
 <Tabs>
 <TabItem label="未成功的呼叫" value = "not-allowed">
 
-預期這會失敗，因為請求中的 `ishaan@berri.ai` 是 PII
+預期這會失敗，因為請求中的 `bob@example.com` 是 PII
 
 ```shell showLineNumbers title="Curl Request"
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["lakera-guard"]
   }'
@@ -142,7 +142,7 @@ curl -i http://localhost:4000/v1/chat/completions \
 ```shell showLineNumbers title="Curl Request"
 curl -i http://localhost:4000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer sk-npnwjPQciVRok5yNZgKmFQ" \
+  -H "Authorization: Bearer sk-your-key" \
   -d '{
     "model": "{{openai_small}}",
     "messages": [

@@ -1283,7 +1283,7 @@ except Exception as e:
 
 ### 上下文管理（Beta） {#context-management-beta}
 
-Anthropic 的 [內容編輯](https://docs.claude.com/en/docs/build-with-claude/context-editing) API 可讓您自動清除較舊的工具結果或思考區塊。LiteLLM 現在在您呼叫 Anthropic 模型時會轉送原生 `context_management` 負載，並自動附加所需的 `context-management-2025-06-27` beta 標頭。
+Anthropic 的 [內容編輯](https://docs.claude.com/en/docs/build-with-claude/context-editing) API 可讓您自動清除較舊的工具結果或思考區塊。LiteLLM 現在在您呼叫 Anthropic 模型時會轉送原生 `context_management` 負載，並自動附加所需的 `context-management-2025-06-27` beta 標頭。在[某些情況下](../claude_code_context_management.md#clear_thinking_20251015-without-thinking)，若送出的請求未啟用思考，LiteLLM 會移除其中的 `clear_thinking_20251015` 編輯，因為 Claude 在該情況下只會回傳 400。
 
 ```python
 from litellm import completion

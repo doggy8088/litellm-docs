@@ -48,7 +48,7 @@ litellm --config config.yaml
 
 | 提供者或功能 | 版本 |
 |---------------------|---------|
-| [Gemini Decision 1](./providers/gemini.md#decisions) | `v1.111.0-rc.1`，以及 1.108.x LTS 系列的 `v1.108.16` |
+| [Gemini Decision 1 與 Gemini Decision 2](./providers/gemini.md#decisions) | `v1.111.0-rc.1`，以及 1.108.x LTS 系列的 `v1.108.16` |
 | vLLM、Microsoft Foundry、來自 `usage.cost` 的 OpenRouter 支出 | `v1.104.3` |
 | Databricks 服務端點、Cloudflare Clef 上的圖片輸入、Cloudflare Clef-omni 上的[音訊與視訊輸入](#audio-and-video-input)、TypeSafe 圖片與 box 問題 | `v1.106.0` |
 | Databricks `ai_decide`、Fireworks AI、Laya 與 Bespoke Nimble（包含 Add Model 表單），以及部署自己的 [`supports_box_questions`](#box-questions-on-other-deployments) 值（在設定與 SDK 中） | `v1.107.0-rc.1` |
@@ -65,7 +65,7 @@ litellm --config config.yaml
 | 虛擬金鑰、預算、速率限制 | 是 | 一般的代理金鑰驗證 |
 | 負載平衡、備援 | 是 | 像 `/chat/completions` 一樣經過路由器 |
 | 圖片輸入 | OpenAI、Gemini、Cloudflare Clef、Nace（除 `drex-v2.0` 外的每個模型 id）與 TypeSafe | TypeSafe 需要 `TypeSafe-Danger-Zone-Images: true` 標頭。其他提供者回傳 400，或在 `drop_params` 下丟棄圖片 |
-| 音訊與視訊輸入 | Gemini Decision 1 與 Cloudflare Clef-omni | 其他模型回傳 400，或在 `drop_params` 下丟棄 clip，除非[部署旗標](#audio-and-video-on-other-deployments)開啟 clip。`openai/` 與 `azure/` 部署無論旗標如何都拒絕 clip |
+| 音訊與視訊輸入 | Gemini Decision 1、Gemini Decision 2 與 Cloudflare Clef-omni | 其他模型回傳 400，或在 `drop_params` 下丟棄 clip，除非[部署旗標](#audio-and-video-on-other-deployments)開啟 clip。`openai/` 與 `azure/` 部署無論旗標如何都拒絕 clip |
 | JSON 輸入 | OpenAI | `azure/` 部署會像 OpenAI 一樣把這些部分繼續往下傳。其他提供者（包含 Microsoft Foundry）會回傳一個指名 `input_json` 的 400，或在 `drop_params` 下丟棄這些部分 |
 | 串流 | 否 | |
 
@@ -74,7 +74,7 @@ litellm --config config.yaml
 | 提供者 | 範例模型 | 憑證 | LiteLLM 端點 | 圖片 |
 |----------|---------------|-------------|------------------|--------|
 | [OpenAI](https://developers.openai.com/api/docs/guides/decisions) | `openai/gpt-6-luna` | `OPENAI_API_KEY`，可選 `OPENAI_BASE_URL` | `/v1/decisions` | 是 |
-| [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/systemone` | 是 |
+| [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-2` 或 `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/decisions`、`/v1/systemone` | 是 |
 | [TypeSafe Jev](https://docs.typesafe.ai/api) | `typesafe/jev-latest` | `TYPESAFE_API_KEY`，可選 `TYPESAFE_API_BASE` | `/v1/systemone` | 搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) |
 | [OpenRouter](./providers/openrouter.md#decisions-jev) | `openrouter/typesafe/jev-1.14` | `OPENROUTER_API_KEY`，可選 `OPENROUTER_API_BASE` | `/v1/systemone` | 否 |
 | [Fireworks AI](https://docs.fireworks.ai) (private preview) | `fireworks_ai/accounts/fireworks/routers/rune` | `FIREWORKS_AI_API_KEY` 或 `FIREWORKS_API_KEY`，可選 `FIREWORKS_API_BASE` | `/v1/systemone` | 否 |
@@ -96,7 +96,7 @@ litellm --config config.yaml
 
 LiteLLM 在兩種格式之間轉換，因此您呼叫的路由不會限制您能使用哪個提供者。OpenAI 接收 OpenAI 格式的主體，Gemini 接收其原生 Decisions 格式，其他提供者接收 System One 主體。答案以您呼叫的路由的格式回來。OpenAI `input` 的文字部分會被連接成 System One 的 `state`，而 System One 問題在送到 OpenAI 時以其鍵命名
 
-Gemini Decision 1 回答 yes/no、choice 與 rubric score 問題，支援文字、圖片與行內音訊/視訊輸入。每個請求最多接受 16 張圖片，解碼後的圖片資料總共最多 20 MiB，包含 LiteLLM 下載的遠端圖片。訊息輸入保留文字與圖片的順序。Box 問題回傳 400。PDF 與遠端音訊/視訊 URL 不在 LiteLLM 的 Decisions 輸入結構描述中對應。每次請求的 `api_base` 或 `base_url` 覆寫需要在同一個請求中有明確的 `api_key`，否則回傳 400，即使部署有金鑰也一樣。請以自己的金鑰設定自訂部署 URL。請參閱 [Gemini 設定](./providers/gemini.md#decisions)
+Gemini Decision 1 與 Gemini Decision 2 回答 yes/no、choice 與 rubric score 問題，支援文字、圖片與行內音訊/視訊輸入。每個請求最多接受 16 張圖片，解碼後的圖片資料總共最多 20 MiB，包含 LiteLLM 下載的遠端圖片。訊息輸入保留文字與圖片的順序。Box 問題回傳 400。PDF 與遠端音訊/視訊 URL 不在 LiteLLM 的 Decisions 輸入結構描述中對應。每次請求的 `api_base` 或 `base_url` 覆寫需要在同一個請求中有明確的 `api_key`，否則回傳 400，即使部署有金鑰也一樣。您可以以自己的金鑰設定自訂部署 URL。請參閱 [Gemini 設定](./providers/gemini.md#decisions)。
 
 沒有 `@cf/` 前綴的 Cloudflare 模型名稱會被擴展為 `@cf/cloudflare/<model>`，而 Cloudflare 回傳的 `{"result": ...}` 信封會被拆開，讓回應與其他提供者有相同的形狀。在 Databricks 上，模型是裸的服務端點名稱，`DATABRICKS_API_BASE` 指向 `https://<workspace-host>/serving-endpoints`，因此請求會送到該端點的 `/invocations` 路由。`databricks/ai_decide` 則改為呼叫同一個工作區上 `/api/2.0/ai-functions/ai-decide` 的 `ai_decide` AI Function，這需要開啟 `ai_decide` 預覽，且不回報權杖使用量。在 Microsoft Foundry 上，模型是您的部署名稱，`AZURE_AI_API_BASE` 是資源主機 `https://<resource>.services.ai.azure.com`。專案範圍的基礎位址，例如 `https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1`，會被修剪回主機。Azure 不讓您把部署命名為 `Microsoft-Decision-1`，因此請以其他名稱部署它，並設定 `base_model`，讓成本追蹤能找到價格
 
@@ -442,7 +442,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 
 ## 音訊與視訊輸入 {#audio-and-video-input}
 
-Gemini Decision 1 與 Cloudflare Clef-omni 會連同文字一起讀取音訊與視訊 clip。將它們放在頂層的 `audio` 與 `videos` 欄位中，在 `/v1/systemone` 上放在 `state` 旁邊，或在 `/v1/decisions` 上放在 `input` 旁邊。一個請求最多接受 4 段音訊 clip 與 2 段視訊 clip。每段 clip 是一個 base64 data URL，例如 `data:audio/wav;base64,...` 或 `data:video/mp4;base64,...`，在 `;base64` 之前不帶例如 `;codecs=` 的媒體類型參數，或是一個物件，例如 `{"content_type": "audio/wav", "base64": "..."}`。`null` 或空清單表示沒有該類 clip。其他形式的 clip，或 clip 數量更多的請求，會在呼叫提供者之前得到 400。LiteLLM 檢查 clip 的數量與形式，以及音訊 clip 的媒體類型以 `audio/` 開頭、視訊 clip 以 `video/` 開頭。clip 長度、大小與確切格式的限制由提供者決定。
+Gemini Decision 1、Gemini Decision 2 與 Cloudflare Clef-omni 會連同文字一起接受音訊與視訊 clip。將它們放在頂層的 `audio` 與 `videos` 欄位中，在 `/v1/systemone` 上放在 `state` 旁邊，或在 `/v1/decisions` 上放在 `input` 旁邊。一個請求最多接受 4 段音訊 clip 與 2 段視訊 clip。每段 clip 是一個 base64 data URL，例如 `data:audio/wav;base64,...` 或 `data:video/mp4;base64,...`，在 `;base64` 之前不帶例如 `;codecs=` 的媒體類型參數，或是一個物件，例如 `{"content_type": "audio/wav", "base64": "..."}`。`null` 或空清單表示沒有該類 clip。其他形式的 clip，或 clip 數量更多的請求，會在呼叫提供者之前得到 400。LiteLLM 檢查 clip 的數量與形式，以及音訊 clip 的媒體類型以 `audio/` 開頭、視訊 clip 以 `video/` 開頭。clip 長度、大小與確切格式的限制由提供者決定。
 
 ```yaml showLineNumbers
 model_list:
@@ -472,7 +472,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM 讀取成本對照來決定哪些模型接受 clip，而成本對照只標記 `cloudflare/clef-omni`。傳送給其他模型的 clip 會在呼叫提供者之前得到一個指名 `audio` 或 `videos` 的 400。開啟 `drop_params` 時，LiteLLM 會改為丟棄它們（不論格式是否正確），並傳送請求的其餘部分。`openai/` 與 `azure/` 上的部署無論其旗標如何都拒絕 clip。
+LiteLLM 查看成本對照來判斷哪些模型接受 clip，而成本對照標記了 `gemini/gemini-decision-1`、`gemini/gemini-decision-2` 與 `cloudflare/clef-omni`。`v1.116.0-rc.1` 之前版本內附的成本對照不包含 `gemini/gemini-decision-2`，因此使用該對照的 proxy 需要 [Gemini 頁面上的部署旗標](./providers/gemini.md#decisions)。傳送給其他模型的 clip 會在呼叫提供者之前得到一個指名 `audio` 或 `videos` 的 400。開啟 `drop_params` 時，LiteLLM 會改為丟棄它們（不論格式是否正確），並傳送請求的其餘部分。`openai/` 與 `azure/` 上的部署無論其旗標如何都拒絕 clip。
 
 ### 其他部署上的音訊與視訊 {#audio-and-video-on-other-deployments}
 

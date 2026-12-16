@@ -47,6 +47,7 @@ FIPS 映像會在啟動時檢查加密環境。在以下情況下，它會以說
 | 儲存的祕密 | 以 AES-256-GCM 加密，不論 `encryption_algorithm` 的設定為何，金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生 |
 | MCP 工作階段 | 金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生，並以主金鑰作為上下文，因此輪替任一金鑰都會結束開啟中的 MCP 工作階段 |
 | MCP OAuth 橋接 | 金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生。`dcr_bridge: true` 的授權以 FIPS 提供者的 AES-256-GCM 封存 |
+| 工作階段與 MCP 狀態 token | `litellm_login_` 工作階段 token、Control Plane SSO return-to cookie，以及 MCP 狀態 token（`tools/list` 分頁游標與互動 token）會以 FIPS 提供者的 AES-256-GCM 封存，所用金鑰以 KBKDF 從 `LITELLM_SALT_KEY` 衍生 |
 | HS256 token | 以 FIPS 提供者的 HMAC 簽署 |
 | AWS Signature Version 4 | 在 FIPS 模組內簽署，由 LiteLLM 的 Rust 簽署器與 botocore 進行。botocore 需要至少 10 個字元的 AWS secret access key，否則會以說明此事的錯誤失敗 |
 | Python 的對外 TLS | TLS 1.2 或更新版本，不使用 RSA 金鑰交換或 ChaCha20。若 `SSL_SECURITY_LEVEL` 沒有留下任何 TLS 1.2 密碼套件，則只提供 TLS 1.3，只支援 TLS 1.2 的伺服器會失敗 |

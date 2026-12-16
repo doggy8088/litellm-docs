@@ -81,18 +81,18 @@ curl -i http://localhost:4000/v1/chat/completions \
   -d '{
     "model": "{{openai_small}}",
     "messages": [
-      {"role": "user", "content": "hi my email is ishaan@berri.ai"}
+      {"role": "user", "content": "hi my email is bob@example.com"}
     ],
     "guardrails": ["cato-protected-app"]
   }'
 ```
 
-如果設定正確，由於 `ishaan@berri.ai` 會被 Cato Networks AI Security Guard 偵測為 PII，您將會收到類似以下內容、狀態碼為 `400 Bad Request` 的回應：
+如果設定正確，由於 `bob@example.com` 會被 Cato Networks AI Security Guard 偵測為 PII，您將會收到類似以下內容、狀態碼為 `400 Bad Request` 的回應：
 
 ```json
 {
   "error": {
-    "message": "\"ishaan@berri.ai\" detected as email",
+    "message": "\"bob@example.com\" detected as email",
     "type": "None",
     "param": "None",
     "code": "400"

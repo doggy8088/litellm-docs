@@ -27,7 +27,7 @@ import Image from '@theme/IdealImage';
 | Antigravity | CLI | [Google 訂閱](../../integrations/antigravity_subscription.md) 或 [隨用隨付閘道](../../integrations/antigravity_gateway.md) | [Virtual keys](../../integrations/antigravity_gateway.md#use-a-virtual-key) |
 | Hermes | CLI | [SSO](./hermes_sso.md) | [Virtual keys](./hermes.md) |
 
-**Desktop & Cowork** 指南使用一份共用的閘道設定，包括 Code 工作階段，以及啟用時的 Chat。請參閱 [Claude 官方部署總覽](https://claude.com/docs/third-party/claude-desktop/overview)。其他執行環境的下拉選單會連結到各自的設定指南：[Cursor](../../tutorials/cursor_integration.md)、[Gemini CLI](../../tutorials/litellm_gemini_cli.md)、[GitHub Copilot](../../tutorials/github_copilot_integration.md)、[OpenClaw](../../tutorials/openclaw_integration.md)、[OpenCode](../../tutorials/opencode_integration.md) 與 [Qwen Code](../../tutorials/litellm_qwen_code_cli.md)。
+**Desktop & Cowork** 指南使用單一共用的閘道設定（包括 Code 工作階段，以及啟用時的 Chat）。請參閱 [Claude 官方部署總覽](https://claude.com/docs/third-party/claude-desktop/overview)。其他執行環境的下拉選單會連結到各自的設定指南：[Cursor](../../tutorials/cursor_integration.md)、[Gemini CLI](../../tutorials/litellm_gemini_cli.md)、[GitHub Copilot](../../tutorials/github_copilot_integration.md)、[OpenClaw](../../tutorials/openclaw_integration.md)、[OpenCode](../../tutorials/opencode_integration.md) 與 [Qwen Code](../../tutorials/litellm_qwen_code_cli.md)。
 
 ## 每個用戶端支援哪些功能 {#what-each-client-supports}
 
@@ -50,17 +50,17 @@ import Image from '@theme/IdealImage';
 
 | 用戶端 | 靜態金鑰 | 登入，不需手動發行長效金鑰 | 授權 | 一鍵設定 |
 |---|---|---|---|---|
-| Claude Code | `ANTHROPIC_AUTH_TOKEN` 中的虛擬金鑰 | [Claude 應用程式閘道 SSO、Lite CLI SSO 或 Claude 訂閱](../../tutorials/claude_code_gateway.md) | 透過 IdP 的 SSO：最多 5 位使用者免費，超過則需 Enterprise | `lite configure claude` |
+| Claude Code | `ANTHROPIC_AUTH_TOKEN` 中的虛擬金鑰 | [Claude 應用程式閘道登入、Lite CLI 登入或 Claude 訂閱](../../tutorials/claude_code_gateway.md) | 透過 IdP 的 SSO：最多 5 位使用者免費，超過則需 Enterprise | `lite configure claude` |
 | Claude Desktop & Cowork | Gateway API 金鑰 | [互動式 OIDC](../../tutorials/claude_desktop_cowork.md) | Enterprise（JWT 驗證） | 無 |
 | Codex CLI | 透過 `env_key` 的虛擬金鑰 | [將 `lite auth print-token` 作為提供者 `auth` 指令](./codex_cli_sso.md) | 透過 IdP 的 `lite login`：最多 5 位 SSO 使用者免費，超過則需 Enterprise | `lite configure codex` |
 | ChatGPT Desktop 中的 Codex | 透過 `env_key` 與 `~/.codex/.env` 的虛擬金鑰 | [相同的 `auth` 指令](./codex_chatgpt_desktop_sso.md)，因為應用程式會讀取相同的 `config.toml` | 透過 IdP 的 `lite login`：最多 5 位 SSO 使用者免費，超過則需 Enterprise | 與 Codex CLI 相同 |
 | Hermes CLI | 透過 `key_env` 的虛擬金鑰 | [將 `lite auth print-token` 作為 `key_cmd`](./hermes_sso.md) | 透過 IdP 的 `lite login`：最多 5 位 SSO 使用者免費，超過則需 Enterprise | 無 |
 
-每種登入流程都會使用與使用者 LiteLLM 身分與團隊相關聯的短效權杖。這些流程移除了管理員原本必須發行、分發與輪替的長效虛擬金鑰
+每種登入流程都會使用綁定使用者 LiteLLM 身分與團隊的短效權杖。這移除了管理員原本必須發行、分發與輪替的長效虛擬金鑰之需求。
 
 對於大規模部署，每種登入路徑都需要 Enterprise 授權。透過身分提供者的 SSO 在 5 位使用者以內免費，而 JWT 驗證在任何規模都屬於 Enterprise。未授權的代理程式會以 `403 JWT Auth is an enterprise only feature` 拒絕 JWT 驗證。請參閱 [Enterprise](../../enterprise.md)
 
-[`lite configure`](../../auto_router/user_setup.md) 會將提供的憑證寫入用戶端的設定檔。對於 Codex，它會以純文字 `Authorization: Bearer` 標頭的形式寫入 `config.toml`，位於 `http_headers` 下，且不含 `env_key`，因此當長效金鑰不應存放在磁碟上時，請使用上方的登入選項
+[`lite configure`](../../auto_router/user_setup.md) 會將憑證寫入用戶端的設定檔。對於 Codex，它會以純文字 `Authorization: Bearer` 標頭的形式寫入 `config.toml`，位於 `http_headers` 下，且不含 `env_key`。因此若您不想讓長效金鑰存放在磁碟上，請使用上方的登入選項。
 
 ## 功能取捨 {#feature-tradeoffs}
 

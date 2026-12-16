@@ -10,7 +10,7 @@ description: 為持續運作的 Moyai 安裝選擇 Docker Compose、Helm 或 AWS
 | --- | --- | --- |
 | 具備 Docker Compose 的伺服器 | [Docker 發布套件](#docker-compose) | 預設為 Modal，或 AWS Lambda MicroVM |
 | 具備 Lambda MicroVM 與 Bedrock 存取權的 AWS 帳號 | [EC2 快速入門](./aws.md) | 您 AWS 帳號中的 Lambda MicroVM |
-| EKS 叢集 | [使用 Helm 安裝](./helm.md) | [Lambda MicroVM](./helm.md#eks-with-lambda-workspaces) 或[叢集內的隔離 pod](./helm.md#eks-with-kubernetes-computers) |
+| EKS 叢集 | [使用 Helm 安裝](./helm.md) 或[使用 Terraform 部署叢集內 pod](./terraform.md) | [Lambda MicroVM](./helm.md#eks-with-lambda-workspaces) 或[叢集內的隔離 pod](./helm.md#eks-with-kubernetes-computers) |
 | GKE Standard 叢集 | [使用 gVisor 節點集區安裝（預覽）](./gke.md) | 每個作用中的工作區一個 gVisor pod |
 | 其他 Kubernetes 叢集 | [Moyai Helm chart](#kubernetes) | 預設為 Modal |
 

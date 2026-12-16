@@ -122,7 +122,7 @@ class CostBreakdown(TypedDict, total=False):
 | `mcp_tool_call_metadata` | `Optional[StandardLoggingMCPToolCall]` | MCP（Model Context Protocol）工具呼叫資訊與成本追蹤 |
 | `applied_guardrails` | `Optional[List[str]]` | 已套用的 guardrail 名稱清單 |
 | `usage_object` | `Optional[dict]` | 來自 LLM 提供者的原始用量物件 |
-| `cold_storage_object_key` | `Optional[str]` | 供冷儲存擷取用的 S3/GCS 物件金鑰 |
+| `cold_storage_object_key` | `Optional[str]` | 供冷儲存擷取用的物件金鑰（S3）或檔案路徑（Azure Blob Storage） |
 
 ## 標準記錄向量儲存請求 {#standardloggingvectorstorerequest}
 

@@ -1858,6 +1858,8 @@ general_settings:
   store_prompts_in_spend_logs: true
 ```
 
+`cold_storage_custom_logger: azure_storage` 搭配 [Azure Blob Storage](./proxy/logging#view-request-and-response-content-on-the-logs-page) 回呼時，運作方式相同 <SinceVersion v="1.115.0" />
+
 2. 以沒有 `previous_response_id` 的方式送出請求 1（新工作階段）
 
 透過送出不指定前一個回應 ID 的請求，開始新的對話。

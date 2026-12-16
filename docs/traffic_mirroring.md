@@ -72,11 +72,23 @@ model_list:
 </TabItem>
 </Tabs>
 
+## Responses 與 Anthropic Messages {#responses-and-anthropic-messages}
+
+<SinceVersion v="1.113.5" />
+
+除了 `/v1/chat/completions` 之外，`silent_model` 也會鏡像 `/v1/responses`（`aresponses`）與 `/v1/messages`（`anthropic_messages`）請求。與 chat completions 不同，這兩個端點上的鏡像呼叫一律以 `stream=False` 送出，即使主要請求使用串流也一樣。
+
+在呼叫靜默模型之前，LiteLLM 會檢查呼叫者是否被允許存取它，以及是否在其預算內；任一檢查失敗時就會略過鏡像。鏡像呼叫不會計入靜默模型的每模型速率限制。
+
+當請求或靜默模型設定了 MCP 工具（`mcp_servers` 或 `type: "mcp"` 的工具）、`background` 或 `conversation` 時，當靜默模型設定了主要請求未執行的防護欄時，或當呼叫者提供上游認證或覆寫（例如 `api_key`、`api_base` 或 `extra_body` 覆寫；`extra_body.tools` 下的函式工具結構描述不列入該檢查）時，LiteLLM 會略過 `/v1/responses` 與 `/v1/messages` 上的鏡像。
+
+當主要請求解析為 `store: false` 時（來自呼叫者、路由預設值或主要部署），鏡像呼叫也會送出 `store: false`，即使靜默模型部署設定 `store: true` 也一樣。如同 chat completions，在請求 `metadata` 或 `litellm_metadata` 中送出 `is_silent_experiment` 不會停用鏡像。
+
 ## 串流請求 {#streaming-requests}
 
 <SinceVersion v="1.103.0" />
 
-鏡像呼叫會跟隨主要請求的 `stream` 旗標。串流請求會以串流呼叫的方式鏡像，LiteLLM 會在背景將鏡像串流讀取到底，因此靜默模型的支出記錄資料列與記錄回呼會取得串流時序，例如第一個 token 的時間。非串流請求則以非串流呼叫的方式鏡像。較早的版本一律以 `stream=False` 鏡像。
+在 chat completions 上，鏡像呼叫會跟隨主要請求的 `stream` 旗標。串流請求會以串流呼叫的方式鏡像，LiteLLM 會在背景將鏡像串流讀取到底，因此靜默模型的支出記錄資料列與記錄回呼會取得串流時序，例如第一個 token 的時間。非串流請求則以非串流呼叫的方式鏡像。較早的版本一律以 `stream=False` 鏡像。在 `/v1/responses` 與 `/v1/messages` 上，鏡像呼叫一律以 `stream=False` 送出。
 
 ## 多個靜默模型 {#multiple-silent-models}
 
@@ -105,7 +117,7 @@ model_list:
 1. **收到請求**：對模型群組發出請求（例如 `primary-model`）。
 2. **選取部署**：LiteLLM 從群組中挑選一個部署。
 3. **主要呼叫**：LiteLLM 對主要部署發出呼叫。
-4. **鏡像**：對於 `silent_model` 中的每個模型，LiteLLM 會以與主要請求相同的 `stream` 旗標，觸發對該模型的背景呼叫。
+4. **鏡像**：對於 `silent_model` 中的每個模型，LiteLLM 會觸發對該模型的背景呼叫（在 chat completions 上使用與主要請求相同的 `stream` 旗標，在 `/v1/responses` 與 `/v1/messages` 上使用 `stream=False`）。
    - 對於 **Sync** 呼叫：為每個靜默模型啟動一個背景執行緒。
    - 對於 **Async** 呼叫：使用 `asyncio.create_task`。
 5. **隔離**：背景呼叫會使用原始請求參數的 `deepcopy`，並設定 `metadata["is_silent_experiment"] = True`。它也會移除記錄 ID，以防止使用量追蹤中的衝突。支出記錄與記錄回呼會將該呼叫標記為鏡像呼叫，如 [在記錄中尋找鏡像呼叫](#find-mirrored-calls-in-logs) 所述。

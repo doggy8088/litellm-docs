@@ -106,6 +106,8 @@ export MAX_PAYLOAD_SIZE_FOR_DEBUG_LOG=102400
 
 callback 酬載（傳送到 Langfuse 等）包含訊息內容。大型 base64 字串會在記錄酬載中自動截斷為大小佔位符。
 
+這涵蓋 data URI，例如內嵌圖片與檔案、Anthropic base64 來源資料，以及 OpenAI `input_audio` 資料 <SinceVersion v="1.116.0" />。提供者仍會收到完整內容，因為只有送到回呼的副本會被變更。
+
 您可以控制截斷閾值：
 
 ```bash
