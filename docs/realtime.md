@@ -270,14 +270,12 @@ ws.on("open", function open() {
 ws.on("message", function incoming(message) {
     const data = JSON.parse(message);
     if (data.type === "error") {
-        // Guardrail block is sent as an error event before the connection closes
-        console.error("Guardrail error:", data.error.message);
+        console.error(data.error.type, data.error.message);
     }
 });
 
 ws.on("close", function close(code, reason) {
     console.log("Closed:", code, reason.toString());
-    // code 1011 = blocked by guardrail at pre_call
 });
 ```
 
@@ -298,23 +296,25 @@ async def main():
             import json
             data = json.loads(msg)
             if data["type"] == "error":
-                print("Guardrail blocked:", data["error"]["message"])
-                break
+                print(data["error"]["type"], data["error"]["message"])
 
 asyncio.run(main())
 ```
 
-當防護欄封鎖請求時，代理程式會透過 WebSocket 傳送一個 `error` 事件，然後關閉連線：
+當防護欄封鎖一則訊息或一段口語回合時，代理程式會透過 WebSocket 傳送一個 `error` 事件：
 
 ```json
 {
     "type": "error",
     "error": {
-        "type": "guardrail_error",
-        "message": "Guardrail blocked this request: <reason>"
+        "type": "guardrail_violation",
+        "message": "<block reason>",
+        "code": "content_policy_violation"
     }
 }
 ```
+
+在 OpenAI 上，工作階段在封鎖後仍會保持開啟。`litellm_content_filter` 防護欄可以改為關閉它（使用 `on_violation: end_session` 或 `end_session_after_n_fails`），但 Bedrock 防護欄會忽略這兩項設定。關於封鎖在 Bedrock Nova Sonic 上的作用，以及防護欄本身失敗時會發生什麼事，請參閱 [Realtime API 防護欄](/docs/proxy/guardrails/realtime_guardrails)。
 
 ## 記錄 {#logging}
 

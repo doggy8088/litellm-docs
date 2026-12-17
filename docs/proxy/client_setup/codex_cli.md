@@ -11,7 +11,7 @@ import Image from '@theme/IdealImage';
 
 :::tip 使用您的 ChatGPT 訂閱
 
-若要保留您自己的 ChatGPT 登入，並將其請求透過閘道傳送，請依照 [ChatGPT 訂閱設定](../../tutorials/openai_codex_byok.md)。該流程會傳送另一把 LiteLLM 金鑰，並將訂閱驗證保留在 Codex 中。
+若要保留您自己的 ChatGPT 登入，並讓它透過閘道傳送，請依照 [ChatGPT 訂閱設定](../../tutorials/openai_codex_byok.md)。該流程會傳送另一把 LiteLLM 金鑰，並保留您的 Codex 訂閱驗證。在[原生路由](../../tutorials/openai_codex_byok.md#native-mixed-models)上，Codex 的 `/model` 選擇器會顯示 ChatGPT 的模型，以及您的金鑰可使用的其他 LiteLLM 模型，兩者並列呈現。
 
 :::
 

@@ -486,13 +486,14 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 
 ## OpenAI Fine Tuned 模型 {#openai-fine-tuned-models}
 
+OpenAI 將於 2027 年 1 月 14 日關閉這些基礎模型，每個 fine-tuned model 都會隨其基礎模型一同停止運作（[OpenAI 棄用說明](https://developers.openai.com/api/docs/deprecations)）。
+
 | 模型名稱                | 函式呼叫                                                          |
 |---------------------------|-----------------------------------------------------------------|
-| fine tuned `gpt-4-0613`    | `response = completion(model="ft:gpt-4-0613", messages=messages)`     |
-| fine tuned `gpt-4o-2024-05-13` | `response = completion(model="ft:gpt-4o-2024-05-13", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0125` | `response = completion(model="ft:gpt-3.5-turbo-0125", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-1106` | `response = completion(model="ft:gpt-3.5-turbo-1106", messages=messages)` |
-| fine tuned `gpt-3.5-turbo-0613` | `response = completion(model="ft:gpt-3.5-turbo-0613", messages=messages)` |
+| fine tuned `gpt-4.1-2025-04-14` | `response = completion(model="ft:gpt-4.1-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4.1-mini-2025-04-14` | `response = completion(model="ft:gpt-4.1-mini-2025-04-14", messages=messages)` |
+| fine tuned `gpt-4o-2024-08-06` | `response = completion(model="ft:gpt-4o-2024-08-06", messages=messages)` |
+| fine tuned `gpt-4o-mini-2024-07-18` | `response = completion(model="ft:gpt-4o-mini-2024-07-18", messages=messages)` |
 
 ## [BETA] 將所有 .completions 請求路由至 Responses API（更佳品質） {#beta-route-all-completions-requests-to-responses-api-better-quality}
  啟用後，LiteLLM 會將來自 `litellm.completion()` 與 proxy `/chat/completions` 端點的 OpenAI 流量，透過 [Responses API](https://platform.openai.com/docs/api-reference/responses) 而非 Chat Completions 傳送。該路徑通常更符合 OpenAI 最新的模型行為與品質（例如，GPT‑5 類模型的 reasoning 輸出）。

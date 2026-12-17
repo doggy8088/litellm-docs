@@ -6,6 +6,9 @@ import Image from '@theme/IdealImage';
 
 可讓身分識別提供者（Okta、Azure AD、OneLogin 等）在 LiteLLM 上自動化使用者與團隊（群組）的佈建、更新與取消佈建。
 
+對於公開 LDAP 的目錄，[LDAP 團隊同步](../proxy/ldap_sync.md) 會定期讀取群組，並維護現有 LiteLLM 使用者的團隊成員資格。它不會佈建或刪除使用者、刪除團隊，也不會處理登入。每個團隊請只使用一個成員資格來源，以免 LDAP 與 SCIM 互相覆寫彼此的名單。
+
+
 本教學將逐步引導您將您的 IDP 連接到 LiteLLM SCIM 端點。
 
 ### SCIM 支援的 SSO 提供者 {#supported-sso-providers-for-scim}

@@ -9,11 +9,11 @@
 | `true_passthrough` | 無；在 LiteLLM 層是匿名的 | 用戶端的 `Authorization`，原樣不變 | 不會記錄 | LiteLLM 應完全不加任何驗證，且上游是唯一的閘口 |
 | `oauth_delegate` | 需要（LiteLLM 金鑰 / SSO / JWT） | 呼叫者隨接入一起提供的獨立上游 bearer | 會記錄，並以接入身分為索引 | 您希望 LiteLLM 繼續對路由進行閘控與觀測，而上游負責工具授權 |
 
-這兩種模式在探索時都會原樣回傳上游的受保護資源中繼資料，因此用戶端一律會對真正的上游發行者進行授權。
+預設情況下，兩種模式都會原封不動回傳上游的受保護資源中繼資料。使用 `oauth_delegate` 時，您可以[提供用戶端專屬中繼資料](#client-specific-metadata)，並使用公開的 LiteLLM URL 作為 resource。
 
 預設情況下，這兩種模式都會按呼叫者送出的內容轉送 token，不解碼也不交換，並將驗證留給上游 MCP 伺服器。若要在轉送前於閘道強制執行 JWT 簽章、發行者、到期時間、受眾與範圍檢查，請設定選用的[每伺服器 token 聲明檢查](#validating-forwarded-token-audiences-and-scopes)。如果呼叫者的 token 是為了其他資源所鑄造，這兩種模式都無法讓它可用，此時您應改用 [`oauth2_token_exchange`](#audience-locked-tokens-passthrough-or-token-exchange)。
 
-兩者還會另外採用一個互不相干的 `dcr_bridge` 旗標，來變更僅支援 OAuth 的用戶端發現其授權伺服器的位置。對於無法自行向上游 IdP 註冊或無法送出兩組獨立憑證的用戶端，請將其開啟，例如 OpenCode、Claude Code、Cursor 和 Claude Desktop。請參閱 [閘道代管登入（DCR 橋接）](#gateway-hosted-sign-in-dcr-bridge)。
+如果用戶端無法向上游身分提供者註冊，或無法送出兩組獨立憑證，請使用[閘道代管登入（DCR 橋接）](#gateway-hosted-sign-in-dcr-bridge)。
 
 ## 受眾鎖定的 token：透傳或 token 交換 {#audience-locked-tokens-passthrough-or-token-exchange}
 
@@ -118,14 +118,14 @@ mcp_servers:
     auth_type: oauth_delegate
 ```
 
-與 `true_passthrough` 的原因相同，不需要用戶端憑證。不同之處在於請求：呼叫者會送出兩組憑證。
+在此設定中，呼叫者會送出兩組憑證。您可以不在 LiteLLM 設定中放入上游 OAuth 用戶端憑證。
 
 ### 運作方式 {#how-it-works-1}
 
 - 呼叫者以 `x-litellm-api-key` 中的 LiteLLM 憑證進行接入。
 - 上游 token 放在 `Authorization` 中（若為彙總請求，則放在 `x-mcp-<alias>-authorization` 中）。
 - LiteLLM 驗證接入後，只轉送上游 bearer，絕不轉送接入憑證。
-- 在尚未有上游 token 時，LiteLLM 會回傳一個指向閘道 `oauth-protected-resource` well-known 的 `401`，而該 well-known 會原樣代理上游中繼資料。
+- 如果呼叫者尚無上游 token，LiteLLM 會回傳 `401`。`WWW-Authenticate` 標頭會告訴用戶端要到哪裡取得受保護資源中繼資料。
 
 ```mermaid
 sequenceDiagram
@@ -155,6 +155,53 @@ Client->>LiteLLM: MCP 請求 + x-litellm-api-key（無上游 token）
 
 :::
 
+### 提供用戶端專屬中繼資料 {#client-specific-metadata}
+
+<SinceVersion v="1.116.0" />
+
+有些上游 MCP 伺服器會為每個 client ID 提供不同的受保護資源中繼資料（PRM）文件。如果用戶端連線到 `/mcp/docs`，卻收到伺服器的預設 resource URL，它可能會在登入前就拒絕該文件。
+
+每個 client ID 使用一筆 `oauth_delegate` 項目，並保持 `dcr_bridge` 關閉。將 `upstream_resource_metadata_url` 設為該用戶端的公開 JSON 文件。該 URL 必須與上游 MCP 伺服器使用相同的 scheme、host 與 port。請省略憑證與 URL fragment。直接提供該文件，不要重新導向或壓縮，並將其保持在 1 MiB 以內。
+
+如果用戶端預期使用公開的 LiteLLM URL，請向您的身分提供者註冊該 URL，並確認上游 MCP 伺服器接受為它發行的 token。然後啟用 `use_litellm_resource_url`。如果提供者要求上游 resource URL，請保持關閉。
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  docs:
+    transport: http
+    auth_type: oauth_delegate
+    url: https://tools.example.com/mcp?client_id=docs
+    upstream_resource_metadata_url: https://tools.example.com/.well-known/oauth-protected-resource/tools?client_id=docs
+    use_litellm_resource_url: true
+    resource_metadata_cache_ttl_seconds: 300
+```
+
+將 `tools.example.com` 換成您的上游 host，並將兩個查詢字串中的 `docs` 換成您的上游 client ID。請保持公開 MCP 路由不帶查詢參數。
+
+#### 驗證公開文件 {#verify-the-public-document}
+
+將 `gateway.example.com` 換成您的 LiteLLM host。取得 `/mcp/docs` 的 `401` 回應中的 URL。
+
+```bash
+curl -fsS https://gateway.example.com/.well-known/oauth-protected-resource/mcp/docs
+```
+
+預期會得到 HTTP `200`，以及一份包含 `"resource": "https://gateway.example.com/mcp/docs"` 的 JSON 文件。對於 `/docs/mcp`，請改為取得 `/.well-known/oauth-protected-resource/docs/mcp`。LiteLLM 只會將 `resource` 改為符合所請求的路由。上游的 `authorization_servers`、範圍與擴充欄位仍為公開。
+
+如果文件無效或無法取得，LiteLLM 會回傳 `502`。請檢查所設定的 URL 與上游回應。每個 worker 會將失敗快取最多 30 秒，並在到期後的第一個請求時取得新文件。
+
+#### 選擇儀表板發行者 {#choose-the-dashboard-issuer}
+
+MCP 用戶端會遵循文件中的 `authorization_servers` 清單。對於儀表板登入，LiteLLM 會依序嘗試每個發行者的探索 URL，直到找到可用的授權與 token 端點。當有多個發行者時，LiteLLM 會將剩餘時間分配給各發行者及其 URL，因此緩慢的請求可能會在整體期限前逾時。
+
+在共用 host 上，省略 `issuer` 的回應可能會指向預設租用戶。將 `issuer` 設為目標租用戶的 URL，以要求跨 worker 符合。如果您的提供者省略 `issuer`，請保持未設定，並直接設定 `authorization_url` 與 `token_url`。已設定的發行者優先於手動端點。
+
+如果該發行者缺少註冊端點，請將 `client_id` 設為已向它註冊的既有用戶端。對於動態註冊，請選擇支援它的發行者，或在手動端點旁設定 `registration_url`。
+
+對於其他 origin 上的端點，請使用 HTTPS。LiteLLM 會依其對外 URL 政策檢查這些 URL，並要求驗證原封不動回傳每個 URL。
+
+重新載入伺服器設定即可重新整理已解析的儀表板端點。中繼資料快取 TTL 適用於公開文件。探索失敗後，儀表板會在 30 秒後重試，並在重複失敗後將延遲增加至最多 15 分鐘。
+
 ### 安全性權衡 {#security-trade-offs-1}
 
 - 接受流程一律會執行，因此沒有匿名入口。
@@ -167,6 +214,9 @@ Client->>LiteLLM: MCP 請求 + x-litellm-api-key（無上游 token）
 |-------|------|------|
 | `auth_type` | 是 | 必須為 `oauth_delegate`。 |
 | `url` | 是 | 上游 MCP 伺服器 URL。 |
+| `upstream_resource_metadata_url` | 否 | <SinceVersion v="1.116.0" /> 從此 URL 取得用戶端專屬的公開 JSON 文件。 |
+| `use_litellm_resource_url` | 否 | <SinceVersion v="1.116.0" /> 設為 `true` 可將公開的 LiteLLM 路由作為 `resource` 回傳。預設為 `false`。 |
+| `resource_metadata_cache_ttl_seconds` | 否 | <SinceVersion v="1.116.0" /> 每個 worker 將文件快取 1 到 86,400 秒。預設為 300 秒。 |
 
 在請求時：接受在 `x-litellm-api-key` 中，上游 token 在 `Authorization: Bearer <upstream-token>` 中（或在聚合請求中，特定伺服器的 `x-mcp-<alias>-authorization` 中）。
 
@@ -254,7 +304,7 @@ LiteLLM 對這些伺服器不持有上游 token，因此建立與編輯表單無
 
 ## Gateway 托管登入（DCR 橋接） {#gateway-hosted-sign-in-dcr-bridge}
 
-僅支援 OAuth 的 MCP 用戶端（OpenCode、Claude Code、Cursor、Claude Desktop）會透過對 discovery 中繼資料所宣告的任一授權伺服器執行單一 Dynamic Client Registration（RFC 7591）加上 PKCE 流程來連線。它們：
+有些 MCP 用戶端僅支援對探索中繼資料中的授權伺服器執行單一 Dynamic Client Registration（RFC 7591）加上 PKCE 流程。這些用戶端：
 
 - 沒有預先由上游 IdP 提供的用戶端憑證。
 - 無法在上游 token 旁再送出獨立的 LiteLLM 憑證。
@@ -262,7 +312,7 @@ LiteLLM 對這些伺服器不持有上游 token，因此建立與編輯表單無
 因此，純粹的 `true_passthrough` 請求與雙標頭 `oauth_delegate` 請求都不適用於它們。`dcr_bridge` 標誌解決了這個落差：
 
 - **On:** LiteLLM 在 discovery 期間宣告自己為授權伺服器，並代管 `/{server_name}/register`、`/{server_name}/authorize` 與 `/{server_name}/token`。用戶端會透過 gateway 註冊並登入，而 LiteLLM 會在這些端點背後執行上游 OAuth。
-- **Off:** LiteLLM 原封不動轉送上游伺服器自己的 OAuth 中繼資料。適用於已在上游 IdP 註冊，或可直接對其執行 DCR 的用戶端。
+- **Off:** 用戶端會向上游提供者進行授權。它們可以使用既有註冊，或直接向該提供者註冊。對於 `oauth_delegate`，您可以[設定用戶端專屬中繼資料](#client-specific-metadata)。
 
 設定位置：
 

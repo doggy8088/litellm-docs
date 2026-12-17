@@ -102,6 +102,8 @@ response = client.post("/azure/openai/v1/fine_tuning/jobs", json={
 # { "model": "gpt-4o-mini", "training_file": "file-2dbc75...", "validation_file": "file-2dbc75..." }
 ```
 
+Azure 已將 `gpt-4o-mini` 列為已淘汰，因此唯一仍能微調它的訂閱，是已經部署過它的訂閱（[Azure 模型淘汰排程](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)）。
+
 ## 請求流程 - 任一端點 {#request-flow---any-endpoint}
 
 這適用於**任何** OpenAI 或 Azure passthrough 端點，不只微調。相同的 path/query/body 掃描會在每個請求上執行；下方範例使用的是 body 中含有 managed file ID 的微調工作。

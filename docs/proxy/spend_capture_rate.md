@@ -1,6 +1,6 @@
 ---
 title: 提供者成本對帳
-description: 比較 LiteLLM 為 OpenAI、Amazon Bedrock、Azure 與 Vertex AI 追蹤的支出與各提供者開立帳單的金額，並可透過警示、Prometheus gauge、管理端點與 Usage 分頁查看。
+description: 比較 LiteLLM 為 OpenAI、Anthropic、Amazon Bedrock、Azure 與 Vertex AI 追蹤的支出與各提供者開立帳單的金額，並可透過警示、Prometheus gauge、管理端點與 Usage 分頁查看。
 ---
 
 # 提供者成本對帳 {#provider-cost-reconciliation}
@@ -17,7 +17,7 @@ capture_rate = captured_spend / provider_spend
 
 1.0 的比率表示提供者開立帳單的每一美元都經由 LiteLLM，且已完成定價。低於 1.0 表示請求是透過 LiteLLM 之外的路徑到達提供者（直接 API 金鑰、其他閘道），或是 LiteLLM 的成本追蹤遺漏了支出。高於 1.0 表示 LiteLLM 的定價高於帳單金額
 
-支援四個提供者：OpenAI、[Amazon Bedrock](#amazon-bedrock)、[Azure](#azure) 與 [Google Vertex AI](#google-vertex-ai)。LiteLLM 端一律是 `LiteLLM_DailyUserSpend` 資料表，依該提供者的 `custom_llm_provider` 值加總（OpenAI 是 `openai` 與 `text-completion-openai`）。OpenAI 端是
+支援五個提供者：OpenAI、[Anthropic](#anthropic)、[Amazon Bedrock](#amazon-bedrock)、[Azure](#azure) 與 [Google Vertex AI](#google-vertex-ai)。LiteLLM 端一律是 `LiteLLM_DailyUserSpend` 資料表，依該提供者的 `custom_llm_provider` 值加總（OpenAI 是 `openai` 與 `text-completion-openai`）。OpenAI 端是
 [Organization Costs API](https://platform.openai.com/docs/api-reference/usage/costs)
 （`GET https://api.openai.com/v1/organization/costs` 搭配 `bucket_width=1d`），以 OpenAI Admin API 金鑰讀取。
 對於其他所有提供者，手動比對方式仍請參考 [除錯成本差異](../troubleshoot/cost_discrepancy)
@@ -41,6 +41,36 @@ export OPENAI_ADMIN_KEY="sk-admin-..."
 ```bash
 export OPENAI_ADMIN_API_BASE="https://<your-openai-environment>/v1"
 ```
+
+## Anthropic {#anthropic}
+
+將 `anthropic` 加入 `providers` 後，帳單就是 Anthropic Admin API 的成本端點（`GET https://api.anthropic.com/v1/organizations/analytics/cost` 搭配 `time_bucket_width=1d`），而擷取到的支出則是 LiteLLM 在 `custom_llm_provider` `anthropic` 與 `anthropic_text` 下追蹤到的所有內容。那是傳送到 Anthropic 自家 API 的流量。透過 Amazon Bedrock、Vertex AI、Azure 或任何其他提供者呼叫的 Claude，仍會留在該提供者的資料列上。
+
+請在 Claude Console 的組織設定下建立一組 Admin API 金鑰，並將其設定到 proxy 上作為 `ANTHROPIC_ADMIN_KEY`。Anthropic 會拒絕在此端點使用一般 API 金鑰，因此您的部署所使用的 `ANTHROPIC_API_KEY` 在這裡無法使用。Admin 金鑰只會讀取計費資料，絕不會提供請求。
+
+```bash
+export ANTHROPIC_ADMIN_KEY="<your-anthropic-admin-key>"
+```
+
+```yaml
+general_settings:
+  spend_capture_rate_check:
+    providers: ["anthropic"]
+    anthropic_workspace_ids: []
+```
+
+| 設定 | 預設值 | 意義 |
+| --- | --- | --- |
+| `anthropic_workspace_ids` | `[]` | 用來限制帳單範圍的 Anthropic workspace ids。留空表示整個組織。擷取到的支出不會套用範圍，因此請列出 LiteLLM 的 Anthropic 金鑰所屬的每個 workspace |
+
+| 環境變數 | 意義 |
+| --- | --- |
+| `ANTHROPIC_ADMIN_KEY` | 必要。用來讀取帳單的 Anthropic Admin API 金鑰 |
+| `ANTHROPIC_ADMIN_API_BASE` | Admin API 基底。未設定時為 `https://api.anthropic.com/v1`，帳單會從 `$ANTHROPIC_ADMIN_API_BASE/organizations/analytics/cost` 讀取 |
+
+Anthropic 以美分回報金額，LiteLLM 會將其換算為美元，且每一天都是 UTC 日期。Anthropic 每個請求最多接受 31 天，因此 LiteLLM 會將較長的範圍拆成多個請求。
+
+有四項限制適用。此端點處於 beta 階段，LiteLLM 會傳送固定的 `anthropic-beta` 標頭（`analytics-usage-cost-2026-08-24`）；如果 Anthropic 淘汰該版本，在 LiteLLM 升級之前將無法讀取 Anthropic 帳單。Priority Tier 支出不在這份成本資料中，因此使用 Priority Tier 的組織，其帳單會偏低、比率會偏高。帳單涵蓋組織或所列 workspace 中的每一種成本類型與每一把金鑰，因此 LiteLLM 之外的 Anthropic 用量會拉低比率。Workspace 只能在設定中指定：`GET /spend/capture_rate` 沒有 workspace 參數，且對 Anthropic 會忽略 `project_ids`。
 
 ## Amazon Bedrock {#amazon-bedrock}
 
@@ -123,7 +153,7 @@ general_settings:
 ```yaml
 general_settings:
   spend_capture_rate_check:
-    providers: ["openai"]        # default ["openai"]; "bedrock", "azure" and "vertex_ai" are also supported
+    providers: ["openai"]        # default ["openai"]; "anthropic", "bedrock", "azure" and "vertex_ai" are also supported
     threshold: 0.9               # default 0.9, alert when the rate over the window is under it
     upper_threshold: 1.1         # default 1.1, also alert when the rate is over it; null never alerts on a rate above 1.0
     lookback_days: 7             # default 7, days in the window, 1 to 180
@@ -133,7 +163,7 @@ general_settings:
 
 | Key | Default | 作用 |
 | --- | --- | --- |
-| `providers` | `["openai"]` | 要檢查的提供者：`openai`、`bedrock`、`azure`、`vertex_ai` |
+| `providers` | `["openai"]` | 要檢查的提供者：`openai`、`anthropic`、`bedrock`、`azure`、`vertex_ai` |
 | `threshold` | `0.9` | 當窗口內的比率低於此值時發出警示。大於 0 且最多 1 |
 | `upper_threshold` | `1.1` | 當窗口內的比率高於此值時也發出警示。需大於 1。設為 `null` 則永遠不會對高於 1.0 的比率發出警示 |
 | `lookback_days` | `7` | 要比較的 UTC 日期，結束於最後一個已結算的日期。1 到 180 |
@@ -152,7 +182,7 @@ general_settings:
 
 每次排程執行都會將讀取到的帳單儲存到 `LiteLLM_ProviderDailyBilledSpend` 資料表，每個提供者每個 UTC 日期一列：已開立帳單的美元金額、擷取時間，以及讀取時所用計費篩選條件與端點的雜湊。端點與 Admin UI 會讀取這些資料列，並僅對未儲存的日期呼叫提供者，因此排程檢查已涵蓋的範圍不需要任何提供者呼叫。只有排程檢查會寫入；按需讀取永遠不會寫入
 
-已儲存的日期僅在讀取要求帳單的相同切片時才會重用：相同的 OpenAI 專案 ids、Bedrock 服務、連結帳戶與角色、Azure 範圍與服務名稱、匯出資料表、服務名稱與專案 ids，以及相同的端點覆寫。使用不同篩選條件的讀取會前往提供者。資料表每個提供者每天只保留一列，因此保留的是排程檢查的篩選條件，而再次讀取某一天時，會採用提供者的最新數字。雜湊不包含憑證本身，因此在您於相同端點後方更換金鑰或身分之後，已儲存的日期仍會繼續使用，直到排程檢查將其覆寫為止
+已儲存的日期僅在讀取要求帳單的相同切片時才會重用：相同的 OpenAI 專案 ids、Anthropic workspace ids、Bedrock 服務、連結帳戶與角色、Azure 範圍與服務名稱、匯出資料表、服務名稱與專案 ids，以及相同的端點覆寫。使用不同篩選條件的讀取會前往提供者。資料表每個提供者每天只保留一列，因此保留的是排程檢查的篩選條件，而再次讀取某一天時，會採用提供者的最新數字。雜湊不包含憑證本身，因此在您於相同端點後方更換金鑰或身分之後，已儲存的日期仍會繼續使用，直到排程檢查將其覆寫為止
 
 當 proxy 在具備此資料表的版本上啟動時，會由 migration 建立該資料表。它僅存放金額
 
@@ -197,7 +227,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | --- | --- | --- | --- |
 | `start_date` | yes | | 第一個 UTC 日期，`YYYY-MM-DD`，包含當日 |
 | `end_date` | yes | | 最後一個 UTC 日期，`YYYY-MM-DD`，包含當日 |
-| `provider` | no | `openai` | 要比較的提供者：`openai`、`bedrock`、`azure` 或 `vertex_ai` |
+| `provider` | no | `openai` | 要比較的提供者：`openai`、`anthropic`、`bedrock`、`azure` 或 `vertex_ai` |
 | `threshold` | no | `0.9` | 低於此比率時，`below_threshold` 為 true。大於 0 且最多 1 |
 | `upper_threshold` | no | `1.1` | 高於此比率時，`above_threshold` 為 true。需大於 1 |
 | `project_ids` | no | | 用來限制帳單範圍的 OpenAI 專案 ids。可重複傳入多個。省略時，會使用 `spend_capture_rate_check.openai_project_ids`，未設定時則為整個組織。擷取到的支出不會套用範圍 |
@@ -232,7 +262,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | `422` | 某個查詢參數驗證失敗，例如格式錯誤的日期或落在 (0, 1] 之外的 `threshold` |
 | `500` | proxy 沒有資料庫 |
 | `502` | 無法讀取提供者的帳單。detail 會帶有提供者的狀態與訊息 |
-| `503` | proxy 上未設定提供者的計費憑證或必要設定，例如 `OPENAI_ADMIN_KEY`、Azure 範圍或匯出資料表 |
+| `503` | proxy 上未設定提供者的計費憑證或必要設定，例如 `OPENAI_ADMIN_KEY`、`ANTHROPIC_ADMIN_KEY`、Azure 範圍或匯出資料表 |
 
 ## Admin UI {#admin-ui}
 
@@ -257,7 +287,7 @@ LiteLLM 會依據其自己的
 
 OpenAI 的成本 API 可能會比實際用量落後幾個小時，因此最近一天的數值在穩定前可能會偏低。這也是排程視窗預設停在三天前的另一個原因。當帳單需要更久才結算時，請將 `settle_days` 設得更高
 
-其他提供者（例如 Anthropic）尚未串接。對於這些情況，請參閱
+其他提供者尚未串接。對於這些情況，請參閱
 [除錯成本差異](../troubleshoot/cost_discrepancy)
 
 ## 另請參閱 {#see-also}

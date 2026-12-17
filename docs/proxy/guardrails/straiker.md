@@ -136,6 +136,22 @@ curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
 
 呼叫者身分取自 LiteLLM 自己的金鑰、團隊與使用者記錄，因此建立帶有別名與使用者的虛擬金鑰會自動將每次呼叫歸屬。OpenAI `user` 欄位會被帶入，作為代表其進行呼叫的終端使用者。
 
+## 工作階段與 coding 工具 {#sessions-and-coding-tools}
+
+<SinceVersion v="1.116.0" />
+
+Straiker 會將同一段對話的請求歸為一個工作階段。使用 `sk_agt_` 金鑰時，LiteLLM 會依下列順序傳送它找到的第一個工作階段 ID：
+
+1. `x-claude-code-session-id` 標頭，由 Claude Code 傳送
+2. `x-parent-session-id` 標頭，讓子代理程式的請求加入啟動它的對話
+3. LiteLLM 為該請求找到的工作階段，來自 `x-litellm-session-id`、請求 metadata 中的 `session_id`，或另一個用戶端標頭，例如 `x-opencode-session-id`
+4. `x-session-affinity` 標頭
+5. 由呼叫者、系統提示與第一則訊息衍生出的 ID
+
+由於 `x-parent-session-id` 排在 `x-litellm-session-id` 之前，同時傳送兩者的請求會被歸到父層之下。`x-claude-code-session-id`、`x-parent-session-id` 與 `x-session-affinity` 標頭接受最多 200 個字母、數字、`_`、`.`、`:` 或 `-`，且後兩者至少需要 8 個。LiteLLM 會忽略任何其他值，並仍會檢查該請求。
+
+LiteLLM 也會將自己的版本、用戶端 `User-Agent` 的前 200 個字元，以及 `x-parent-session-id`、`x-session-affinity` 與 `x-opencode-session-id` 標頭傳送給 Straiker，讓 Straiker 能分辨是哪個 coding 工具發出了請求。傳送給模型的請求不會改變。
+
 ## 支援的參數 {#supported-parameters}
 
 `api_key` 為必要。沒有環境變數回退，因此請在設定中指定。

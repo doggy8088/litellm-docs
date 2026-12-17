@@ -138,6 +138,6 @@ LiteLLM 會在 WebSocket 開啟時檢查虛擬金鑰。它會先從 `Authorizati
 
 ## 限制 {#limits}
 
-防護欄不會在 Live 工作階段上執行。當 `pre_call`、`post_call` 或 `realtime_input_transcription` 防護欄適用於該工作階段時，LiteLLM 會傳送一個說明 `Guardrails are not supported on OpenAI Live sessions` 的 `error` 事件，並以代碼 1011 關閉工作階段。這包含附加到金鑰的防護欄，以及 `default_on: true` 的防護欄，因此其中一種模式下的 `default_on` 防護欄會關閉代理上的每一個 Live 工作階段。其他模式的防護欄，例如 `during_call`，以及 `guardrails` 查詢參數不會關閉工作階段，而工作階段會在沒有它們的情況下執行。
+防護欄不會在 Live 工作階段上執行。如果工作階段有 `pre_call`、`post_call` 或 `realtime_input_transcription` 防護欄，LiteLLM 會傳送一個說明 `Guardrails are not supported on OpenAI Live sessions` 的 `error` 事件，並以代碼 1011 關閉工作階段。這同時適用於金鑰上的防護欄，以及 `default_on: true` 的防護欄，因此其中一種模式下的 `default_on` 防護欄會關閉代理上的每一個 Live 工作階段。不要指望金鑰或團隊的[選擇退出](/docs/proxy/guardrails/realtime_guardrails#turn-off-global-guardrails-for-a-key-or-team)能讓 Live 工作階段啟動。目前在這條 WebSocket 路由上確實可以，但在 WebRTC 上不行，無論金鑰或團隊是否選擇退出，工作階段都會被拒絕。其他模式的防護欄（例如 `during_call`）以及 `guardrails` 查詢參數不會關閉工作階段，工作階段會在沒有它們的情況下執行。
 
 LiteLLM 會在 WebSocket 路由上，以及以 `POST /v1/live/sessions` 建立的 WebRTC 工作階段上檢查與計費 Live 工作階段。`/v1/live/sessions/{session_id}/` 下的呼叫控制路由（例如 `hangup` 與 `accept`），在代理上沒有 Live 路由。`/openai/v1/live/sessions` 上的 [OpenAI pass-through](/docs/pass_through/openai_passthrough) 會把請求當作一般 pass-through 呼叫轉發給 OpenAI，而 LiteLLM 不會把它們當作 Live 工作階段計費，因此它們的使用永遠不會計入金鑰支出或預算。代理管理員可以將金鑰的 `allowed_routes` 設為 `["/v1/live/sessions"]`，讓金鑰留在 Live 路由上。

@@ -27,7 +27,7 @@ LiteLLM 位於您的呼叫端與模型提供者之間，因此其控制項涵蓋
 
 **如何啟用。** 在 `config.yaml` 中的 `guardrails:` 下新增防護欄，並使用 `mode: pre_call`（或在延遲比阻擋更重要時使用 `during_call`），然後設定 `default_on: true` 使其在每個請求上執行，或將其附加到特定金鑰、團隊或請求。未定義防護欄之前不會掃描任何內容；`default_on` 為 false
 
-**已知限制。** 防護欄是分類器，因此經過精心構造的注入可繞過任何一個。請將它們視為其中一層，並與 LLM03 控制項搭配，讓成功注入後可採取的行動盡量少。內建偵測回呼只會在 completion、text completion、embeddings、image generation、moderation 與 audio transcription 呼叫上執行，因此 `/v1/messages` 與 `/v1/responses` 流量會跳過它；對這些路由請使用帶有 `mode: pre_call` 的防護欄。該回呼也會在非 HTTP 錯誤時失敗開放，將被拒絕的輸入以 INFO 等級記錄，且其向量相似度選項尚未實作，因此只有啟發式與 LLM 檢查會執行。跨模態載荷只有在您設定會檢查它們的防護欄時才會被掃描：Content Filter 的圖片描述路徑是選用功能，且每個請求都會耗用一次 vision 呼叫；chat 請求中的音訊與檔案部分，以及 MCP 呼叫中的圖片部分，會未經掃描就送往提供者；Azure Prompt Shield 整合會在未附加文件的情況下送出訊息。上游 MCP 伺服器傳回的工具描述不會被掃描或固定，因此伺服器可在您核准後變更工具自稱的用途（[PR #43283](https://github.com/BerriAI/litellm/pull/43283) 正在審查中）。只有 [Content Filter](./guardrails/realtime_guardrails#supported-guardrail-mode) 支援 realtime 輸入轉錄模式
+**已知限制。** 防護欄是分類器，因此經過精心構造的注入可繞過任何一個。請將它們視為其中一層，並與 LLM03 控制項搭配，讓成功注入後可採取的行動盡量少。內建偵測回呼只會在 completion、text completion、embeddings、image generation、moderation 與 audio transcription 呼叫上執行，因此 `/v1/messages` 與 `/v1/responses` 流量會跳過它；對這些路由請使用帶有 `mode: pre_call` 的防護欄。該回呼也會在非 HTTP 錯誤時失敗開放，將被拒絕的輸入以 INFO 等級記錄，且其向量相似度選項尚未實作，因此只有啟發式與 LLM 檢查會執行。跨模態載荷只有在您設定會檢查它們的防護欄時才會被掃描：Content Filter 的圖片描述路徑是選用功能，且每個請求都會耗用一次 vision 呼叫；chat 請求中的音訊與檔案部分，以及 MCP 呼叫中的圖片部分，會未經掃描就送往提供者；Azure Prompt Shield 整合會在未附加文件的情況下送出訊息。上游 MCP 伺服器傳回的工具描述不會被掃描或固定，因此伺服器可在您核准後變更工具自稱的用途（[PR #43283](https://github.com/BerriAI/litellm/pull/43283) 正在審查中）。只有 [Content Filter](./guardrails/realtime_guardrails#supported-guardrail-modes) 支援 realtime 輸入轉錄模式
 
 ## LLM02 Sensitive Information Disclosure {#llm02-sensitive-information-disclosure}
 

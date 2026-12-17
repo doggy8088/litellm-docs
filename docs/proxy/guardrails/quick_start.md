@@ -292,7 +292,7 @@ litellm_settings:
 
 ### 略過旗標適用於何處 {#where-the-skip-flags-apply}
 
-**這些適用於哪裡：** **統一** guardrail 路徑（實作 `apply_guardrail` 並透過 LiteLLM 的訊息轉譯層執行的提供者），適用於 **OpenAI Chat Completions**（`/v1/chat/completions`）與 **Anthropic Messages**（`/v1/messages`）。範例包括 Presidio、Bedrock guardrails、`litellm_content_filter`、OpenAI Moderation、Generic Guardrail API，以及定義 `apply_guardrail` 的自訂程式碼 guardrails。**Lakera v2** 也支援這兩個旗標，儘管其是透過直接 hook 而非統一路徑執行；請參閱 [Lakera AI](./lakera_ai#supported-params)。 **hide-secrets** 在兩條路由上同樣遵循 `skip_tool_message_in_guardrail`，但不遵循系統訊息旗標；請參閱 [Secret Detection](./secret_detection#skip-tool-results)。
+**這些適用於哪裡：** **統一** guardrail 路徑（實作 `apply_guardrail` 並透過 LiteLLM 的訊息轉譯層執行的提供者），適用於 **OpenAI Chat Completions**（`/v1/chat/completions`）、**Anthropic Messages**（`/v1/messages`），以及[即時工作階段](./realtime_guardrails#choose-which-messages-a-guardrail-screens)。範例包括 Presidio、Bedrock guardrails、`litellm_content_filter`、OpenAI Moderation、Generic Guardrail API，以及定義 `apply_guardrail` 的自訂程式碼 guardrails。**Lakera v2** 在 Chat Completions 與 Anthropic Messages 上也遵循這兩個旗標，儘管其是透過直接 hook 而非統一路徑執行（請參閱 [Lakera AI](./lakera_ai#supported-params)）。**hide-secrets** 在那兩條路由上同樣遵循 `skip_tool_message_in_guardrail`，但不遵循系統訊息旗標（請參閱 [Secret Detection](./secret_detection#skip-tool-results)）。這兩者都不會在即時工作階段上執行。
 
 **這些不適用於哪裡：** 其他僅透過原始請求上的直接 hook 執行的 guardrails（例如 Aporia、DynamoAI、Javelin、Lasso、Pangea、Model Armor、Azure Content Safety hooks、Guardrails AI、AIM、Cato Networks、tool permission、MCP security）。在其他路由也使用相同轉譯層之前，這些旗標也不適用於其他路由（例如 Responses API、embeddings、speech）。
 

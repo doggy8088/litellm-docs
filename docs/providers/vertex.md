@@ -3005,6 +3005,8 @@ print(response)
 
 ### 使用 {#usage-2}
 
+Vertex AI 僅在 `us` 與 `eu` 多區域位置調校 Gemini 3 模型，因此請將 `vertex_location` 設為其中之一。
+
 #### 1. 將 `finetune_settings` 加入您的 config.yaml {#1-add-finetune_settings-to-your-configyaml}
 ```yaml
 model_list:
@@ -3018,7 +3020,7 @@ model_list:
 finetune_settings:
   - custom_llm_provider: "vertex_ai"
     vertex_project: "adroit-crow-413218"
-    vertex_location: "us-central1"
+    vertex_location: "us"
     vertex_credentials: "/Users/ishaanjaffer/Downloads/adroit-crow-413218-a956eef1a2a8.json"
 ```
 
@@ -3030,8 +3032,8 @@ finetune_settings:
 ```python
 ft_job = await client.fine_tuning.jobs.create(
     model="{{gemini_flash}}",                  # Vertex model you want to fine-tune
-    training_file="gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl",                 # file_id from create file response
-    extra_headers={"custom-llm-provider": "vertex_ai"}, # tell litellm proxy which provider to use
+    training_file="gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",                 # file_id from create file response
+    extra_body={"custom_llm_provider": "vertex_ai"}, # tell litellm proxy which provider to use
 )
 ```
 </TabItem>
@@ -3042,10 +3044,10 @@ ft_job = await client.fine_tuning.jobs.create(
 curl http://localhost:4000/v1/fine_tuning/jobs \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
-    -H "custom-llm-provider: vertex_ai" \
     -d '{
     "model": "{{gemini_flash}}",
-    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl"
+    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",
+    "custom_llm_provider": "vertex_ai"
     }'
 ```
 </TabItem>
@@ -3063,13 +3065,13 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 
 ft_job = client.fine_tuning.jobs.create(
     model="{{gemini_flash}}",                  # Vertex model you want to fine-tune
-    training_file="gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl",                 # file_id from create file response
+    training_file="gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",                 # file_id from create file response
     hyperparameters={
         "n_epochs": 3,                      # epoch_count on Vertex
         "learning_rate_multiplier": 0.1,    # learning_rate_multiplier on Vertex
         "adapter_size": "ADAPTER_SIZE_ONE"  # type: ignore, vertex specific hyperparameter
     },
-    extra_headers={"custom-llm-provider": "vertex_ai"},
+    extra_body={"custom_llm_provider": "vertex_ai"},
 )
 ```
 </TabItem>
@@ -3080,10 +3082,10 @@ ft_job = client.fine_tuning.jobs.create(
 curl http://localhost:4000/v1/fine_tuning/jobs \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
-    -H "custom-llm-provider: vertex_ai" \
     -d '{
     "model": "{{gemini_flash}}",
-    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/sft_train_data.jsonl",
+    "training_file": "gs://cloud-samples-data/ai-platform/generative_ai/gemini/text/sft_train_data.jsonl",
+    "custom_llm_provider": "vertex_ai",
     "hyperparameters": {
         "n_epochs": 3,
         "learning_rate_multiplier": 0.1,

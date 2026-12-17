@@ -73,7 +73,7 @@ pip install 'litellm[proxy]==1.108.30'
 - **路由與備援：** 修復了在 `enforce_model_rate_limits` 下串流回應未計入部署 `tpm` 限制的問題 - [PR #57854](https://github.com/BerriAI/litellm/pull/57854)
 - **部署：** 將 `proxy` extra 改為安裝 `meteorjson` 取代 `orjson` - [PR #57934](https://github.com/BerriAI/litellm/pull/57934)
 
-每項變更都是回溯移植至 1.108 LTS 線，連結如上。Fireworks 變更也隨 [`v1.113.2`](/release_notes/v1.113.2/v1-113-2) 與 [`v1.114.0rc2`](/release_notes/v1.114.0rc2/v1-114-0-rc-2) 發佈。
+每項變更都是回溯移植至 1.108 LTS 線，連結如上。Fireworks 變更也隨 [`v1.113.2`](/release_notes/v1.113.2/v1-113-2) 與 [`v1.114.0`](/release_notes/v1.114.0/v1-114-0) 發佈。
 
 ## 完整變更記錄 {#full-changelog}
 

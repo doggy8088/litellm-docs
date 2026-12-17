@@ -129,6 +129,7 @@ general_settings:
   use_spend_logs_ledger: boolean  # if true, every request is accounted through the SpendLogs ledger. Unset or false, only customer usage requests are
   disable_requester_ip_address_logging: boolean  # if true, new spend log rows store no requester IP address
   disable_master_key_return: boolean  # turn off returning master key on UI (checked on '/user/info' endpoint)
+  disable_blog_posts: boolean  # hide LiteLLM blog content in the Admin UI for every user
   disable_retry_on_max_parallel_request_limit_error: boolean  # turn off retries when max parallel request limit is reached
   disable_reset_budget: boolean  # turn off reset budget scheduled task
   disable_adding_master_key_hash_to_db: boolean  # turn off storing master key hash in db, for spend tracking
@@ -314,6 +315,7 @@ router_settings:
 | disable_requester_ip_address_logging | boolean | `false` | <SinceVersion v="1.107.0" /> 若為 true，新的 spend log rows 會在 `LiteLLM_SpendLogs` 中將 `requester_ip_address` 儲存為 null（欄位、metadata，以及在使用 `store_prompts_in_spend_logs` 時所儲存的請求；後者也會捨棄常見的用戶端 IP 轉送標頭，例如 `x-forwarded-for` 和 `x-real-ip`，並遮蔽其其他標頭值中的 IP 位址），成功和失敗的 rows 皆然，且已儲存錯誤訊息內的 IP 位址（例如 `allowed_ips` 拒絕）會被遮蔽，因此 Admin UI 的 Logs 頁面不會顯示 IP。防護欄、記錄回呼、指標和追蹤仍會接收 IP，因此能感知 IP 的防護欄可繼續運作。設定了冷儲存時，Logs 頁面的請求檢視會從您的 bucket 載入，此設定不會改變這一點。在開啟此設定之前寫入的 rows 會保留其 IP。設定 API 接受為 true 的任何值都會將它開啟（`true`、`"true"`、`"yes"`、`"on"`、`1`）。也可在 Admin UI 的 **Settings > Router Settings > General Settings** 下切換 |
 | disable_spend_updates | boolean | `false` | 若為 true，則關閉所有支出更新到 DB。包含 key/user/team 的支出更新。 |
 | disable_master_key_return | boolean | `false` | 若為 true，則關閉在 UI 上回傳 master key。（在 '/user/info' 端點檢查） |
+| disable_blog_posts | boolean | `false` | 若為 true，Admin UI 會對每位使用者隱藏 LiteLLM 部落格內容。涵蓋範圍包括 Home 上的 What's new 與 Updates、通知鈴鐺中的最新貼文與 Blog 連結、導覽列的 Blog 選單，以及公開 model hub 上的 Blog 連結，且儀表板會停止請求 `/public/litellm_blog_posts`。管理員也可以在 Admin Settings > UI Settings > Hide blog posts for everyone 中開啟它，而在此處設定的值會優先於該開關。當儀表板無法載入 UI 設定時（例如已設定的資料庫無法使用），它會保持部落格內容隱藏。在沒有資料庫的 proxy 上，UI 設定來自此檔案與預設值，因此除非將此項設為 `true`，否則該處會顯示部落格內容。若要阻止 proxy 本身抓取遠端 feed，請設定 `LITELLM_LOCAL_BLOG_POSTS=True`。 |
 | disable_env_credential_login | boolean | `false` | 預設 `false`。若為 true，Admin UI 不再接受環境憑證（`UI_USERNAME`/`UI_PASSWORD`，或在 `UI_PASSWORD` 未設定時的 master key）；只能透過資料庫使用者與 SSO 登入。請先建立一個帶密碼的 `proxy_admin` 使用者；如果太早啟用，移除此設定並重新啟動即可恢復環境登入。[停用環境憑證登入](./ui#5-create-your-own-admin-account-and-disable-environment-credential-login) |
 | disable_retry_on_max_parallel_request_limit_error | boolean | `false` | 若為 true，則在達到最大平行請求限制時關閉重試 |
 | disable_reset_budget | boolean | `false` | 若為 true，則關閉重設預算的排程工作 |
@@ -327,6 +329,7 @@ router_settings:
 | enforce_fallback_model_access | boolean | `true` | 預設 `true`。配置在 `router_settings`（`fallbacks`、`context_window_fallbacks`、`content_policy_fallbacks`、`default_fallbacks`）中的備援只有在呼叫的金鑰、其團隊及其專案都被允許呼叫該備援模型時才會執行；未授權的目標會被略過，且當沒有剩餘目標時會回傳主要模型的錯誤。設定為 `false` 可讓備援不論模型存取權限為何都執行。[更多資訊請見此處](reliability#enforce-key-model-access-on-fallbacks) |
 | enforce_fallback_budget | boolean | `true` | 預設 `true`。配置在 `router_settings` 中的備援只有在呼叫的金鑰與使用者仍在預算內時才會執行；超出預算的目標會被略過，且當沒有剩餘目標時會回傳主要模型的錯誤。零成本的備援目標一律允許，且主要嘗試永遠不會被阻擋。設為 `false` 可讓備援不受預算限制執行。[更多資訊請見此處](reliability#enforce-budget-on-fallbacks) |
 | enable_jwt_auth | boolean | `false` | 允許 proxy 管理員透過在 claims 中包含 'litellm_proxy_admin' 的 jwt tokens 進行驗證。[JWT Tokens 文件](token_auth) |
+| ldap_sync | object | `null` | <SinceVersion v="1.113.0" /> 依排程將 LDAP 群組同步至團隊。LiteLLM 會建立缺少的團隊、加入既有使用者，並在移除成員時刪除團隊金鑰。請先以 `dry_run: true` 開始。[LDAP 設定與組態](./ldap_sync.md) |
 | enforce_user_param | boolean | `false` | 若為 true，則要求所有 OpenAI 端點請求都必須有 'user' 參數。[call hooks 文件](call_hooks)|
 | enforce_rpm_tpm_on_model_add | boolean or mapping | `false` | <SinceVersion v="1.100.0" /> 若為 `true`，`POST /model/new` 會回應 `400`，除非該模型的 `litellm_params` 設定了正數的 `rpm` 和 `tpm`。具有 `default`、`providers` 和 `models` 鍵的 mapping 則改為設定每個提供者和模型需要這兩個限制中的哪一個 <SinceVersion v="1.109.0" />。[在新模型上要求 rpm 和 tpm](model_management#require-rpm-and-tpm-on-new-models) |
 | enforce_project_model_quota | boolean or mapping | `false` | （企業功能）<SinceVersion v="1.100.0" /> 若為 `true`，`POST /project/new` 和 `POST /project/update` 會回應 `400`，除非專案上的每個模型都有正數的 `model_rpm_limit` 和 `model_tpm_limit`。具有 `default`、`providers` 和 `models` 鍵的 mapping 則改為設定每個提供者和模型需要這兩個限制中的哪一個 <SinceVersion v="1.109.0" />。[在專案模型上要求配額](project_management#require-quotas-on-project-models) |

@@ -7,11 +7,13 @@ import TabItem from '@theme/TabItem';
 
 | 功能 | 支援 | 備註 | 
 |-------|-------|-------|
-| 支援的提供者 | OpenAI, Azure OpenAI, Vertex AI | - |
+| 支援的提供者 | Azure OpenAI, Vertex AI | - |
 
 #### 請參閱在 [models.litellm.ai](https://models.litellm.ai/) 的支援模型與提供者完整清單 {#see-an-exhaustive-list-of-supported-models-and-providers-at-modelslitellmai}
 | 成本追蹤 | 尚未支援 | [如果您需要這項功能，請告訴我們](https://github.com/BerriAI/litellm/issues) |
 | 記錄 | ✅ | 可跨所有記錄整合運作 |
+
+OpenAI 已於 2026 年 12 月 15 日關閉其自助式 fine-tuning API（[OpenAI 棄用說明](https://developers.openai.com/api/docs/deprecations)）。您無法再透過 OpenAI 建立工作，也無法查詢、列出或取消既有工作。Azure OpenAI 仍支援在 `gpt-4.1`、`gpt-4.1-mini` 與 `gpt-4o-mini` 上進行 fine-tuning，至少到 2027 年 4 月，但僅限已部署該模型版本的 Azure 訂閱，因為 Azure 已棄用這三個模型（[Azure 模型淘汰時程](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule)）。從未部署這些模型的訂閱可以改為 fine-tune `gpt-oss-20b`，Azure 尚未棄用它。Azure 沒有為 `gpt-oss-20b` 提供 `Standard` 訓練，因此您只能將 `trainingType` 設為 `GlobalStandard`（[Azure fine-tuning 模型](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview#supported-models)）。
 
 將 `finetune_settings` 和 `files_settings` 加入您的 litellm config.yaml，即可使用 fine-tuning 端點。
 
@@ -27,24 +29,20 @@ model_list:
 # For /fine_tuning/jobs endpoints
 finetune_settings:
   - custom_llm_provider: azure
-    api_base: https://exampleopenaiendpoint-production.up.railway.app
+    api_base: os.environ/AZURE_API_BASE
     api_key: os.environ/AZURE_API_KEY
-    api_version: "2023-03-15-preview"
-  - custom_llm_provider: openai
-    api_key: os.environ/OPENAI_API_KEY
+    api_version: "2025-04-01-preview"
   - custom_llm_provider: "vertex_ai"
     vertex_project: "adroit-crow-413218"
-    vertex_location: "us-central1"
+    vertex_location: "us"
     vertex_credentials: "/Users/ishaanjaffer/Downloads/adroit-crow-413218-a956eef1a2a8.json"
 
 # for /files endpoints
 files_settings:
   - custom_llm_provider: azure
-    api_base: https://exampleopenaiendpoint-production.up.railway.app
-    api_key: fake-key
-    api_version: "2023-03-15-preview"
-  - custom_llm_provider: openai
-    api_key: os.environ/OPENAI_API_KEY
+    api_base: os.environ/AZURE_API_BASE
+    api_key: os.environ/AZURE_API_KEY
+    api_version: "2025-04-01-preview"
 ```
 
 ## 建立 fine-tuning 檔案 {#create-file-for-fine-tuning}
@@ -69,7 +67,7 @@ response = await client.files.create(
 curl http://localhost:4000/v1/files \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
     -H "custom-llm-provider: azure" \
-    -F purpose="batch" \
+    -F purpose="fine-tune" \
     -F file="@mydata.jsonl"
 ```
 </TabItem>
@@ -87,7 +85,10 @@ curl http://localhost:4000/v1/files \
 ft_job = await client.fine_tuning.jobs.create(
     model="gpt-4.1-2025-04-14",                   # Azure OpenAI model you want to fine-tune
     training_file="file-abc123",                 # file_id from create file response
-    extra_headers={"custom-llm-provider": "azure"}, # tell litellm proxy which provider to use
+    extra_body={
+        "custom_llm_provider": "azure",          # tell litellm proxy which provider to use
+        "trainingType": "GlobalStandard",        # Azure training type, see below
+    },
 )
 ```
 </TabItem>
@@ -98,10 +99,11 @@ ft_job = await client.fine_tuning.jobs.create(
 curl http://localhost:4000/v1/fine_tuning/jobs \
     -H "Content-Type: application/json" \
     -H "Authorization: Bearer $LITELLM_API_KEY" \
-    -H "custom-llm-provider: azure" \
     -d '{
     "model": "gpt-4.1-2025-04-14",
-    "training_file": "file-abc123"
+    "training_file": "file-abc123",
+    "custom_llm_provider": "azure",
+    "trainingType": "GlobalStandard"
     }'
 ```
 </TabItem>
@@ -110,6 +112,8 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 </TabItem>
 
 </Tabs>
+
+`GlobalStandard` 會在 Azure 有容量的任何地方進行訓練，然後將訓練資料與權重複製到該區域。如果您需要資料留在您的資源所在區域，且 Azure 在該區域為該模型提供 Standard 訓練，請使用 `Standard`。
 
 ### 請求內文 {#request-body}
 
@@ -127,7 +131,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 **型別：** `Literal["azure", "openai", "vertex_ai"]`
 
 **必要：** 是
-    要 fine-tune 的模型名稱。您可以從 [**支援的提供者**](/docs/fine_tuning#supported-hyperparameters) 中選擇其中之一
+    執行工作的提供者。LiteLLM 仍會接受 `openai`，但 OpenAI 已於 2026 年 12 月 15 日關閉其 fine-tuning API，因此這些工作將會失敗。
 
 * `training_file`
 
@@ -135,18 +139,18 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
     **必要：** 是  
     包含訓練資料的已上傳檔案 ID。
     - 關於如何上傳檔案，請參閱 **upload file**。
-    - 您的資料集必須格式化為 JSONL 檔案。
+    - 您的資料集必須是 JSONL 檔案。
 
 * `hyperparameters`
 
     **型別：** object  
     **必要：** 否  
-    fine-tuning 工作使用的超參數。
+    fine-tuning 工作中使用的超參數。
     > #### 支援的 `hyperparameters` \{#supported-hyperparameters}
     > #### batch_size
     **型別：** string or integer  
     **必要：** 否  
-    每個批次中的範例數。較大的批次大小代表模型參數更新頻率較低，但變異較小。
+    每個批次中的範例數。較大的批次大小代表模型參數更新頻率較低（但變異較小）。
     > #### learning_rate_multiplier
     **型別：** string or number  
     **必要：** 否  
@@ -155,20 +159,20 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 > #### n_epochs
     **型別：** string or integer  
     **必要：** 否  
-    訓練模型的 epoch 數量。epoch 是指完整遍歷一次訓練資料集的週期。
+    訓練模型的 epoch 數量。epoch 是完整遍歷一次訓練資料。
 
 * `suffix`
     **類型：** string 或 null  
     **必填：** 否  
     **預設：** null  
-    一個最多 18 個字元的字串，將會加入您的 fine-tuned model 名稱。
-    範例：`suffix` 為 "custom-model-name" 時，會產生類似 `ft:gpt-4o-mini:openai:custom-model-name:7p4lURel` 的 model 名稱。
+    一個最多 18 個字元的字串，將會附加到您的 fine-tuned model 名稱後。
+    範例：`suffix` 為 "custom-model-name" 時，會給您一個名為 `ft:gpt-4o-mini:openai:custom-model-name:7p4lURel` 的 model 名稱。
 
 * `validation_file`
     **型別：** string or null  
     **必要：** 否  
     包含驗證資料的已上傳檔案 ID。
-    - 如果提供，這些資料會在 fine-tuning 期間定期用來產生驗證指標。
+    - 如果有提供，這些資料會在 fine-tuning 期間定期用來產生驗證指標。
 
 * `integrations`
     **型別：** array or null  
@@ -178,7 +182,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 * `seed`
     **型別：** integer or null  
     **必要：** 否  
-    seed 會控制工作可重現性。傳入相同的 seed 與工作參數應可產生相同結果，但在少數情況下可能不同。如果未指定 seed，系統會為您產生一個。
+    seed 控制工作的可重現性。使用相同的 seed 與相同的工作參數，您應該會得到相同結果（不過在極少數情況下可能不會）。如果您未指定 seed，系統會為您產生一個。
 
 </TabItem>
 <TabItem value="example" label="請求內文範例">
@@ -186,6 +190,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 ```json
 {
   "model": "gpt-4.1-mini-2025-04-14",
+  "custom_llm_provider": "azure",
   "training_file": "file-abcde12345",
   "hyperparameters": {
     "batch_size": 4,
@@ -209,7 +214,7 @@ curl http://localhost:4000/v1/fine_tuning/jobs \
 # cancel specific fine tuning job
 cancel_ft_job = await client.fine_tuning.jobs.cancel(
     fine_tuning_job_id="123",                          # fine tuning job id
-    extra_headers={"custom-llm-provider": "azure"},       # tell litellm proxy which provider to use
+    extra_body={"custom_llm_provider": "azure"},       # tell litellm proxy which provider to use
 )
 
 print("response from cancel ft job={}".format(cancel_ft_job))
@@ -222,7 +227,7 @@ print("response from cancel ft job={}".format(cancel_ft_job))
 curl -X POST http://localhost:4000/v1/fine_tuning/jobs/ftjob-abc123/cancel \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
-  -H "custom-llm-provider: azure"
+  -d '{"custom_llm_provider": "azure"}'
 ```
 </TabItem>
 
@@ -236,7 +241,7 @@ curl -X POST http://localhost:4000/v1/fine_tuning/jobs/ftjob-abc123/cancel \
 
 ```python
 list_ft_jobs = await client.fine_tuning.jobs.list(
-    extra_headers={"custom-llm-provider": "azure"}   # tell litellm proxy which provider to use
+    extra_query={"custom_llm_provider": "azure"}   # tell litellm proxy which provider to use
 )
 
 print("list of ft jobs={}".format(list_ft_jobs))
@@ -246,10 +251,9 @@ print("list of ft jobs={}".format(list_ft_jobs))
 <TabItem value="curl" label="curl">
 
 ```shell
-curl -X GET 'http://localhost:4000/v1/fine_tuning/jobs' \
+curl -X GET 'http://localhost:4000/v1/fine_tuning/jobs?custom_llm_provider=azure' \
      -H "Content-Type: application/json" \
-     -H "Authorization: Bearer $LITELLM_API_KEY" \
-     -H "custom-llm-provider: azure"
+     -H "Authorization: Bearer $LITELLM_API_KEY"
 ```
 </TabItem>
 

@@ -277,7 +277,9 @@ Vertex AI 的 Gemini embedding 端點只提供單一內容 `embedContent`（沒�
 - **GCS URL：** `gs://bucket/path/to/file.png`（MIME 類型會根據副檔名推斷）
 - **檔案內容區塊：** `{"type": "file", "file": {...}}`，與 chat completions 接受的區塊相同，當媒體部分需要明確的 MIME 類型或影片片段時使用（見[下方](#video-clips-and-explicit-mime-types)）
 
-**支援的 MIME 類型：** `image/png`、`image/jpeg`、`audio/mpeg`、`audio/wav`、`video/mp4`、`video/quicktime`、`application/pdf`
+**支援的 MIME 類型：** `image/png`、`image/jpeg`、`image/webp`、`image/bmp`、`image/heic`、`image/heif`、`image/avif`、`audio/mpeg`、`audio/wav`、`video/mp4`、`video/quicktime`、`application/pdf`
+
+Vertex AI 為此模型[記錄](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/embedding-2)了 PNG 與 JPEG 之外的 WebP、BMP、HEIC、HEIF 與 AVIF 圖片，而以 `.webp`、`.bmp`、`.heic`、`.heif` 或 `.avif` 結尾的 `gs://` URL 會從該副檔名取得其 MIME 類型 <SinceVersion v="1.115.0" />。Gemini API 路徑（`gemini/`）仍僅支援 PNG 與 JPEG，如 Google 為該平台所[記錄](https://ai.google.dev/gemini-api/docs/embeddings)的一樣。
 
 <Tabs>
 <TabItem value="sdk" label="SDK">

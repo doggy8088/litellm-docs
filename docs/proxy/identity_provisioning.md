@@ -9,6 +9,8 @@ description: 使用 SCIM 或 JWT claim 佈建 LiteLLM 使用者與團隊、發�
 
 如果您只需要某個功能的參考文件，其專屬頁面會更深入： [SCIM 佈建](../tutorials/scim_litellm.md)、[OIDC JWT 驗證](./token_auth.md)、[JWT 到虛擬金鑰對應](./jwt_key_mapping.md)，以及 [CLI 驗證](./cli_sso.md)。
 
+如果使用者已經存在，而您只需要目錄群組來管理他們的團隊成員資格，請使用 [LDAP 團隊同步](./ldap_sync.md)。它會建立缺少的團隊並依排程協調成員資格，不會建立或刪除使用者帳戶，也不會改變您的登入流程。下方以 SCIM 為基礎的逐步指南也涵蓋使用者佈建。
+
 ---
 
 ## 您要建立的是什麼 {#what-you-are-building}

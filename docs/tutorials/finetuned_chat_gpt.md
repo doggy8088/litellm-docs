@@ -1,6 +1,6 @@
 # 使用微調的 gpt-3.5-turbo {#using-fine-tuned-gpt-35-turbo}
 LiteLLM 讓您能夠搭配您的微調 gpt-3.5-turbo 模型來呼叫 `completion`
-如果您想要依照本教學建立自訂的微調 gpt-3.5-turbo 模型：https://platform.openai.com/docs/guides/fine-tuning/preparing-your-dataset
+OpenAI 已於 2026 年 10 月 23 日前關閉所有 `gpt-3.5-turbo` 模型（包括微調模型），因此下方範例已無法執行。以 OpenAI 仍在提供服務的基礎模型微調而成的模型，在該基礎模型本身被關閉之前，仍會以其 `ft:` 名稱繼續運作。OpenAI 已於 2026 年 12 月 15 日停止接受新的微調工作（[OpenAI 淘汰公告](https://developers.openai.com/api/docs/deprecations)）。
 
 當您建立好微調模型後，就可以使用 `litellm.completion()` 來呼叫它
 

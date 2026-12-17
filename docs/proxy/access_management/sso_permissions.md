@@ -145,6 +145,8 @@ SAML_ATTRIBUTE_TEAM_IDS="teams"
 
 對於 OIDC 提供者（Okta、Google、Generic SSO），您可以將身分提供者傳回的 token 中的某個 claim 帶入使用者的 `team_ids`。每次 SSO 登入時，LiteLLM 都會讀取該 claim，並將使用者加入每個相符團隊成為成員。
 
+若要依排程從 LDAP 群組同步團隊成員資格，請參閱 [LDAP 團隊同步](../ldap_sync.md)。
+
 ### 步驟 1：讓 LiteLLM 指向包含團隊 ID 的 claim {#step-1-point-litellm-at-the-claim-containing-the-team-ids}
 
 ```yaml showLineNumbers title="config.yaml"
