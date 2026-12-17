@@ -1,8 +1,8 @@
 ---
-title: "LiteLLM v1.114.0rc1 adds spend reconciliation against provider bills and a first-token timeout"
+title: "LiteLLM v1.114.0 adds spend reconciliation against provider bills and a first-token timeout"
 description: "Adds reconciliation of recorded spend against OpenAI, Bedrock, Azure and Vertex AI bills, stream_ttft_timeout with fallbacks, Okta agent bindings and the Lyceum provider."
-slug: "v1-114-0-rc-1"
-date: 2026-12-10T01:24:39
+slug: "v1-114-0"
+date: 2026-12-16T19:31:19
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -33,26 +33,26 @@ docker run \
 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
-docker.litellm.ai/berriai/litellm:1.114.0-rc.1
+docker.litellm.ai/berriai/litellm:1.114.0
 ```
 
 </TabItem>
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install litellm==1.114.0rc1
+pip install 'litellm[proxy]==1.114.0'
 ```
 
 </TabItem>
 </Tabs>
 
-This release is published as [`ghcr.io/berriai/litellm:v1.114.0-rc.1`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.114.0-rc.1) and the full [releases page](https://github.com/BerriAI/litellm/releases).
+This release is published as [`ghcr.io/berriai/litellm:v1.114.0`](https://github.com/BerriAI/litellm/pkgs/container/litellm). See the [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.114.0) and the full [releases page](https://github.com/BerriAI/litellm/releases).
 
-The published GitHub tag is `v1.114.0-rc.1`. These notes compare it with `v1.113.0-rc.2`, the previous release candidate. Changes backported onto the 1.113 line and already shipped in `v1.113.0` or `v1.113.1` are omitted. The `v1.114.0-rc.1` tag points at [`5c2ec8d`](https://github.com/BerriAI/litellm/commit/5c2ec8dddfc1c1ffe90fb7d11e6bb9fe0b9595ec).
+These notes compare `v1.114.0` with `v1.113.0`, the previous stable release. Fixes that [`v1.113.1`](/release_notes/v1.113.1/v1-113-1) already shipped are listed on that page. Changes added to the release line after rc.1, through rc.3 and the fixes backported before the stable tag, are under [Included after the v1.114.0-rc.1 cut](#included-after-the-v11140-rc1-cut). The `v1.114.0` tag points at [`e21b548`](https://github.com/BerriAI/litellm/commit/e21b5480b762fceb9caad1ff14c109a17fc7e1e2).
 
 :::danger Breaking Changes
 
-Changes from [`v1.113.1`](/release_notes/v1.113.1/v1-113-1), the latest stable release, that need action when upgrading.
+Changes from [`v1.113.0`](/release_notes/v1.113.0/v1-113-0), the previous stable release, that need action when upgrading.
 
 **Changed `gpt-sol-latest` and `gpt-astra-latest` to resolve to GPT-6.2 and bill at its rates.** Call the previous model by its own name if `gpt-sol-latest` or `gpt-astra-latest` must keep its old version. See [PR #56158](https://github.com/BerriAI/litellm/pull/56158).
 
@@ -68,11 +68,41 @@ Changes from [`v1.113.1`](/release_notes/v1.113.1/v1-113-1), the latest stable r
 
 **Changed Azure chat to refuse unsupported reasoning `mode` objects unless `drop_params` drops them.** Remove unsupported reasoning `mode` values from Azure requests or set `drop_params`. See [PR #56418](https://github.com/BerriAI/litellm/pull/56418).
 
+**The `proxy` extra now installs `meteorjson` in place of `orjson`, and the proxy imports `meteorjson` at startup.** A pip upgrade that leaves out the extra, such as `pip install litellm==1.114.0`, does not install `meteorjson`, so the proxy fails to start with `ModuleNotFoundError: No module named 'meteorjson'`. Upgrade with `pip install 'litellm[proxy]==1.114.0'`. Docker images already include it. See [PR #57948](https://github.com/BerriAI/litellm/pull/57948).
+
+**Changed spend tracking back to the spend queues for Python-served requests, unless `use_spend_logs_ledger: true`.** Set `use_spend_logs_ledger: true` to keep every request on the SpendLogs ledger. See [PR #58604](https://github.com/BerriAI/litellm/pull/58604).
+
+**Team-submitted guardrails run only on requests from the team that submitted them.** Before, a guardrail that one team registered ran on every team's requests. After you upgrade, requests from other teams skip that guardrail. Set `general_settings.team_guardrails_apply_to_all_teams: true` to keep the guardrail on every team. Loaded guardrails pick up the setting at their next sync from the database. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**`os.environ/` references in a team-submitted guardrail's `api_key` and `api_base` stay as written.** Before, the proxy replaced them with values from its own environment, as it does for guardrails in `config.yaml`. A team guardrail that depends on such a reference now sends the literal text and its calls fail. Store the real value on the guardrail, or set `general_settings.team_guardrails_resolve_os_environ: true`. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**`/audit` endpoints require the proxy admin or proxy admin viewer role.** Every other role gets a 403 with `Only proxy admins can access audit logs.` Give one of the two roles to the users and keys that read audit logs. See [PR #57202](https://github.com/BerriAI/litellm/pull/57202).
+
+**Only proxy admins can add `opted_out_global_guardrails` to a key or team.** A team admin or internal user who adds it through key or team metadata is refused. Opt-outs that already exist stay in place. Set `general_settings.allow_non_admin_guardrail_opt_outs: true` to let other roles add them again. See [PR #57158](https://github.com/BerriAI/litellm/pull/57158).
+
+**Exact response cache entries are kept per caller.** Before, two keys that sent the same request shared one cached response. Now each key reads and writes its own entries, so expect fewer cache hits and more provider calls where many keys send identical requests. Set `exact_cache_scope: team` under `cache_params` to share entries among the keys of one team. Semantic caches do not change. See [PR #57168](https://github.com/BerriAI/litellm/pull/57168).
+
+**Key model allowlists apply to custom auth keys when `custom_auth_run_common_checks` is on.** A custom auth key whose `models` list leaves out the requested model is refused. Add the models the key needs, or set `general_settings.custom_auth_enforce_key_models: false`. See [PR #57144](https://github.com/BerriAI/litellm/pull/57144).
+
+**Key model allowlists and fallback checks apply to keys with a stored `config`.** Before, such a key skipped both checks. Add every model and fallback model the key calls to the key's `models` list. See [PR #57149](https://github.com/BerriAI/litellm/pull/57149).
+
+**Project vector store allowlists apply to `/v1/rag/query` and the other vector store routes.** A project key that queries a vector store outside its project's allowlist is refused. Add the vector store to the project. See [PR #57446](https://github.com/BerriAI/litellm/pull/57446).
+
+**stdio MCP servers with `true_passthrough` auth require a LiteLLM key.** Before, a caller reached them with no LiteLLM sign-in. A stdio server has no upstream that checks the caller, so send a LiteLLM key, or set `general_settings.mcp_stdio_true_passthrough_key_sign_in: false`. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**A JSON credential document sent as `api_key` needs `allow_client_side_credentials`.** A request that sends a JSON object as `api_key` in the body or in a forwarded `x-api-key` header is refused. Set `general_settings.allow_client_side_credentials: true` to accept these documents. The setting is proxy-wide and also permits other credential and endpoint overrides from clients. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**Pass-through endpoints honor every `auth` value the management API accepts.** Before, only the boolean `auth: true` turned on the LiteLLM key check. An endpoint stored with a value such as `auth: "true"` or `auth: 1` now requires a key. Send a LiteLLM key, or set `auth: false` on endpoints that must stay open. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**MCP servers named next to a toolset on `/v1/responses` are limited to servers the key already holds.** Before, a server named in the request was added even when the key had no grant for it. Grant the server or its access group to the key. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**Team guardrail registration refuses an `api_base` that resolves to a private, loopback or link-local address.** Before, the proxy accepted any `api_base`. Now registration returns 400 for these hosts. To allow a trusted internal host, add it to `general_settings.user_url_allowed_hosts`. See [PR #58928](https://github.com/BerriAI/litellm/pull/58928).
+
+**`x-mcp-debug-outbound-url` shows only the upstream scheme, host and port.** Stop reading the path, query or credentials from this header. See [PR #56446](https://github.com/BerriAI/litellm/pull/56446).
+
 :::
 
 ## Key Highlights
-
-`v1.114.0rc1` is the current release candidate for 1.114.0.
 
 - **Cost tracking and pricing**: added reconciliation of recorded spend against provider bills for OpenAI, Bedrock, Azure and Vertex AI - [PR #55259](https://github.com/BerriAI/litellm/pull/55259)
 - **Routing and fallbacks**: added `stream_ttft_timeout` to bound time to first streamed output and trigger fallbacks - [PR #55735](https://github.com/BerriAI/litellm/pull/55735)
@@ -83,6 +113,56 @@ Changes from [`v1.113.1`](/release_notes/v1.113.1/v1-113-1), the latest stable r
 - **Routing and fallbacks**: fixed fallbacks not being tried for requests that use a `model_group_alias` - [PR #55818](https://github.com/BerriAI/litellm/pull/55818)
 - **Logging and observability**: fixed Langfuse OTel v2 root observations logging raw prompts and replies despite redaction and `mask_input`, broken since v1.101.0 - [PR #55716](https://github.com/BerriAI/litellm/pull/55716)
 - **Keys, teams and auth**: fixed the cached master key carrying one end user's budget and rate limits to later end users - [PR #56015](https://github.com/BerriAI/litellm/pull/56015)
+
+## Included after the v1.114.0-rc.1 cut
+
+- **Deployment:** Added safer rolling upgrades: migrations that drop or swap keys wait until every pod has been on the new version an hour (rc.2) - [PR #57621](https://github.com/BerriAI/litellm/pull/57621)
+- **Deployment:** Fixed the daily team spend key widened in v1.114.0-dev.2, which now returns to seven columns on its own after upgrade (rc.2) - [PR #57678](https://github.com/BerriAI/litellm/pull/57678)
+- **Other providers:** Fixed Fireworks router spend logs: they now show the served model, not `auto`, and the cost Fireworks reports (rc.2) - [PR #57642](https://github.com/BerriAI/litellm/pull/57642)
+- **Messages API:** Fixed `/v1/messages` streams billing only output tokens when the final usage sends input and cache counts as null or 0, broken since v1.113.0-rc.1 (rc.3) - [PR #57279](https://github.com/BerriAI/litellm/pull/57279)
+- **MCP:** Improved `tools/list` speed, which added up to about a second per listing with many servers and tools (rc.3) - [PR #56880](https://github.com/BerriAI/litellm/pull/56880)
+- **Deployment:** Changed the `proxy` extra to install `meteorjson` in place of `orjson` (rc.3) - [PR #57948](https://github.com/BerriAI/litellm/pull/57948)
+- **Vector stores:** Fixed project vector store allowlists not applying to `/v1/rag/query` and other vector store routes - [PR #57446](https://github.com/BerriAI/litellm/pull/57446)
+- **MCP:** Fixed MCP bridge grants being sealed outside the FIPS provider when `fips_mode` is on - [PR #57979](https://github.com/BerriAI/litellm/pull/57979)
+- **Guardrails:** Changed adding `opted_out_global_guardrails` to keys and teams to proxy admins only - [PR #57158](https://github.com/BerriAI/litellm/pull/57158)
+- **Caching:** Fixed Azure Redis with a client ID not using AKS Workload Identity, so workers missed each other's keys - [PR #58394](https://github.com/BerriAI/litellm/pull/58394)
+- **Caching:** Changed exact response cache entries to be kept per caller instead of shared across callers - [PR #57168](https://github.com/BerriAI/litellm/pull/57168)
+- **Cost tracking and pricing:** Fixed `use_spend_logs_ledger: false` still running the spend delivery drain and retries on every flush - [PR #58203](https://github.com/BerriAI/litellm/pull/58203)
+- **Cost tracking and pricing:** Changed spend tracking back to the spend queues for Python-served requests, unless `use_spend_logs_ledger: true` - [PR #58604](https://github.com/BerriAI/litellm/pull/58604)
+- **Cost tracking and pricing:** Changed spend ledger deliveries to drain from one leader pod, with `LITELLM_ACCOUNTING_DELIVERY_ENABLED` to opt out - [PR #58244](https://github.com/BerriAI/litellm/pull/58244)
+- **Keys, teams and auth:** Fixed invite links staying usable after `expires_at` until UTC midnight - [PR #56445](https://github.com/BerriAI/litellm/pull/56445)
+- **Keys, teams and auth:** Fixed team admins seeing every team of a user on `GET /v2/user/info` instead of only shared teams - [PR #56447](https://github.com/BerriAI/litellm/pull/56447)
+- **Keys, teams and auth:** Fixed 401 on new virtual keys and startup failures behind transaction poolers like PgBouncer, broken since v1.112.0 - [PR #56466](https://github.com/BerriAI/litellm/pull/56466), [PR #58069](https://github.com/BerriAI/litellm/pull/58069)
+- **Keys, teams and auth:** Fixed key model allowlists not applying to custom auth keys when `custom_auth_run_common_checks` is on - [PR #57144](https://github.com/BerriAI/litellm/pull/57144)
+- **Keys, teams and auth:** Fixed internal users who sign in through OAuth2 Proxy getting no role on role-scoped routes - [PR #57147](https://github.com/BerriAI/litellm/pull/57147)
+- **Keys, teams and auth:** Fixed keys with a stored `config` skipping key model and fallback checks - [PR #57149](https://github.com/BerriAI/litellm/pull/57149)
+- **Keys, teams and auth:** Fixed org admins being able to delete proxy admin accounts through `/user/delete` and bulk delete - [PR #57155](https://github.com/BerriAI/litellm/pull/57155)
+- **Keys, teams and auth:** Fixed `/token` accepting gateway authorization codes that were minted for another purpose - [PR #57187](https://github.com/BerriAI/litellm/pull/57187)
+- **Keys, teams and auth:** Fixed `/user/info` returning stored team callback settings in its team rows - [PR #57445](https://github.com/BerriAI/litellm/pull/57445)
+- **Keys, teams and auth:** Fixed personal keys with no model list showing the whole model catalog instead of the owner's models - [PR #57447](https://github.com/BerriAI/litellm/pull/57447)
+- **Keys, teams and auth:** Fixed key and team access settings applying unevenly to MCP tool selection, pass-through and team guardrails - [PR #58930](https://github.com/BerriAI/litellm/pull/58930)
+- **Keys, teams and auth:** Changed `/audit` endpoints to require the proxy admin or proxy admin viewer role - [PR #57202](https://github.com/BerriAI/litellm/pull/57202)
+- **Guardrails:** Changed team-submitted guardrails to run only on their own team's requests, set `team_guardrails_apply_to_all_teams: true` for every team - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Guardrails:** Changed team-submitted guardrails to keep `os.environ/` references as written, set `team_guardrails_resolve_os_environ: true` to resolve them - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Guardrails:** Changed team guardrail registration to refuse an `api_base` that resolves to a private, loopback or link-local address - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **MCP:** Changed stdio MCP servers with `true_passthrough` auth to require a LiteLLM key - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **MCP:** Fixed `/v1/responses` adding MCP servers the key does not hold when the request names them next to a toolset - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Pass-through:** Fixed pass-through endpoints stored with `auth: "true"` or `auth: 1` being served without a LiteLLM key - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Pass-through:** Fixed Langfuse pass-through following redirects to hosts the outbound URL check refuses, when the caller selects the Langfuse host - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Keys, teams and auth:** Changed JSON credential documents sent as `api_key` to require `allow_client_side_credentials: true` - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Keys, teams and auth:** Fixed users creating keys for other users when Python runs in optimized mode (`python -O`) - [PR #58928](https://github.com/BerriAI/litellm/pull/58928)
+- **Deployment:** Fixed the FIPS image decrypting the Redis TLS client key outside the AWS-LC FIPS module - [PR #55972](https://github.com/BerriAI/litellm/pull/55972)
+- **Deployment:** Fixed the native database pool ignoring `connect_timeout` and `database_connect_timeout` - [PR #56443](https://github.com/BerriAI/litellm/pull/56443)
+- **Deployment:** Fixed Moyai connect codes being signed outside the FIPS provider in the FIPS image - [PR #56918](https://github.com/BerriAI/litellm/pull/56918)
+- **Deployment:** Fixed session affinity and `prompt_cache_alerts` failing on the FIPS image - [PR #57098](https://github.com/BerriAI/litellm/pull/57098), [PR #57099](https://github.com/BerriAI/litellm/pull/57099), [PR #57692](https://github.com/BerriAI/litellm/pull/57692)
+- **Deployment:** Fixed AWS SigV4 signing running outside the FIPS module when `fips_mode` is on - [PR #57376](https://github.com/BerriAI/litellm/pull/57376), [PR #57378](https://github.com/BerriAI/litellm/pull/57378)
+- **Deployment:** Changed startup to fail when the Rust database pool cannot connect, instead of serving 503 on key requests - [PR #56427](https://github.com/BerriAI/litellm/pull/56427)
+- **Deployment:** Changed FIPS image session and MCP state tokens to the FIPS provider, so users sign in again after upgrading - [PR #58189](https://github.com/BerriAI/litellm/pull/58189)
+- **Deployment:** Changed `fips_mode` to turn on with the FIPS image itself instead of a setting - [PR #58285](https://github.com/BerriAI/litellm/pull/58285)
+- **Performance:** Fixed memory growth from legacy loggers collecting a finalizer on every request - [PR #58121](https://github.com/BerriAI/litellm/pull/58121)
+- **Performance:** Improved spend delivery retries with an index for due retries and separate claim lanes - [PR #54530](https://github.com/BerriAI/litellm/pull/54530)
+
+The rc.2 changes add database migrations. A new column records the newest migration each pod has shipped, and one destructive migration puts the daily team spend unique key back to seven columns. The destructive migration waits until every pod has been on this version for an hour, then locks `LiteLLM_DailyTeamSpend` while it merges and reindexes, so spend writes wait behind it for a short time. On a database that never ran `v1.114.0-dev.2` it changes nothing.
 
 ## New Models / Updated Models
 
@@ -408,7 +488,7 @@ Changes from [`v1.113.1`](/release_notes/v1.113.1/v1-113-1), the latest stable r
 - Added `scheduled_pricing` so cost map prices switch on a set date without a reload - [PR #55376](https://github.com/BerriAI/litellm/pull/55376)
 - Added pricing for Gemini 4 Live, Mistral and Nebius GLM-5.4 and corrected Fireworks and Together prices - [PR #55779](https://github.com/BerriAI/litellm/pull/55779)
 - Added `scx-ai/GLM-5.4` and Azure `grok-4-1-fast` Data Zone prices and corrected Azure and Mistral model data - [PR #55875](https://github.com/BerriAI/litellm/pull/55875)
-- Added the December 23, 2026 retirement date to `chatgpt/gpt-5.6-sol` and `chatgpt/gpt-5.6-terra` - [PR #56033](https://github.com/BerriAI/litellm/pull/56033)
+- Added the December 23, 2026 retirement date to `chatgpt/gpt-5.6-sol` and `chatgpt/gpt-5.6-terra` - [PR #56033](https://github.com/BerriAI/litellm/pull/56033) {/* keep-model-ids */}
 - Added Databricks priority rates for 13 models and Grok promotional and long context pricing - [PR #56078](https://github.com/BerriAI/litellm/pull/56078)
 - Added the 2026-12-18 retirement date to `github_copilot/mai-code-1.1-flash` - [PR #56079](https://github.com/BerriAI/litellm/pull/56079)
 - Added pricing for 43 more fal 3D endpoints billed through the `/fal_ai` pass-through - [PR #56091](https://github.com/BerriAI/litellm/pull/56091)
@@ -552,4 +632,4 @@ Changes from [`v1.113.1`](/release_notes/v1.113.1/v1-113-1), the latest stable r
 
 ## Full Changelog
 
-https://github.com/BerriAI/litellm/compare/v1.113.0-rc.2...v1.114.0-rc.1
+https://github.com/BerriAI/litellm/compare/v1.113.0...v1.114.0
