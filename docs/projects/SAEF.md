@@ -4,8 +4,6 @@ description: SAEF 會根據 token 數量、模型與雲端區域，估算每次 
 
 # SAEF（碳與用水量估算） {#saef-carbon-and-water-estimates}
 
-{/* keep-version-note */}
-
 :::tip
 
 這是由社群維護的專案。如果您遇到 bug，請在 https://github.com/guillermollopis/soma-ai-emission-factors/issues 建立 issue。
@@ -105,3 +103,5 @@ print(totals["cost"], totals["cost_currency"], totals["g_co2e_per_usd"])
 ## 備註 {#notes}
 
 快取讀取會取得快取抵免，快取寫入則計為一般輸入。LiteLLM 快取命中會計為一次具有相同估算且成本為 0.0 的新呼叫，因此也會提高 `g_co2e_per_usd`。結果也會在中央估算旁回報一個高情境值，讓您可以顯示範圍，而不是單一數字。
+
+{/* keep-version-note */}

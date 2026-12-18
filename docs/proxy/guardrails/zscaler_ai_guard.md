@@ -175,3 +175,38 @@ Team/Key Metadata 中的設定範例，您可以從 UI 設定：
 ```
 {"zguard_policy_id": 100}
 ```
+
+## 9. 串流回應（選用） {#9-streaming-responses-optional}
+
+`post_call` 防護欄也會掃描 `/v1/chat/completions`、`/v1/messages` 與 `/v1/responses` 上的串流回應。預設情況下，LiteLLM 會在文字到達時即串流給用戶端，並每 5 個區塊將目前為止的文字送給 Zscaler AI Guard。封鎖會以錯誤事件結束串流，因此在封鎖掃描之前已到達的任何文字，都已經送達用戶端。
+
+若要改變此行為，請在防護欄的 `litellm_params` 下設定以下鍵。您也可以在 Admin UI 新增或編輯防護欄時，於 **Optional params** 下設定。
+
+| 設定 | 預設值 | 作用 |
+|---|---|---|
+| `streaming_buffer_until_moderated` | `false` | 保留串流文字，直到 Zscaler AI Guard 允許完整的回應為止，使被封鎖的回應永遠不會送達用戶端。用戶端在串流結束前看不到任何文字。封鎖時，`/v1/chat/completions` 與 `/v1/messages` 回傳 HTTP 400，`/v1/responses` 則送出 `response.failed` 事件。 |
+| `streaming_buffer_release_on_scan` | `false` | 搭配 `streaming_buffer_until_moderated` 使用，在每次掃描通過後釋放保留的文字，而非等到串流結束。 |
+| `streaming_end_of_stream_only` | `false` | 對完整回應只掃描一次，而非每隔幾個區塊掃描。文字仍即時串流、不會被保留，因此封鎖只會在完整回應之後加上一個錯誤事件。 |
+| `streaming_sampling_rate` | `5` | 每第 N 個區塊掃描一次。`1` 表示在每個區塊之前都掃描，能更早停止被標記的回應，且每個區塊都會呼叫一次 Zscaler AI Guard。 |
+| `streaming_scan_in_background` | `false` | 在取樣掃描執行時繼續串流，而非暫停等待。掃描回傳時，封鎖仍會結束串流。在緩衝或僅於結尾掃描時，此設定會被忽略。 |
+
+```yaml
+guardrails:
+  - guardrail_name: "zscaler-ai-guard-post-guard"
+    litellm_params:
+      guardrail: zscaler_ai_guard
+      mode: "post_call"
+      api_key: os.environ/ZSCALER_AI_GUARD_API_KEY
+      policy_id: os.environ/ZSCALER_AI_GUARD_POLICY_ID
+      streaming_buffer_until_moderated: true   # hold the stream until AI Guard allows it
+```
+
+在 `/v1/messages` 上，LiteLLM 會在 15 秒無輸出後送出 `ping` 事件，這會將 HTTP 狀態固定為 200。在第一次 ping 之後才被封鎖的緩衝回應，仍不會送出任何文字，但封鎖會以 `error` 事件送達，而非 HTTP 400。
+
+若一個請求執行多個 `post_call` 防護欄，請將進行緩衝的 Zscaler 防護欄列在第一位。一個即時串流並在中途封鎖的防護欄，只會留下被截斷的文字給緩衝的防護欄掃描，而 Zscaler AI Guard 可能允許該部分。在 policy pipeline 中，Zscaler 步驟會保留串流，除非 `streaming_buffer_until_moderated` 為 `false`。
+
+Zscaler AI Guard 可能先允許部分文字，待更多回應到達後再封鎖相同的文字。若被標記的文字絕不能送達用戶端，請使用 `streaming_buffer_until_moderated: true` 且不要使用 `streaming_buffer_release_on_scan`。
+
+`/v1/chat/completions` 與 `/v1/responses` 上的緩衝回應，在回應完成之前不會送出任何內容。若 LiteLLM 前方的負載平衡器會關閉閒置連線，請將其閒置逾時提高到超過您最長的回應時間。
+
+每次掃描都是對目前為止全部文字的一次 Zscaler AI Guard 呼叫，因此較低的 `streaming_sampling_rate` 表示每個串流回應的呼叫次數更多。對其設定無效的值（例如 `streaming_sampling_rate: 0`）會被忽略，並在 proxy 記錄中發出警告。這些設定也可以放在 `optional_params` 下。若兩處設定了相同的鍵，以頂層值為準。若頂層值缺失或無效，則採用 `optional_params` 下的值，再來才是預設值。

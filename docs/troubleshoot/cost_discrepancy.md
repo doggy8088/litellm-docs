@@ -204,5 +204,5 @@ LiteLLM 會顯示所選模型按類別劃分的 token 使用量，例如 prompt�
 
 - [花費追蹤](../proxy/cost_tracking)
 - [提供者成本核對](../proxy/spend_capture_rate)
-- [從 GitHub 同步模型定價](../proxy/sync_models_github)
+- [保持模型價格為最新](../proxy/keep_prices_up_to_date)
 - [重新載入價格資料後模型消失](./missing_model)

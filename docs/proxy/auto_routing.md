@@ -1,14 +1,14 @@
 ---
 keywords: [proxy model routing strategies, gateway auto routing]
-title: "[Beta] Auto Routing"
-sidebar_label: "Auto Routing (Beta)"
+title: "Auto Routing"
+sidebar_label: "Auto Routing"
 ---
 
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# 【Beta】自動路由 {#beta-auto-routing}
+# 自動路由 {#auto-routing}
 
 一個用於複雜度、語意與自適應路由的路由器。可使用 heuristics、LLM 分類器、透過 TypeSafe System One Choice 的 JEV、詞彙／語意關鍵字規則，或您自己的分類器外掛來分類每個請求，然後依各層級路由到釘選模型、隨機池，或 Thompson 抽樣池
 
@@ -16,7 +16,7 @@ import TabItem from '@theme/TabItem';
 
 <SinceVersion v="1.94.0" />
 
-Auto routing 目前為 **beta**，因此設定鍵與預設值在版本之間仍可能變更。建議與回饋：[discussion #32168](https://github.com/BerriAI/litellm/discussions/32168)。
+建議與回饋：[discussion #32168](https://github.com/BerriAI/litellm/discussions/32168)。
 
 :::
 

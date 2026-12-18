@@ -167,7 +167,7 @@ LITELLM_LICENSE="eyJ..."
 
 </summary>
 
-使用 [自動同步新模型](./proxy/sync_models_github.md)，依需求或排程從 GitHub 拉取最新的定價與上下文視窗資料，無需重新啟動。以 `POST /reload/model_cost_map` 觸發手動同步，或以 `POST /schedule/model_cost_map_reload?hours=6` 安排定期同步。
+使用[排程價格重新載入](./proxy/keep_prices_up_to_date.md)，依需求或排程從 GitHub 拉取最新的定價與上下文視窗資料，無需重新啟動。以 `POST /reload/model_cost_map` 觸發手動同步，或以 `POST /schedule/model_cost_map_reload?hours=6` 安排定期同步。
 
 </details>
 

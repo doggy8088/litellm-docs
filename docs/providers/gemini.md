@@ -59,7 +59,7 @@ response = completion(
 
 Gemini Decision 2 與 Gemini Decision 1 透過 LiteLLM 的 [`/v1/decisions` 與 `/v1/systemone`](../decisions.md) 路由回答是非題、選擇題與評分量表分數問題 <SinceVersion v="1.111.0" />（最早出現在 `v1.111.0-rc.1`，以及 1.108.x LTS 系列的 `v1.108.16`）。兩者皆為每 1M 輸入 token $0.10、輸出 $0，因為它們以機率而非文字作答。
 
-Google 於 2026 年 12 月 15 日發佈 Gemini Decision 2，LiteLLM 的成本對照表在當天稍晚即加入其價格。它與 Gemini Decision 1 在相同版本上運作，無需升級，因為 LiteLLM 只是原樣把模型名稱傳給 Google，並從 proxy 啟動時下載的成本對照表讀取價格。若 proxy 在價格加入前已載入成本對照表，它會把所有 Gemini Decision 2 呼叫記錄為 $0、對其任何音訊或視訊片段回傳 400，並在 `/health` 上回報其不健康，直到再次載入對照表為止。重新啟動時會重新載入，管理員也可以用 `POST /reload/model_cost_map` 或[排程重新載入](../proxy/sync_models_github.md)重新載入（兩者都要求 proxy 已連接資料庫）。
+Google 於 2026 年 12 月 15 日發佈 Gemini Decision 2，LiteLLM 的成本對照表在當天稍晚即加入其價格。它與 Gemini Decision 1 在相同版本上運作，無需升級，因為 LiteLLM 只是原樣把模型名稱傳給 Google，並從 proxy 啟動時下載的成本對照表讀取價格。若 proxy 在價格加入前已載入成本對照表，它會把所有 Gemini Decision 2 呼叫記錄為 $0、對其任何音訊或視訊片段回傳 400，並在 `/health` 上回報其不健康，直到再次載入對照表為止。重新啟動時會重新載入，管理員也可以用 `POST /reload/model_cost_map` 或[排程重新載入](../proxy/keep_prices_up_to_date.md)重新載入（兩者都要求 proxy 已連接資料庫）。
 
 在 proxy 環境中設定 `GEMINI_API_KEY`，並將該部署加入 `config.yaml`。
 

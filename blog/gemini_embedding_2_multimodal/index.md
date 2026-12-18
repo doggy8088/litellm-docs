@@ -19,7 +19,7 @@ LiteLLM 現已支援使用 `gemini-embedding-2-preview` 的**多模態嵌入**�
 :::info[回應格式因提供者而異]
 
 - **Gemini API**（`gemini/...`）：每個輸入元素都會回傳各自的嵌入，依 `0..N-1` 索引，形狀與 OpenAI 的 `/embeddings` 相同。LiteLLM 會路由至 [`batchEmbedContents`](https://ai.google.dev/api/embeddings#method:-models.batchembedcontents) 端點，並為每個輸入使用一個 `EmbedContentRequest`。
-- **Vertex AI**（`vertex_ai/...`）：所有輸入元素會透過 [`embedContent`](https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/multimodal-embeddings-api) 組合成單一整合嵌入。Vertex AI 不會為 Gemini embedding models 提供 `batchEmbedContents`，因此 `N` 部分 → `1` 向量。若要為每個項目取得一個向量，請針對每個輸入呼叫一次 `embedding(...)`。
+- **Vertex AI**（`vertex_ai/...`）：所有輸入元素會透過 [`embedContent`](https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/multimodal-embeddings-api) 組合成單一整合嵌入。Vertex AI 不會為 Gemini embedding models 提供 `batchEmbedContents`，因此 `N` 部分 → `1` 向量。若要為每個項目取得一個向量，請針對每個輸入呼叫一次 `embedding(...)`。後續版本已將此路徑改為與 Gemini API 相同、每個輸入回傳一個嵌入；目前的格式請參閱 [Vertex AI embeddings 文件](../../docs/providers/vertex_embedding#gemini-embedding-2-preview-multimodal)。
 
 :::
 
@@ -200,4 +200,4 @@ embedding(
 )
 ```
 
-這對於單一實體具有多種模態的多模態檢索很有用。詳情請參閱 [embedding 文件](../../docs/embedding/supported_embedding#combined-multimodal-embeddings)。在 Vertex AI 上，不需要這個選用設定；每個請求都已經會回傳一個整合向量。
+這對於單一實體具有多種模態的多模態檢索很有用。詳情請參閱 [embedding 文件](../../docs/embedding/supported_embedding#combined-multimodal-embeddings)。本文撰寫時，Vertex AI 對每個請求都回傳一個整合向量；後續版本在 Vertex AI 上以相同方式接受巢狀清單。

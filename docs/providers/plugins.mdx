@@ -1,0 +1,98 @@
+---
+title: 提供者目錄
+description: 尋找 LiteLLM 的社群提供者外掛、查看已測試的版本，並在 SDK 或閘道中設定 Python 套件。
+---
+
+import ProviderDirectory from '@site/src/components/ProviderDirectory';
+
+# 提供者目錄 {#provider-directory}
+
+<SinceVersion v="1.116.0" />
+
+提供者外掛以 LiteLLM 1.116.0 為目標。請在安裝包含 [#59245](https://github.com/BerriAI/litellm/pull/59245) 的版本後再使用本指南。1.115.0 候選版本不支援外掛。
+
+瀏覽適用於 LiteLLM SDK 與閘道的社群 Python 套件。內建提供者請參閱[所有提供者](./index.mdx)。
+
+外掛在 LiteLLM 內部執行，可存取提示與憑證。安裝套件前，請先檢查其原始碼與相依性。請使用支援 `litellm.providers.v1` 的 LiteLLM 建置。
+
+<ProviderDirectory />
+
+## 提交外掛 {#submit}
+
+在 PyPI 上發佈具版本的套件。透過 `litellm.providers.v1` entry point 匯出 handler，並為 Add Model 提供顯示中繼資料。在乾淨的環境中測試該套件。
+
+在 litellm-docs 開一個 [pull request](https://github.com/BerriAI/litellm-docs/compare)，附上位於 `static/img/provider-plugins/<prefix>.png` 的 PNG，以及 [providerPlugins.json](https://github.com/BerriAI/litellm-docs/blob/main/src/data/providerPlugins.json) 中的一筆項目。將這些範例值換成您自己的值。
+
+```json
+{
+  "name": "Example Cloud",
+  "prefix": "examplecloud",
+  "distribution": "examplecloud-provider",
+  "version": "1.0.0",
+  "maintainer": "Example Cloud team",
+  "source": "https://example.com/source/v1.0.0",
+  "logo": "/img/provider-plugins/examplecloud.png",
+  "litellm": "1.116.0",
+  "models": ["chat"],
+  "features": ["Chat", "Streaming"],
+  "setup": "Set EXAMPLE_API_KEY on the gateway. Example Cloud receives prompts and bills per token."
+}
+```
+
+使用確切的 entry point 名稱作為 prefix。列出不含該 prefix 的模型 ID。包含已測試的 LiteLLM 版本、支援的功能、憑證設定、資料目的地與計費條款。在文件 repo 根目錄執行 `node scripts/check-provider-plugins.cjs`。
+
+在 PR 中附上可重現的請求及其結果。LiteLLM 維護者在合併前會檢查套件擁有者、原始碼、logo、版本與測試證據。下一次文件建置會發佈該清單項目。每個新版本都以 PR 更新同一筆項目。錯誤請回報給套件維護者。
+
+## 本機範例 {#local-example}
+
+此範例計算最後一則純文字訊息的字數。它不需要外部帳號。將下列兩個檔案儲存在一個空目錄中。
+
+`pyproject.toml`
+
+```toml
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-wordcount"
+version = "0.1.0"
+dependencies = ["litellm>=1.116.0"]
+
+[project.entry-points."litellm.providers.v1"]
+wordcount = "wordcount:handler"
+```
+
+`wordcount.py`
+
+```python
+from litellm import CustomLLM, ModelResponse
+
+
+class WordCount(CustomLLM):
+    def completion(self, model, messages, **kwargs):
+        count = len(messages[-1]["content"].split())
+        return ModelResponse(
+            model=model,
+            choices=[{"message": {"role": "assistant", "content": str(count)}}],
+        )
+
+    async def acompletion(self, **kwargs):
+        return self.completion(**kwargs)
+
+
+handler = WordCount()
+```
+
+在執行 LiteLLM 的環境中執行 `python -m pip install .`。從另一個目錄執行此 SDK 範例。兩次呼叫都會印出 `3`。
+
+```python
+import asyncio
+import litellm
+from litellm.provider_plugins import register_provider_plugin
+
+register_provider_plugin("wordcount", "local-wordcount")
+params = dict(model="wordcount/local", messages=[{"role":"user","content":"one two three"}])
+print(litellm.completion(**params).choices[0].message.content)
+print(asyncio.run(litellm.acompletion(**params)).choices[0].message.content)
+```

@@ -26,6 +26,148 @@ LiteLLM 的 [模型成本對照表](https://github.com/BerriAI/litellm/blob/main
 
 :::
 
+## 實際以哪個價格計費 {#which-price-bills}
+
+一個請求可能同時有多個價格來源：請求本文、提供者回傳的成本、部署上的價格，以及模型成本對照表。本節說明當這些來源不一致時，LiteLLM 目前的處理方式。除非標示為「依程式碼」（from code，表示讀自原始碼、未實際執行），以下每項敘述都是在實際運作的 proxy 上觀察到的（chat completions、非串流、OpenAI 與 OpenRouter 上游、Postgres）。
+
+### 來源順序 {#order-of-sources}
+
+LiteLLM 會使用下表中第一個適用於該請求的來源。
+
+| 順序 | 來源 | 適用情況 |
+|---|---|---|
+| 1 | 快取命中 | 回應來自 LiteLLM 快取。成本為 0。（依程式碼） |
+| 2 | 請求本文中的價格 | 呼叫端送出了 `input_cost_per_token` 或 `output_cost_per_token`，且 proxy 放行。請參閱[請求中送出的價格](#prices-sent-in-the-request)。 |
+| 3 | 提供者回傳的成本 | 上游明示了該次呼叫的成本，且不存在第 2 列的價格。 |
+| 4 | 部署上的價格 | 部署在 `litellm_params` 或 `model_info` 中有價格，包括價格為 0 的情況。設定 `custom_pricing_overrides_provider_returned_cost: true` 時，此列排在第 3 列之前。 |
+| 5 | 模型成本對照表 | 該模型的列；若有設定 `base_model` 與 `pricing_provider`，則為對應的列。 |
+
+在成本對照表的同一列內，分級費率（context window 分級、service tier）會取代固定費率，[提供者折扣](./provider_discounts.md)與[提供者毛利](./provider_margins.md)則套用在結果上（依程式碼）。
+
+預設情況下，提供者回傳的成本優先於部署上的價格。一個設定了 `input_cost_per_token: 0.001` 與 `output_cost_per_token: 0.002` 的 OpenRouter 部署，收取的是 OpenRouter 回報的 $0.00000495（13 個輸入 token 與 5 個輸出 token），而定價為 0 的部署同樣收取 OpenRouter 的金額。`model_info` 中的價格、以及以 LiteLLM proxy 作為上游時，情況相同。
+
+提供者回傳的成本也優先於 `base_model` 與 `pricing_provider`。同一個 OpenRouter 模型設定 `base_model: gpt-4o`，無論是否設定 `pricing_provider: openai`，也無論下述設定開關與否，收取的都是 OpenRouter 回報的金額。`base_model` 本身不是價格。
+
+### 讓部署價格優先於提供者的成本 {#making-a-deployment-price-beat-the-providers-cost}
+
+設定 `custom_pricing_overrides_provider_returned_cost`，可讓部署上的價格優先於提供者回傳的成本。此設定預設關閉。
+
+```yaml
+litellm_settings:
+  custom_pricing_overrides_provider_returned_cost: true
+```
+
+在 SDK 中，請設定 `litellm.custom_pricing_overrides_provider_returned_cost = True`。
+
+開啟此設定後，上述 OpenRouter 部署收取 $0.023（13 個 token 以 0.001 計、5 個以 0.002 計），定價為 0 的部署收取 $0，[單邊價格](#one-sided-prices)也會生效。此設定不改變其他列的順序：無論開關與否，請求中的價格都優先於提供者的成本；只有 `base_model` 或 `pricing_provider` 的部署，無論開關與否都收取提供者的成本。圖片與影片請求維持其自身的規則：無論此設定開關與否，部署價格都優先於提供者回報的成本，且未實際執行驗證（依程式碼）。
+
+在 SDK 中，若某次呼叫沒有任何 Router 部署提供服務，傳給 `litellm.completion` 的價格視為請求中的價格。`litellm.completion(model="openrouter/openai/gpt-4o-mini", input_cost_per_token=0.001, output_cost_per_token=0.002)` 在設定關閉與開啟時都以該費率計費；同一呼叫若不帶這些價格，則收取 OpenRouter 回報的金額。
+
+與部署自身價格相同的請求價格，會被視為未送出。一個送出 `input_cost_per_token: 0.001` 與 `output_cost_per_token: 0.002` 給上述部署（其費率相同）的請求，在設定關閉時收取 OpenRouter 回報的 $0.00000495，開啟時收取 $0.023。送出不同費率的請求，在兩種情況下都以其送出的費率計費。
+
+:::info 升級注意事項
+
+在此設定出現之前，部署上的價格一律優先於提供者回傳的成本。升級之後，有價格且其提供者會回傳成本的部署（OpenRouter、作為上游的 LiteLLM proxy，以及依程式碼所見的 Fireworks AI、xAI 與 Perplexity），將改為收取提供者的成本。若要維持以您自己的價格計費，請開啟此設定。這對定價為 0 的部署影響最大，因為它會開始收取提供者的金額。
+
+:::
+
+### 提供者回傳的成本 {#cost-returned-by-the-provider}
+
+實際觀察到兩種上游成本。OpenRouter 在回應本文中回傳 `usage.cost`，對於成本對照表中沒有對應列的模型，LiteLLM 收取的正是該金額。作為上游的 LiteLLM proxy 在回應標頭中回傳 `x-litellm-response-cost`，下游 proxy 收取該金額。兩種情況下，給用戶端的回應都在 `x-litellm-response-cost` 中帶有 LiteLLM 的計費金額，而即使 LiteLLM 以部署或請求價格收取了不同金額，`usage.cost` 仍保留上游的數字。
+
+其他會回報成本的提供者，以及將回報總額拆分為輸入與輸出成本以供花費明細使用的方式，未實際執行驗證（依程式碼）。
+
+### 部署上的價格 {#prices-on-the-deployment}
+
+部署價格可設定在 `litellm_params` 或 `model_info` 中。兩者依欄位合併，兩邊都設定的欄位以 `litellm_params` 為準。
+
+| 價格在 `config.yaml` 中的設定位置 | 計費依據 |
+|---|---|
+| 僅 `litellm_params` | `litellm_params` |
+| 僅 `model_info` | `model_info` |
+| 兩者都有，值不同 | `litellm_params` |
+| 輸入價格在 `litellm_params`、輸出價格在 `model_info` | 輸入以 `litellm_params` 費率計、輸出以 `model_info` 費率計 |
+
+模型管理端點會將所有價格儲存在 `litellm_params` 上。`POST /model/new`、`PATCH /model/{id}/update` 與 `POST /model/update` 接受任一物件中的價格：送在 `model_info` 中的價格會寫入 `litellm_params` 並據以計費。相同的逐欄位規則也適用於這些端點：`litellm_params` 只在兩邊都設定同一欄位時才優先。
+
+:::note
+
+模型管理端點有一個已知缺口：若請求在 `litellm_params` 中有任何價格，其 `model_info` 中的價格都不會儲存，因此輸入價格在 `litellm_params`、輸出價格在 `model_info` 時，只會儲存輸入價格，輸出以 $0 計費。修復正在進行中。在您的版本包含此修復之前，請將同一請求的所有價格送在同一個物件中。
+
+:::
+
+| 端點請求 | 儲存在 `litellm_params` 的內容 | 計費依據 |
+|---|---|---|
+| 價格僅在 `model_info` | `model_info` 的價格 | `model_info` 的價格 |
+| 兩者都有，值不同 | `litellm_params` 的價格 | `litellm_params` |
+| 僅輸入價格在 `model_info` | 僅輸入價格 | 輸入以該價格計、輸出以 $0 計 |
+| `model_info` 價格等於成本對照表費率 | 不儲存 | 成本對照表 |
+| `model_info` 帶有 `key` 欄位與價格（`/model/info` 回應的副本） | 不儲存 | 成本對照表 |
+| 對已有 `litellm_params` 價格的列，以 `model_info` 價格做 `PATCH` | 新價格（僅送出的欄位）；其他欄位不變 | 已儲存的價格 |
+| 以 `litellm_params` 價格設為 `null` 做 `PATCH` | 價格移除 | 成本對照表 |
+
+`POST /model/update` 要求本文中必須有 `litellm_params`，缺少時回傳 400。
+
+資料庫中既有的列保留其原有內容，因此舊版本寫入的列，計費方式可能與新列不同。
+
+| 已儲存的列 | 計費依據 |
+|---|---|
+| 僅 `model_info` 有價格，且 `model_info` 中沒有 `key` 欄位 | `model_info` |
+| 兩者都有價格，沒有 `key` 欄位 | `litellm_params` |
+| `model_info` 有 `key` 欄位與價格（`/model/info` 回應的副本） | 成本對照表；`model_info` 的價格在載入時被忽略 |
+| 同一列另有 `litellm_params` 價格 | `litellm_params` |
+
+之後對無關的 `model_info` 欄位做 `PATCH`，會保留無 `key` 列上的價格，並刪除有 `key` 列上已儲存的價格。這些列是透過編輯資料庫建立的，並非由舊版 LiteLLM 執行產生。
+
+### 單邊價格 {#one-sided-prices}
+
+只設定 `input_cost_per_token` 與 `output_cost_per_token` 其中一邊的部署，另一邊以 $0 計費，不會退回成本對照表的該邊費率。這適用於 `litellm_params`、`model_info`，以及透過模型管理端點以任一物件寫入的價格。在會回傳成本的上游上，預設收取提供者的成本，單邊價格不會被使用；設定 `custom_pricing_overrides_provider_returned_cost: true` 時，一個只有輸入價格的 OpenRouter 部署，輸入以該價格計費、輸出以 $0 計費。
+
+| 部署上設定的價格 | 結果 |
+|---|---|
+| 僅輸入 | 輸出 token（含 reasoning token）以 $0 計費。快取的輸入 token 以成本對照表的快取讀取費率計費。 |
+| 僅輸出 | 輸入 token 與快取的輸入 token 以 $0 計費。reasoning token 以輸出價格計費。 |
+
+只要設定其中一邊，請兩邊都設定。
+
+### base_model 與 pricing_provider {#base_model-and-pricing_provider}
+
+`base_model` 與 `pricing_provider` 決定以成本對照表的哪一列為部署定價，兩者可組合使用：`pricing_provider: kyma` 加上 `base_model: gpt-5.6-terra`，會以 `kyma/gpt-5.6-terra` 列計費。兩者都會從 `config.yaml` 與三個模型管理端點儲存，存放在 `model_info` 中（`base_model` 也可放在 `litellm_params`）。部署上的價格（任一物件中）優先於兩者。如上所述，提供者回傳的成本也優先於兩者。
+
+### 請求中送出的價格 {#prices-sent-in-the-request}
+
+呼叫端可在請求本文中送出 `input_cost_per_token` 與 `output_cost_per_token`。只有在兩個設定同時就緒時，它們才會生效計費。
+
+| 部署在 `configurable_clientside_auth_params` 中列出這些欄位 | 金鑰或團隊的 metadata 有 `allow_client_pricing_override: true` | 結果 |
+|---|---|---|
+| 否 | 任一 | 請求被拒絕，回傳指出該欄位的 401 |
+| 是 | 否 | 欄位被移除，請求如同未送出這些欄位般計費 |
+| 是 | 是 | 以請求價格計費 |
+
+master key 沒有例外：沒有 metadata 旗標時，其價格欄位與其他金鑰一樣會被移除。proxy 全域的 `general_settings.allow_client_side_credentials` 在 401 中被提及為通過第一項檢查的另一種方式；未實際執行驗證（依程式碼）。
+
+```yaml
+model_list:
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+      configurable_clientside_auth_params: ["input_cost_per_token", "output_cost_per_token"]
+```
+
+```bash
+curl -X POST http://localhost:4000/key/generate \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"metadata": {"allow_client_pricing_override": true}}'
+```
+
+兩者都就緒後，請求價格優先於部署上的價格，也優先於提供者回傳的成本。兩邊請求價格都是 0 時，收取 $0。
+
+只送出一邊的請求，行為與單邊部署價格不同。未送出的那一邊，在部署有價格時以部署價格計費，否則以成本對照表費率計費，只有在模型兩者皆無時才以 $0 計費。
+
+請求本文中的 `base_model` 只需要 metadata 旗標。沒有旗標時它會被移除。有旗標時，請求以該模型的成本對照表列計費，除非部署有價格，部署價格仍優先。請求中以 `metadata.model_info` 送出的價格，無論有無旗標都沒有效果。
+
 ## 每秒成本（例如：Sagemaker） {#cost-per-second-eg-sagemaker}
 
 對於聊天、補全、嵌入和回應模型，請設定 `cost_per_second`。LiteLLM 會將其乘以完整請求

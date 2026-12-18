@@ -13,7 +13,7 @@ LiteLLM 會自動追蹤所有已知模型的支出。關於每個請求如何定
 當回應包含分級中繼資料時，會自動套用特定提供者的成本追蹤（例如 [Vertex AI PayGo / priority pricing](../providers/vertex.md#paygo--priority-cost-tracking)、[Bedrock service tiers](../providers/bedrock.md#usage---service-tier)、[Azure base model mapping](./custom_pricing.md#set-base_model-for-cost-tracking-eg-azure-deployments)）。
 
 :::tip[保持定價資料為最新]
-[從 GitHub 同步模型定價資料](./sync_models_github.md)，以確保成本追蹤準確。
+[從 GitHub 同步模型定價資料](./keep_prices_up_to_date.md)，以確保成本追蹤準確。
 :::
 
 :::info[成本與您的提供者帳單不符？]

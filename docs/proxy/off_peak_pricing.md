@@ -4,7 +4,7 @@
 
 ## 每日時段 {#daily-windows}
 
-`off_peak_pricing` 是一個模型計價鍵，與 [模型成本映射](./custom_model_cost_map) 中的 `input_cost_per_token` 屬於同類型的項目。請將它附加在部署上的 `model_info` 之下：
+`off_peak_pricing` 是一個模型計價鍵，與 [模型成本映射](./model_cost_map) 中的 `input_cost_per_token` 屬於同類型的項目。請將它附加在部署上的 `model_info` 之下：
 
 ```yaml
 model_list:
@@ -53,4 +53,4 @@ model_info:
 
 格式錯誤的時段與平日值永遠不會匹配，因此排程中的拼字錯誤只會以標準費率計費，而不會在錯誤的時間套用折扣。請透過 `/spend/logs` 或使用量儀表板，比較同一請求在時段內外的追蹤支出，以驗證新的排程。
 
-`off_peak_pricing` 可在模型計價項目存在的任何位置使用：如上所示的部署 `model_info`、[自訂託管成本映射](./custom_model_cost_map#option-2-serve-your-own-cost-map) 中的項目，或 SDK 中的 `litellm.register_model`。它不是 [自訂計價覆寫](./custom_pricing)，因此將它設定在 `litellm_params` 中不會有任何效果。
+`off_peak_pricing` 可在模型計價項目存在的任何位置使用：如上所示的部署 `model_info`、[自訂託管成本映射](./keep_prices_up_to_date#serve-your-own-cost-map) 中的項目，或 SDK 中的 `litellm.register_model`。它不是 [自訂計價覆寫](./custom_pricing)，因此將它設定在 `litellm_params` 中不會有任何效果。

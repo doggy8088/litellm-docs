@@ -128,7 +128,7 @@ curl -X POST http://localhost:4000/key/generate \
 
 ## 5. 自動路由 {#5-auto-routing}
 
-將每個請求送往能處理它的最小模型，這樣便宜的請求就不會碰到昂貴的模型。LiteLLM 提供三種版本：Semantic（embedding 比對）、Complexity（規則式、零外部呼叫）以及 Adaptive（從即時流量學習，beta）。
+將每個請求送往能處理它的最小模型，這樣便宜的請求就不會碰到昂貴的模型。LiteLLM 提供三種版本：Semantic（embedding 比對）、Complexity（規則式、零外部呼叫）以及 Adaptive（從即時流量學習）。
 
 Complexity router 是最快設定好的。將 Claude Code 指向 `smart-router`，它會把每個請求分類到不同層級：
 

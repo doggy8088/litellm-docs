@@ -1076,6 +1076,10 @@ router_settings:
 | DEFAULT_MCP_SEMANTIC_FILTER_SIMILARITY_THRESHOLD | MCP 語意工具篩選的預設相似度門檻。預設為 0.3
 | DEFAULT_MCP_SEMANTIC_FILTER_TOP_K | MCP 語意工具篩選要回傳的預設前幾名結果數。預設為 10
 | MCP_NPM_CACHE_DIR | STDIO MCP 伺服器使用的 npm 快取目錄。在容器中，預設值（~/.npm）可能不存在或為唯讀。預設為 `/tmp/.npm_mcp_cache`
+| LITELLM_CREDENTIAL_TARGETS | <SinceVersion v="1.116.0" /> 已登入使用者可為其儲存憑證並附加至 Moyai 沙箱的 HTTPS 操作 JSON 陣列。預設為 `[]`。項目範例如 `[{"id":"orders","host":"api.example.com","method":"GET","path":"/orders/{id}"}]`，其中 `{id}` 接受一個數字資源 ID。`method` 預設為 `GET`。`header` 選擇 `Authorization`（以 bearer token 傳送，為預設值）或 `X-API-Key`。兩個項目不能比對到同一個請求。
+| LITELLM_CREDENTIAL_JWKS | <SinceVersion v="1.116.0" /> 受信任的 OpenSandbox 金鑰服務基底 URL，以 `/v1/credential-vault` 結尾。透過 OpenSandbox Exchange 的沙箱請求需要此設定。未設定時 `POST /resolve` 回傳 404，且無法附加已儲存的憑證。請安裝 `credential-exchange` extra。
+| LITELLM_CREDENTIAL_JWKS_CA | <SinceVersion v="1.116.0" /> 選用，OpenSandbox 金鑰服務 HTTPS 請求所用的 CA 憑證檔案路徑。
+| LITELLM_CREDENTIAL_RESOLVER_ENDPOINT | <SinceVersion v="1.116.0" /> 選用，OpenSandbox Exchange 的 HTTPS 基底 URL。預設為透過 HTTPS 的 `PROXY_BASE_URL`。僅當 egress proxy 透過獨立端點連到 LiteLLM 時才覆寫。請將 `POST /resolve` 路由至 LiteLLM，並讓解析器位於沙箱工作負載的 egress 允許清單之外。Moyai 每次將憑證附加至沙箱時，都會從閘道讀取此位址。
 | LITELLM_MCP_DCR_GATEWAY_CLIENT | <SinceVersion v="1.111.0" /> 設定為 `true`，讓代理程式為尚未擁有自身用戶端的新 MCP DCR 橋接註冊一個閘道擁有的 OAuth 用戶端（`oauth_delegate` 或 `true_passthrough`）。需要 `PROXY_BASE_URL` 與資料庫。該流程發出的權杖會綁定至瀏覽器使用者，而非呼叫金鑰。預設為 `false`：新的無用戶端橋接會將用戶端自身的註冊中繼至上游，已設定或已儲存的用戶端則維持原有流程
 | LITELLM_MCP_CLIENT_TIMEOUT | MCP 用戶端連線逾時（秒）（stdio 與 HTTP/SSE 傳輸）。預設為 60
 | LITELLM_MCP_TOOL_LISTING_TIMEOUT | 從 MCP 伺服器列出工具的逾時（秒）。預設為 30
@@ -1429,7 +1433,7 @@ router_settings:
 | LITELLM_LOCAL_POLICY_TEMPLATES | 設定為 "true" 時，使用本機備援政策範本，而非從 GitHub 擷取。政策範本預設從 https://raw.githubusercontent.com/BerriAI/litellm/main/policy_templates.json 擷取，若失敗則自動回退至本機備援
 | LITELLM_LOCAL_WHATS_NEW | 設為 `True` 時，僅使用套件隨附的 What's new 發布清單，停用從 GitHub 的遠端擷取。預設為 `False`
 | LITELLM_LOG | 啟用 LiteLLM 的詳細記錄
-| LITELLM_MODEL_COST_MAP_URL | 用於擷取模型成本對照表資料的 URL，可為 HTTP(S)、`s3://bucket/key`（以 proxy 的 AWS 憑證讀取，請參閱 [Custom model cost map](./custom_model_cost_map#reading-the-map-from-s3)）或 `gs://bucket/object`（以 Google 應用程式預設憑證讀取，請參閱 [Custom model cost map](./custom_model_cost_map#reading-the-map-from-google-cloud-storage)）。預設為 https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
+| LITELLM_MODEL_COST_MAP_URL | 用於擷取模型成本對照表資料的 URL，可為 HTTP(S)、`s3://bucket/key`（以 proxy 的 AWS 憑證讀取，請參閱 [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-s3)）或 `gs://bucket/object`（以 Google 應用程式預設憑證讀取，請參閱 [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-google-cloud-storage)）。預設為 https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
 | LITELLM_LOGGER_NAME | OTEL logger 的名稱 
 | LITELLM_METER_NAME | OTEL Meter 的名稱 
 | LITELLM_OTEL_INTEGRATION_ENABLE_EVENTS | 可選擇為 OTEL 啟用語義記錄（`gen_ai.content.prompt`/`gen_ai.content.completion`，或 semconv 模式中的 `gen_ai.client.inference.operation.details`）。預設 `false`。請參閱[OpenTelemetry](/docs/observability/opentelemetry_integration#configuration-reference)

@@ -516,7 +516,7 @@ print(response)
 
 :::info[回應格式]
 
-對於 Gemini API 路徑（`gemini/gemini-embedding-2-preview`），每個輸入元素都會回傳其**各自的**嵌入（以 `0..N-1` 編索引），其語意與 OpenAI 的 `/embeddings` 相同。LiteLLM 會路由至 Gemini 的 `batchEmbedContents` 端點，並為每個輸入提供一個 `EmbedContentRequest`。這與 Vertex AI 路徑不同，後者會將所有部分合併為單一統一向量；請參閱 [Vertex AI embeddings 文件](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal)。
+對於 Gemini API 路徑（`gemini/gemini-embedding-2-preview`），每個輸入元素都會回傳其**各自的**嵌入（以 `0..N-1` 編索引），其語意與 OpenAI 的 `/embeddings` 相同。LiteLLM 會路由至 Gemini 的 `batchEmbedContents` 端點，並為每個輸入提供一個 `EmbedContentRequest`。Vertex AI 路徑透過 Vertex 的 `batchEmbedContents` 回傳相同格式；請參閱 [Vertex AI embeddings 文件](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal)。
 
 :::
 
@@ -615,7 +615,7 @@ curl -X POST http://localhost:4000/embeddings \
 </TabItem>
 </Tabs>
 
-這對於將多模態實體（例如：具有名稱 + 照片的產品）表示為單一向量，以供搜尋與檢索非常有用。僅限 Gemini API。無論輸入形狀為何，Vertex AI 一律會回傳單一合併向量（請參閱 [Vertex AI embeddings 文件](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal)）。
+這對於將多模態實體（例如：具有名稱 + 照片的產品）表示為單一向量，以供搜尋與檢索非常有用。Vertex AI 以相同方式接受巢狀清單（請參閱 [Vertex AI embeddings 文件](../providers/vertex_embedding#gemini-embedding-2-preview-multimodal)）。
 
 #### 視訊片段與明確的 MIME 類型 {#video-clips-and-explicit-mime-types}
 

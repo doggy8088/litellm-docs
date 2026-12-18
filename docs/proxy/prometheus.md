@@ -57,6 +57,61 @@ export PROMETHEUS_MULTIPROC_DIR="/prometheus_multiproc"
 
 此目錄供 Prometheus client library 使用，用來儲存可在多個工作程序之間共享的指標檔案。請確定該目錄存在，且 LiteLLM 程序可寫入。
 
+## 改用 OTLP 推送指標，而非擷取 {#push-metrics-over-otlp-instead-of-scraping}
+
+預設情況下，`prometheus` 回呼將每個序列保留在 worker 中，並在 `/metrics` 上提供。多個 worker 時，該狀態存放在 `PROMETHEUS_MULTIPROC_DIR` 中，隨著每個新的標籤組合不斷增長，直到 proxy 重新啟動為止，且每次擷取時都要合併。設定 `prometheus_metrics_export_mode`，可讓每個 worker 改為透過 OTLP 將相同的指標推送到 OpenTelemetry Collector、啟用 OTLP ingest 的 Datadog Agent，或任何其他 OTLP 接收端。
+
+```yaml showLineNumbers title="config.yaml"
+litellm_settings:
+  callbacks: ["prometheus"]
+  prometheus_metrics_export_mode: otlp
+```
+
+```shell
+export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4318"
+```
+
+| 模式 | proxy 的行為 |
+|---|---|
+| `prometheus`（預設） | 提供 `/metrics` 供擷取，與以往完全相同 |
+| `otlp` | 每個 worker 透過 OTLP 推送。不掛載 `/metrics`，也不建立或使用 `PROMETHEUS_MULTIPROC_DIR` |
+| `both` | 提供 `/metrics` 同時透過 OTLP 推送，以便在遷移期間比較兩者。記憶體用量與 `prometheus` 模式相同 |
+
+指標名稱、標籤名稱，以及[設定指標與標籤](#configuring-metrics-and-labels)中的設定，在每種模式下都相同。計數器與直方圖以 delta temporality 推送：每次推送只帶自上次推送以來記錄的內容，worker 之後即忘記這些序列，因此由接收端負責彙總。計數器保留 proxy 給它的名稱，不會加上 Prometheus 擷取時附加的 `_total` 後綴。Gauge 則在每次推送時以其目前值推送。
+
+推送內容也包含 proxy 在此回呼之外記錄的 `litellm_` 指標：[`litellm_in_flight_requests`](#pod-health-metrics)、含 Redis circuit breaker 的 `prometheus_system` 服務指標，以及在相關功能開啟時的 admission control、花費記錄清理、accounting 與 Lens 匯出指標。
+
+每個 worker 各自推送，並以資源屬性 `service.name`（`OTEL_SERVICE_NAME`，預設 `litellm`）與 `service.instance.id`（`<hostname>:<pid>`）識別自己。計數器、直方圖，以及每個 worker 各自的 gauge `litellm_in_flight_requests`，應跨實例加總。像剩餘預算這類 gauge，每個曾見過它的 worker 都會回報，因此查詢時應使用 `max` 或跨實例的最新值。
+
+exporter 讀取標準的 OpenTelemetry 變數：
+
+| 變數 | 預設值 | 意義 |
+|---|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` 或 `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | `http://localhost:4318` | 推送目的地 |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` 或 `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | `http/protobuf` | 使用 gRPC 時設為 `grpc` |
+| `OTEL_EXPORTER_OTLP_HEADERS` | 無 | 每次推送時送出的標頭 |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | 推送間隔（毫秒）。小於 `1000` 或不是有限數字的值會被忽略，改用預設值 |
+
+在 `otlp` 模式下，`prometheus_metrics_max_series_per_metric` 計算的是計數器與直方圖在單一推送視窗內的序列數，並有相同的 `other` 溢位序列；`prometheus_metrics_ttl_seconds` 則適用於任意數量的 worker。Gauge 是 worker 在推送之間唯一保留的狀態，因此在 `otlp` 模式下，`3600` 秒未被寫入的 gauge 預設會被丟棄，避免 worker 持續推送已閒置的金鑰、團隊與使用者的預算及速率限制 gauge。可設定 `prometheus_metrics_ttl_seconds` 來改變此視窗。在 `both` 模式下，除非設定了 TTL，否則 gauge 不會過期，與擷取模式相同。
+
+`both` 模式對以下每個設定都維持擷取模式的行為，因此差異都在 `otlp` 模式：
+
+| 設定 | `otlp` 模式 |
+|---|---|
+| [指標與標籤篩選](#configuring-metrics-and-labels)、`prometheus_exclude_metrics`、`prometheus_exclude_labels`、自訂標籤與中繼資料標籤、延遲 bucket | 與擷取模式相同 |
+| `prometheus_metrics_max_series_per_metric` | 以每個 worker 計算，而非每個 proxy 實例；計數器與直方圖以每個推送視窗計算 |
+| `prometheus_metrics_ttl_seconds` | 僅適用於 gauge，預設 `3600`。計數器與直方圖只存在一個推送視窗，因此不需要 TTL 移除 |
+| `prometheus_metrics_cleanup_interval_seconds` | 不用於 gauge 過期；gauge 過期在每次推送時檢查 |
+| `prometheus_end_user_metrics_max_series_per_metric`、`prometheus_end_user_metrics_ttl_seconds` | 適用。若上限或 TTL 在推送前移除了某個 `end_user` 序列，該序列在目前推送視窗記錄的內容不會被推送 |
+| `prometheus_initialize_budget_metrics` | 適用；預算 gauge 會被推送 |
+| `--prometheus_metrics_port`、`PROMETHEUS_METRICS_PORT` | 啟動時忽略並發出警告，因為沒有擷取端點需要提供 |
+| `require_auth_for_metrics_endpoint` | 無作用，因為不掛載 `/metrics` |
+| `PROMETHEUS_MULTIPROC_DIR` | 忽略 |
+
+推送值與擷取值在計數器與直方圖上相符，除了缺少 `_total` 後綴之外，還有以下差異。針對 `_total` 名稱撰寫的儀表板或警示，需要接收端把後綴加回，或改寫查詢。從未被寫入的 gauge 不會出現在推送中，而擷取時會顯示為 `0`。`prometheus_exclude_metrics` 會把 `litellm_in_flight_requests` 從推送中移除，但不會從擷取中移除。
+
+推送失敗時會記錄下來，其視窗即被丟棄；worker 不會緩衝以供重試。接收端必須接受 delta temporality，OpenTelemetry Collector 與 Datadog Agent 都接受。直接 ingest OTLP 的 Prometheus 伺服器，需要其 delta-to-cumulative 功能，或在其前方放置帶有 `deltatocumulative` processor 的 Collector。
+
 ## 將 Prometheus 擷取與推論流量隔離 {#isolate-prometheus-scraping-from-inference-traffic}
 
 預設情況下，LiteLLM 會在 proxy 連接埠上，使用同一組提供推論請求服務的 Uvicorn worker 來輸出 `/metrics`。在多 worker 部署中，每次擷取都會彙總跨 worker 的 Prometheus 資料。因此，大型或高基數的指標集合可能會消耗提供請求服務之 worker 的 CPU，並增加尾端延遲。

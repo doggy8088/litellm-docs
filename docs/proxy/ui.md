@@ -155,7 +155,7 @@ Admin UI 提供以下模型管理功能：
 如需關於共享模型和代理程式的資訊，請參閱 [AI Hub](./ai_hub.md)。
 
 :::tip[同步模型定價資料]
-[從 GitHub 同步模型定價資料](./sync_models_github.md)，讓您的模型成本資訊保持最新。
+[從 GitHub 同步模型定價資料](./keep_prices_up_to_date.md)，讓您的模型成本資訊保持最新。
 :::
 
 ## 停用 Admin UI {#disable-admin-ui}

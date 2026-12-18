@@ -164,7 +164,9 @@ curl --location 'http://0.0.0.0:4000/embeddings' \
 [支援的呼叫類型](./caching_controls.md#control-call-types-caching-is-on-for---chatcompletion-embeddings-etc)。
 
 在 `/v1/responses` 上，完全匹配快取會以請求本文作為鍵，因此帶有
-`previous_response_id` 的請求會與將對話內嵌的請求使用不同的鍵，而多輪對話的每一輪都會是自己的項目。
+`previous_response_id` 的請求會與將對話內嵌的請求使用不同的鍵，而多輪對話的每一輪都會是自己的項目。啟用
+[Response ID 安全性](../response_api.md#response-id-security)（預設值）時，每次
+`POST /v1/responses` 快取命中都會以新的 nonce 重新加密回應 ID，因此重複請求會為同一份快取回應回傳不同的 `id` 別名。
 
 ## 記憶體中快取 {#in-memory-cache}
 

@@ -264,11 +264,11 @@ model_list:
 
 `gemini-embedding-2-preview` 支援**統一多模態嵌入**：在單一請求中處理文字、圖片、音訊、影片與 PDF。詳情請參閱[部落格文章](/blog/gemini_embedding_2_multimodal)。GA 模型 ID `gemini-embedding-2` 提供相同的行為，因此您只要在下方任何範例中替換模型名稱即可。費率映射涵蓋範圍與定價注意事項請參閱[GA 部落格](/blog/gemini_embedding_2_ga)。
 
-:::warning[回應格式：Vertex 會回傳一個合併向量]
+:::info[回應格式]
 
-Vertex AI 的 Gemini embedding 端點只提供單一內容 `embedContent`（沒有 `batchEmbedContents`），因此在 `input=[...]` 中傳入 `N` 項目時，會回傳**1 個統一嵌入**，將所有部分融合成一個向量，而不是 N 個分開的向量。若要每個項目取得一個向量，請對每個輸入分別呼叫 `embedding(...)` 一次。
+`input` 的每個元素都會回傳其**各自的**嵌入，依輸入順序以 `0..N-1` 編索引，其語意與 OpenAI 的 `/embeddings` 及 Gemini API 路徑相同。LiteLLM 會以一次 `embedContent` 呼叫傳送單一輸入，並以每次最多 250 個輸入的 `batchEmbedContents` 呼叫傳送清單，方式與 Google 的 `google-genai` SDK 在 Vertex AI 上傳送清單相同，並加總用量。若要將多個部分嵌入**一個**向量，例如說明文字與其圖片，請將它們包在巢狀清單中：`input=[["a red shoe", "data:image/png;base64,..."]]` 會回傳一個合併嵌入。請參閱[合併多模態嵌入](../embedding/supported_embedding#combined-multimodal-embeddings)。
 
-這與 Gemini API 路徑（`gemini/gemini-embedding-2-preview`）不同，後者會針對每個輸入元素回傳一個 embedding（OpenAI 相容）。請參閱 [Gemini embedding 文件](../embedding/supported_embedding#gemini-embedding-2-preview-multimodal)。
+較舊的 LiteLLM 版本在此路徑上會將清單的每個元素合併為一個向量。依賴該行為的程式碼只要將清單包進一個巢狀清單，即可取得相同向量。
 
 :::
 
@@ -291,7 +291,7 @@ from litellm import embedding
 litellm.vertex_project = "your-project-id"
 litellm.vertex_location = "us-central1"
 
-# Text + Image (GCS URL)
+# Text and image (GCS URL): one embedding each
 response = embedding(
     model="vertex_ai/gemini-embedding-2-preview",
     input=[
@@ -300,13 +300,13 @@ response = embedding(
     ],
 )
 
-# Text + Image (base64)
+# Text and image (base64) combined into one embedding
 response = embedding(
     model="vertex_ai/gemini-embedding-2-preview",
-    input=[
+    input=[[
         "The food was delicious",
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII"
-    ],
+    ]],
 )
 ```
 
@@ -337,7 +337,7 @@ curl -X POST http://localhost:4000/embeddings \
 
 #### 影片片段與明確的 MIME 類型 {#video-clips-and-explicit-mime-types}
 
-若要嵌入影片的某一個時間窗，或要指定 LiteLLM 無法從 GCS 副檔名或 data URI 推斷的 MIME 類型，請將元素以 OpenAI 檔案內容區塊傳入，這與 [chat completions](./vertex#video-metadata-control) 已接受的格式相同：`file.file_id`（`gs://...`）或 `file.file_data`（data URI）、可選的 `file.format` MIME 類型，以及可選的 `file.video_metadata`（含 `fps`、`start_offset` 與 `end_offset`），LiteLLM 會將其轉送為該部分的 `videoMetadata`。在 Vertex 上，此區塊會與其他元素合併成單一向量，與任何其他部分相同；巢狀清單在此路徑上仍不受支援。
+若要嵌入影片的某一個時間窗，或要指定 LiteLLM 無法從 GCS 副檔名或 data URI 推斷的 MIME 類型，請將元素以 OpenAI 檔案內容區塊傳入，這與 [chat completions](./vertex#video-metadata-control) 已接受的格式相同：`file.file_id`（`gs://...`）或 `file.file_data`（data URI）、可選的 `file.format` MIME 類型，以及可選的 `file.video_metadata`（含 `fps`、`start_offset` 與 `end_offset`），LiteLLM 會將其轉送為該部分的 `videoMetadata`。在 Vertex 上，此區塊會與任何其他元素相同，取得其各自的嵌入，或加入其巢狀清單的其他部分成為一個合併嵌入。
 
 ```python
 response = embedding(

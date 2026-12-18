@@ -1,12 +1,12 @@
 ---
-sidebar_label: 自適應路由器 (Beta)
+sidebar_label: 自適應路由器
 ---
 
-# [BETA] 自適應路由器 {#beta-adaptive-router}
+# 自適應路由器 {#adaptive-router}
 
 :::info
 
-Beta 功能。請在 [Discord](https://discord.gg/wuPM9dRgDw) 或 [Slack](https://join.slack.com/t/litellmossslack/shared_invite/zt-3o7nkuyfr-p_kbNJj8taRfXGgQI1~YyA) 分享回饋。
+請在 [Discord](https://discord.gg/wuPM9dRgDw) 或 [Slack](https://join.slack.com/t/litellmossslack/shared_invite/zt-3o7nkuyfr-p_kbNJj8taRfXGgQI1~YyA) 分享回饋。
 
 :::
 

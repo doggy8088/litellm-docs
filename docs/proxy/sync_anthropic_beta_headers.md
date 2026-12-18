@@ -124,5 +124,5 @@ curl -X DELETE "https://your-proxy-url/schedule/anthropic_beta_headers_reload" \
 
 ## 相關內容 {#related}
 
-- [模型成本對應同步](./sync_models_github.md) - 自動同步模型定價資料
+- [保持模型價格為最新](./keep_prices_up_to_date.md) - 自動同步模型定價資料
 - [Anthropic Beta 標頭](../providers/anthropic.md) - 使用 Anthropic beta 功能
