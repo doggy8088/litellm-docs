@@ -2,6 +2,25 @@
 displayed_sidebar: tutorialSidebar
 ---
 
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Proxy Config Schemas',
+      path: 'litellm/types/proxy',
+      description: 'Inspect the Pydantic definitions behind router_settings, litellm_settings, and general_settings.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/types/proxy',
+    },
+    {
+      title: 'Example config.yaml Files',
+      path: 'litellm/proxy/example_config_yaml',
+      description: 'Copy complete YAML templates directly from BerriAI/litellm.',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/example_config_yaml',
+    },
+  ]}
+/>
+
 ```yaml
 environment_variables: {}
 
@@ -357,6 +376,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | allow_requests_on_db_unavailable | boolean | `false` | If true, allows requests to succeed even if DB is unreachable. **Only use this if running LiteLLM in your VPC** This will allow requests to work even when LiteLLM cannot connect to the DB to verify a Virtual Key [Doc on graceful db unavailability](prod#gracefully-handle-db-unavailability) |
 | fail_closed_budget_enforcement | boolean | `false` | When `true`, budget checks validate spend against the authoritative database for every budgeted request (key, team, user, organization, end-user, tag, and per-window budgets) instead of trusting only the cross-pod Redis counter, and a request is rejected with a `503` when current spend can be verified against neither Redis nor the database. Use this when a configured budget must be a hard ceiling even while Redis is degraded or restarting; leave it off to keep healthy under-budget traffic off the database. [Doc on budget enforcement](./fail_closed_budgets) |
 | fail_closed_rate_limit_enforcement | boolean | `false` | When `true`, a request whose tpm, rpm, or max_parallel_requests counters cannot be verified against Redis is rejected with a `503` instead of being admitted against a per-worker in-memory counter, which admits up to N times the limit across N workers. Use this when a configured rate limit must be a hard ceiling even while Redis is down; leave it off to keep serving through a Redis outage. Has no effect without Redis configured. [Doc on rate limit enforcement](./rate_limits#hard-rate-limit-enforcement-fail-closed) |
+| fail_startup_on_invalid_guardrail | boolean | `false` | <SinceVersion v="1.116.0" /> If true, the proxy refuses to start when a guardrail in the config file fails to initialize, instead of logging the error and serving traffic without that guardrail. Set it in `config.yaml`, because the proxy reads it before it connects to its database, so `/config/update` and `/config/field/update` refuse it. [Further docs](./guardrails/quick_start#refuse-to-start-when-a-guardrail-fails-to-load) |
 | custom_auth | string | `null` | Write your own custom authentication logic [Doc Custom Auth](./custom_auth) |
 | max_parallel_requests | integer | `null` (no limit) | The max parallel requests allowed per deployment |
 | global_max_parallel_requests | integer | `null` (no limit) | The max parallel requests allowed on the proxy overall |
@@ -1247,6 +1267,13 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GITHUB_COPILOT_ACCESS_TOKEN_URL | URL for GitHub Copilot access token retrieval. For GitHub Enterprise subscriptions with custom host, it is similar to https://my-company.ghe.com/login/oauth/access_token. Default is https://github.com/login/oauth/access_token
 | GITHUB_COPILOT_API_KEY_URL | Legacy.  LiteLLM no longer calls that URL.  If GITHUB_COPILOT_ACCESS_TOKEN_URL is unset or names neither github.com nor a GHE.com host then a URL on api.my-company.ghe.com will point the shared sign-in's Copilot user lookup at that GitHub Enterprise Cloud tenant.
 | GITHUB_COPILOT_CLIENT_ID | Client ID for GitHub Copilot device flow authentication. This is used by the `github_copilot` provider for device code authentication. Default is "Iv1.b507a08c87ecfe98"
+| GITHUB_COPILOT_API_VERSION | <SinceVersion v="1.116.0" /> `x-github-api-version` header on GitHub Copilot requests. Default is 2025-04-01. Set to an empty string to leave the header out. Anthropic Messages always sends 2026-06-01
+| GITHUB_COPILOT_EDITOR_PLUGIN_VERSION | <SinceVersion v="1.116.0" /> `editor-plugin-version` header on GitHub Copilot requests. Default is copilot-chat/0.26.7. Set to an empty string to leave the header out
+| GITHUB_COPILOT_EDITOR_VERSION | <SinceVersion v="1.116.0" /> `editor-version` header on GitHub Copilot requests. Default is vscode/1.95.0. Set to an empty string to leave the header out
+| GITHUB_COPILOT_INTEGRATION_ID | <SinceVersion v="1.116.0" /> `copilot-integration-id` header on GitHub Copilot requests. Default is vscode-chat, or copilot-developer-cli when GITHUB_COPILOT_CLIENT_ID names your own GitHub App. Set to an empty string to leave the header out. GitHub App deployments always send copilot-developer-cli
+| GITHUB_COPILOT_OPENAI_INTENT | <SinceVersion v="1.116.0" /> `openai-intent` header on GitHub Copilot requests. Default is conversation-panel. Set to an empty string to leave the header out. Anthropic Messages always sends messages-proxy
+| GITHUB_COPILOT_USER_AGENT | <SinceVersion v="1.116.0" /> `user-agent` header on GitHub Copilot requests. Default is GitHubCopilotChat/0.26.7. Set to an empty string to send the HTTP client's own User-Agent instead
+| GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION | <SinceVersion v="1.116.0" /> `x-vscode-user-agent-library-version` header on GitHub Copilot requests. Default is electron-fetch. Set to an empty string to leave the header out
 | GREENSCALE_API_KEY | API key for Greenscale service
 | GREENSCALE_ENDPOINT | Endpoint URL for Greenscale service
 | GRAYSWAN_API_BASE | Base URL for GraySwan API. Default is https://api.grayswan.ai
