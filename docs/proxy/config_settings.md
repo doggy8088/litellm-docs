@@ -2,6 +2,25 @@
 displayed_sidebar: tutorialSidebar
 ---
 
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Proxy 設定結構描述',
+      path: 'litellm/types/proxy',
+      description: '查看 router_settings、litellm_settings 與 general_settings 背後的 Pydantic 定義。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/types/proxy',
+    },
+    {
+      title: 'config.yaml 範例檔案',
+      path: 'litellm/proxy/example_config_yaml',
+      description: '直接從 BerriAI/litellm 複製完整的 YAML 範本。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/example_config_yaml',
+    },
+  ]}
+/>
+
 ```yaml
 environment_variables: {}
 
@@ -360,6 +379,7 @@ router_settings:
 | allow_requests_on_db_unavailable | boolean | `false` | 若為 true，即使資料庫無法連線，也允許請求成功。**僅在您於自己的 VPC 中執行 LiteLLM 時使用此項**。即使 LiteLLM 無法連線到資料庫以驗證 Virtual Key，這也會讓請求仍可運作 [資料庫暫時無法使用時的文件](prod#gracefully-handle-db-unavailability) |
 | fail_closed_budget_enforcement | boolean | `false` | 當 `true` 時，預算檢查會對每個受預算限制的請求（key、team、user、organization、end-user、tag 與每個時間窗的預算）改以權威資料庫驗證支出，而不是只信任跨 pod 的 Redis 計數器；若目前支出無法從 Redis 或資料庫驗證，請求會以 `503` 被拒絕。當已設定的預算必須是硬性上限，即使 Redis 降級或重新啟動時也應如此，請使用此項；若要讓健康的、低於預算的流量不要碰到資料庫，請保持關閉。[預算強制執行文件](./fail_closed_budgets) |
 | fail_closed_rate_limit_enforcement | boolean | `false` | 當 `true` 時，tpm、rpm 或 max_parallel_requests 計數器無法從 Redis 驗證的請求，會以 `503` 被拒絕，而不是由每個 worker 的記憶體內計數器放行；後者在 N 個 worker 上最多可放行 N 倍限制。當已設定的速率限制必須是硬性上限，即使 Redis 當機也應如此，請使用此項；若要在 Redis 中斷期間持續提供服務，請保持關閉。未配置 Redis 時無效。[速率限制強制執行文件](./rate_limits#hard-rate-limit-enforcement-fail-closed) |
+| fail_startup_on_invalid_guardrail | boolean | `false` | <SinceVersion v="1.116.0" /> 若為 true，當設定檔中的防護欄初始化失敗時，proxy 會拒絕啟動，而不是記錄錯誤並在沒有該防護欄的情況下提供流量。請在 `config.yaml` 中設定，因為 proxy 會在連線資料庫之前讀取它，所以 `/config/update` 與 `/config/field/update` 會拒絕此設定。[進一步文件](./guardrails/quick_start#refuse-to-start-when-a-guardrail-fails-to-load) |
 | custom_auth | string | `null` | 撰寫您自己的自訂驗證邏輯 [自訂驗證文件](./custom_auth) |
 | max_parallel_requests | integer | `null`（沒有限制） | 每個部署允許的最大平行請求數 |
 | global_max_parallel_requests | integer | `null`（沒有限制） | 代理程式整體允許的最大平行請求數 |
@@ -1261,6 +1281,13 @@ router_settings:
 | GITHUB_COPILOT_ACCESS_TOKEN_URL | 取得 GitHub Copilot access token 的 URL。對於具有自訂主機的 GitHub Enterprise 訂閱，類似於 https://my-company.ghe.com/login/oauth/access_token. 預設為 https://github.com/login/oauth/access_token
 | GITHUB_COPILOT_API_KEY_URL | 舊版設定。LiteLLM 不再呼叫該 URL。若 GITHUB_COPILOT_ACCESS_TOKEN_URL 未設定，或未指名 github.com 或 GHE.com 主機，則 api.my-company.ghe.com 上的 URL 會將共用登入的 Copilot 使用者查詢指向該 GitHub Enterprise Cloud 租戶。
 | GITHUB_COPILOT_CLIENT_ID | GitHub Copilot device flow 驗證的 Client ID。這由 `github_copilot` provider 用於 device code 驗證。預設為 "Iv1.b507a08c87ecfe98"
+| GITHUB_COPILOT_API_VERSION | <SinceVersion v="1.116.0" /> GitHub Copilot 請求上的 `x-github-api-version` 標頭。預設為 2025-04-01。設為空字串可省略該標頭。Anthropic Messages 一律傳送 2026-06-01
+| GITHUB_COPILOT_EDITOR_PLUGIN_VERSION | <SinceVersion v="1.116.0" /> GitHub Copilot 請求上的 `editor-plugin-version` 標頭。預設為 copilot-chat/0.26.7。設為空字串可省略該標頭
+| GITHUB_COPILOT_EDITOR_VERSION | <SinceVersion v="1.116.0" /> GitHub Copilot 請求上的 `editor-version` 標頭。預設為 vscode/1.95.0。設為空字串可省略該標頭
+| GITHUB_COPILOT_INTEGRATION_ID | <SinceVersion v="1.116.0" /> GitHub Copilot 請求上的 `copilot-integration-id` 標頭。預設為 vscode-chat；當 GITHUB_COPILOT_CLIENT_ID 指向您自己的 GitHub App 時，預設為 copilot-developer-cli。設為空字串可省略該標頭。GitHub App 部署一律傳送 copilot-developer-cli
+| GITHUB_COPILOT_OPENAI_INTENT | <SinceVersion v="1.116.0" /> GitHub Copilot 請求上的 `openai-intent` 標頭。預設為 conversation-panel。設為空字串可省略該標頭。Anthropic Messages 一律傳送 messages-proxy
+| GITHUB_COPILOT_USER_AGENT | <SinceVersion v="1.116.0" /> GitHub Copilot 請求上的 `user-agent` 標頭。預設為 GitHubCopilotChat/0.26.7。設為空字串可改為傳送 HTTP 用戶端自己的 User-Agent
+| GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION | <SinceVersion v="1.116.0" /> GitHub Copilot 請求上的 `x-vscode-user-agent-library-version` 標頭。預設為 electron-fetch。設為空字串可省略該標頭
 | GREENSCALE_API_KEY | Greenscale 服務的 API 金鑰
 | GREENSCALE_ENDPOINT | Greenscale 服務的 endpoint URL
 | GRAYSWAN_API_BASE | GraySwan API 的 base URL。預設為 https://api.grayswan.ai

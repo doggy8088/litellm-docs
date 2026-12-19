@@ -7,12 +7,30 @@ description: 使用 LiteLLM SDK 從 Python 呼叫 100+ 個 LLM 提供者並執�
 ---
 
 import NavigationCards from '@site/src/components/NavigationCards';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # LiteLLM Python SDK {#litellm-python-sdk}
 
 LiteLLM Python SDK 讓您以單一介面，以 OpenAI 格式呼叫 100+ 個 LLM 提供者，例如 OpenAI、Anthropic、Vertex AI 與 Bedrock。同一個套件可以執行[使用 `litellm.agent()` 的代理程式](/docs/harness)，包括 Claude Code、Codex、OpenCode、Pi、Deep Agents 與 Tool Loop。
 
 您將 SDK 匯入應用程式碼中。您不需要運作伺服器。
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'GitHub 上的 LiteLLM',
+      path: 'BerriAI/litellm',
+      description: '瀏覽開放原始碼 Python SDK、發行版本與問題追蹤器。',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: 'Python SDK 進入點',
+      path: 'litellm/main.py',
+      description: '查看 completion()、acompletion()、embedding() 與核心 SDK 參數。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/main.py',
+    },
+  ]}
+/>
 
 ## 安裝 SDK {#install-the-sdk}
 

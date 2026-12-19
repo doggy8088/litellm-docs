@@ -18,6 +18,7 @@ import TabItem from '@theme/TabItem';
 | Supported OpenAI Endpoints | `/chat/completions`、`/completions`、`/embeddings`、`/images/generations`、`/v1/realtime`|
 | Rerank Endpoint | `/rerank` |
 | Pass-through Endpoint | [支援](../pass_through/bedrock.md) |
+| Error Guides | [ThrottlingException (429)](/docs/errors/bedrock/throttling-exception)、[AccessDeniedException (403)](/docs/errors/bedrock/access-denied-exception)、[ValidationException (400)](/docs/errors/bedrock/validation-exception)、[ServiceUnavailable 與逾時](/docs/errors/bedrock/service-unavailable-timeout) |
 
 LiteLLM 需要在您的系統上安裝 `boto3`，才能處理 Bedrock 請求
 ```shell

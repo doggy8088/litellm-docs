@@ -8,12 +8,30 @@ import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import SinceVersion from '@site/src/components/SinceVersion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # YAML 設定 {#configyaml}
 
 使用 `config.yaml` 定義模型、提供者憑證、路由、記錄與伺服器設定。請將檔案與您的部署設定放在一起。祕密請使用環境變數。
 
 本指南涵蓋主要區段與範例。[設定參考](./config_settings.md) 列出所有選項。使用 [檔案管理](./config_management.md) 可將設定拆分到多個檔案。啟動旗標請參閱 [CLI 參考](./cli.md)。[設定概覽](./configuration/overview.md) 可協助您選擇 YAML、Admin UI、Management API 或 Terraform。
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'config.yaml 範例檔案',
+      path: 'litellm/proxy/example_config_yaml',
+      description: '瀏覽可用於提供者、路由、快取與驗證的 YAML 範本。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/example_config_yaml',
+    },
+    {
+      title: 'Proxy 設定型別',
+      path: 'litellm/types/proxy',
+      description: '查看驗證 proxy 設定欄位的 Pydantic 結構描述。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/types/proxy',
+    },
+  ]}
+/>
 
 | Param Name           | 說明                                                   |
 |----------------------|---------------------------------------------------------------|

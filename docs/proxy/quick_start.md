@@ -6,10 +6,28 @@ import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import NavigationCards from '@site/src/components/NavigationCards';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 使用 litellm CLI 執行 proxy {#run-the-proxy-with-litellm-cli}
 
 將 LiteLLM 安裝為 Python 套件，並使用 `litellm` 指令啟動 proxy。若要改用容器執行，請參閱 [快速開始（Docker）](./docker_quick_start)。
+
+<GitHubSourceCard
+  items={[
+    {
+      title: '入門 proxy_config.yaml',
+      path: 'litellm/proxy/proxy_config.yaml',
+      description: '直接在儲存庫中查看參考 proxy 設定檔案。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/proxy_config.yaml',
+    },
+    {
+      title: '快速入門 Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: '在 GitHub 上查看容器化 proxy 與 PostgreSQL 快速入門堆疊。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+  ]}
+/>
 
 :::tip[正在找 `lite` 指令嗎？]
 

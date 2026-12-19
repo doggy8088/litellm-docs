@@ -16,6 +16,8 @@ LiteLLM 支援 OpenAI Chat + Embedding 請求。
 
 如需在受支援的 OpenAI 模型上使用 Fast mode，以及在 GPT-6 Astra 上使用 Ultrafast，請參閱 [Fast & Ultrafast mode](./openai/ultrafast.md)，了解 Admin UI 設定、閘道設定，以及請求範例。
 
+如需常見 OpenAI 疑難排解與備援設定，請參閱 [429 RateLimitError](/docs/errors/openai/rate-limit-error)、[context_length_exceeded](/docs/errors/openai/context-length-exceeded)、[401 invalid_api_key](/docs/errors/openai/invalid-api-key)、[content_policy_violation](/docs/errors/openai/content-policy-violation)，以及 [500 與 503 伺服器錯誤](/docs/errors/openai/server-error)。
+
 ### 必要的 API 金鑰 {#required-api-keys}
 
 ```python

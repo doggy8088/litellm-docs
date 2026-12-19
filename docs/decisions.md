@@ -4,6 +4,7 @@ title: "/v1/decisions and /v1/systemone"
 ---
 
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # /v1/decisions and /v1/systemone {#v1decisions-and-v1systemone}
 
@@ -17,6 +18,13 @@ import Image from '@theme/IdealImage';
 [Python SDK](#sdk-usage) 不透過代理呼叫相同模型，[TypeSafe 圖片與 box 問題](#typesafe-images-box-questions-and-long-context)涵蓋 TypeSafe 的選擇加入標頭，[Admin UI](#try-it-in-the-admin-ui) 可新增決策模型並在 playground 中測試它們，而[基準測試](./decisions/benchmark.md)將決策模型以防護欄、Auto Router 分類器與 Lens judge 三種角色比較
 
 擷取模型（例如填入日期、數字與清單等型別欄位而不是回答問題的 Cloudflare Clairic）在 [/v1/extraction](./extraction.md) 上提供。
+
+<GitHubSourceCard
+  title="Decisions API 實作"
+  path="litellm/decisions"
+  description="在 LiteLLM 倉庫中閱讀 /v1/decisions 與 /v1/systemone 的轉譯層及提供者轉接器。"
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/decisions"
+/>
 
 ## 搭配 LiteLLM 代理使用決策模型 {#proxy-setup}
 

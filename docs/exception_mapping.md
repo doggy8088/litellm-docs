@@ -4,7 +4,7 @@ LiteLLM 會將所有提供者的例外對應至其 OpenAI 對應項目。
 
 所有例外都可以從 `litellm` 匯入 - 例如 `from litellm import BadRequestError`
 
-透過 AI 閘道而不是 SDK 呼叫嗎？請參閱 [錯誤參考](/docs/proxy/error_reference)，了解 JSON 錯誤負載、回應標頭，以及如何區分閘道錯誤與提供者錯誤
+透過 AI 閘道而不是 SDK 呼叫嗎？請參閱 [錯誤參考](/docs/proxy/error_reference)，了解 JSON 錯誤負載、回應標頭，以及如何區分閘道錯誤與提供者錯誤。關於各提供者的疑難排解指南與備援設定，請參閱[提供者錯誤指南](/docs/errors)。
 
 ## LiteLLM 例外 {#litellm-exceptions}
 

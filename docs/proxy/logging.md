@@ -1,6 +1,7 @@
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 記錄 {#logging}
 
@@ -19,6 +20,15 @@ import TabItem from '@theme/TabItem';
 - Azure Sentinel
 - DynamoDB
 - 等等
+
+<GitHubSourceCard
+  title="可觀測性與回呼整合"
+  path="litellm/integrations"
+  description="查看 Langfuse、OpenTelemetry、Datadog、S3、Prometheus 與自訂回呼的實作。"
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/integrations"
+/>
+
+
 
 ## 取得 LiteLLM Call ID {#getting-the-litellm-call-id}
 

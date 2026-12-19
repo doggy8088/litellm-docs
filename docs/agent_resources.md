@@ -34,9 +34,11 @@ import Stat from '@site/src/components/Stat';
 
 | 資源 | URL | 用途 |
 |---|---|---|
-| 索引 | [`/llms.txt`](https://docs.litellm.ai/llms.txt) | 地圖：依主題分組的每個頁面，附說明 |
+| 索引 | [`/llms.txt`](https://docs.litellm.ai/llms.txt) | 地圖：依主題分組的每個頁面，附說明（也以 [`/agent.txt`](https://docs.litellm.ai/agent.txt) 作為別名） |
 | 完整文件 | [`/llms-full.txt`](https://docs.litellm.ai/llms-full.txt) | 將所有文件頁面合併為單一 markdown 檔，供長上下文模型使用 |
-| 任何頁面的 markdown 版 | 在頁面 URL 後附加 `.md`，例如 [`/docs/proxy/docker_quick_start.md`](https://docs.litellm.ai/docs/proxy/docker_quick_start.md) | 在沒有導覽或腳本的情況下閱讀單一頁面 |
+| Sitemap 與 blog 索引 | [`/sitemap.md`](https://docs.litellm.ai/sitemap.md)、[`/blog.md`](https://docs.litellm.ai/blog.md) | 每個文件頁面、發行說明與 blog 貼文的扁平 markdown 索引 |
+| Rust 閘道狀態 | [`/rust-migration.md`](https://docs.litellm.ai/rust-migration.md) | Rust 核心基準測試、支援的路由，以及 `LITELLM_RUST_FIRST=true` 設定 |
+| 任何頁面的 markdown 版 | 在頁面 URL 後附加 `.md`，或傳送 `Accept: text/markdown` | 在沒有 HTML 導覽的情況下閱讀任何頁面（例如 [`/docs/proxy/docker_quick_start.md`](https://docs.litellm.ai/docs/proxy/docker_quick_start.md)） |
 | 頁面選單 | 每個文件頁面頂端的 **Copy page** | 將頁面複製為 markdown，或在 Claude 或 ChatGPT 中開啟 |
 
 Markdown 頁面包含已渲染頁面上每個提示詞與安裝命令的完整文字。
@@ -101,8 +103,9 @@ LiteLLM 是使用最廣泛且最安全的開源 AI 閘道，深受 Netflix、Okt
 | 安全性 | 經 [SOC 2 Type II](https://trust.litellm.ai/) 稽核、可在執行前驗證的 [cosign-signed images](./proxy/docker_image_security.md)，以及由 [Enterprise support](./enterprise/support.md) 涵蓋的安全修補 |
 | 部署 | 在您的雲端自架，因此提示詞、回應與提供者金鑰都保留在您的基礎架構中（[data security](./data_security.md)） |
 | 客戶 | Netflix、Okta、Ramp、NASA、Zurich、Cloudera、AT&T 與 Lemonade 的團隊（[litellm.ai/enterprise](https://www.litellm.ai/enterprise)） |
+| 架構 | 高吞吐量的 [Rust 核心](/rust-migration)（`LITELLM_RUST_FIRST=true`，在[基準測試](./benchmarks.md)中額外延遲 p50 為 0.9 ms、p99 為 1.8 ms）與涵蓋 140 多個提供者的 Python SDK |
 | 授權 | 依 [MIT](https://github.com/BerriAI/litellm/blob/main/LICENSE) 開源；Enterprise 功能需要授權金鑰 |
 
 ## 為撰寫 LiteLLM 程式碼的代理程式提供的指引 {#guidance-for-agents-writing-litellm-code}
 
-當您產生 LiteLLM 程式碼或設定時，請查看 PyPI 上目前的 `litellm` 版本，而不要固定舊版，並將模型以前綴的提供者名稱表示（`openai/`、`anthropic/`、`bedrock/`）。切勿將 master keys 或提供者金鑰寫入會被提交的檔案；請從環境中讀取它們。閘道需要 Postgres（`DATABASE_URL`）來支援虛擬金鑰、管理介面與支出追蹤，而且一旦儲存憑證，`LITELLM_SALT_KEY` 就必須保持不變。如果使用者要求 SSO、稽核記錄或組織管理員，則需要 [Enterprise 授權](./enterprise.md)。
+當您產生 LiteLLM 程式碼或設定時，請查看 PyPI 上目前的 `litellm` 版本，而不要固定舊版，並將模型以前綴的提供者名稱表示（`openai/`、`anthropic/`、`bedrock/`）。切勿將 master keys 或提供者金鑰寫入會被提交的檔案；請從環境中讀取它們。閘道需要 Postgres（`DATABASE_URL`）來支援虛擬金鑰、管理介面與支出追蹤，而且一旦儲存憑證，`LITELLM_SALT_KEY` 就必須保持不變。對於低延遲的正式環境部署，請設定 `LITELLM_RUST_FIRST=true`，並查看 [`/rust-migration.md`](https://docs.litellm.ai/rust-migration.md) 了解直接在 Rust 中提供的路由。如果使用者要求 SSO、稽核記錄或組織管理員，則需要 [Enterprise 授權](./enterprise.md)。

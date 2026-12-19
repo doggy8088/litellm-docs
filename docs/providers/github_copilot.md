@@ -322,17 +322,34 @@ LiteLLM 會將 Copilot 工作階段保留最多 24 小時，適用於將其儲�
 
 如需提供 Responses 或 Embeddings，請以相同的 `github-copilot` 憑證為該端點新增模型，例如 `github_copilot/gpt-5.3-codex` 或 `github_copilot/text-embedding-3-small`
 
-## API 版本 {#api-version}
+## 用戶端標頭 {#client-headers}
 
-在閘道或 SDK 程序中設定 `GITHUB_COPILOT_API_VERSION`，即可在每個 Copilot 請求上設定 `x-github-api-version` 標頭。LiteLLM 會在請求時讀取此環境變數。
+<SinceVersion v="1.116.0" />
 
-當該變數未設定、為空或僅包含空白時，LiteLLM 對 Chat Completions、Responses 與 Embeddings 使用 `2025-04-01`，對 `/v1/messages` 使用 `2026-06-01`。
+LiteLLM 會以一組用戶端標頭向 Copilot 識別自身。在閘道或 SDK 程序中設定這些環境變數即可變更它們。LiteLLM 會在每個請求時讀取它們。未設定的變數會保留預設值，設為空字串的變數則會讓其標頭不包含在請求中。LiteLLM 會忽略值周圍的空格與換行，因此僅包含空白的值也會讓其標頭不包含在請求中。
 
-例如，在啟動閘道或您的 SDK 應用程式前設定版本。
+| 變數 | 標頭 | 預設值 |
+|-------|-------|-------|
+| `GITHUB_COPILOT_INTEGRATION_ID` | `copilot-integration-id` | `vscode-chat`，或在 `GITHUB_COPILOT_CLIENT_ID` 命名您自己的 GitHub App 時為 `copilot-developer-cli` |
+| `GITHUB_COPILOT_EDITOR_VERSION` | `editor-version` | `vscode/1.95.0` |
+| `GITHUB_COPILOT_EDITOR_PLUGIN_VERSION` | `editor-plugin-version` | `copilot-chat/0.26.7` |
+| `GITHUB_COPILOT_USER_AGENT` | `user-agent` | `GitHubCopilotChat/0.26.7` |
+| `GITHUB_COPILOT_OPENAI_INTENT` | `openai-intent` | `conversation-panel` |
+| `GITHUB_COPILOT_API_VERSION` | `x-github-api-version` | `2025-04-01` |
+| `GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION` | `x-vscode-user-agent-library-version` | `electron-fetch` |
+
+例如，在啟動閘道或您的 SDK 應用程式前設定這些變數。
 
 ```bash
-export GITHUB_COPILOT_API_VERSION=2026-08-01
+export GITHUB_COPILOT_EDITOR_VERSION=vscode/1.105.0
+export GITHUB_COPILOT_USER_AGENT_LIBRARY_VERSION=
 ```
+
+接著每個 Copilot 請求都會帶有 `editor-version: vscode/1.105.0`，且不帶 `x-vscode-user-agent-library-version` 標頭，其他用戶端標頭則維持其預設值。
+
+空的 `GITHUB_COPILOT_USER_AGENT` 會讓 LiteLLM 的值不包含在內，因此請求會改為帶有 HTTP 用戶端自身的 `User-Agent`，它仍然會命名 LiteLLM 或 OpenAI Python SDK。在 Chat Completions、Responses 與 Anthropic Messages 上，請求的 `extra_headers` 對該請求仍優先於這些值。Embeddings 會忽略 `headers` 與 `extra_headers`，因此這些變數在該處一律適用。Anthropic Messages 一律傳送其自身的 `openai-intent` 與 `x-github-api-version`，GitHub App 部署則一律傳送 `copilot-developer-cli` 作為 `copilot-integration-id`，如[請求標頭](#authentication-details)所述。這些變數僅涵蓋對 Copilot API 的請求，因此 GitHub 登入與 Copilot 方案查詢仍會傳送其自身固定的標頭。
+
+當 `GITHUB_COPILOT_CLIENT_ID` 命名您自己的 GitHub App 時，請讓 `GITHUB_COPILOT_INTEGRATION_ID` 保持未設定。Copilot 僅以 `copilot-developer-cli` 為該 App 的登入提供服務，因此 Copilot 會拒絕以任何其他值進行的呼叫。
 
 ## 最新模型別名 {#latest-model-aliases}
 
@@ -490,6 +507,8 @@ LiteLLM 只是將 GitHub OAuth 權杖以 Bearer 權杖的形式傳送至 Copilot
 | `GITHUB_COPILOT_ACCESS_TOKEN_URL` | `https://github.com/login/oauth/access_token` | 用於閘道與 SDK 登入的存取權杖端點 |
 | `GITHUB_COPILOT_API_BASE` | `https://api.githubcopilot.com`，或在 GHE.com 登入時為 `https://copilot-api.SUBDOMAIN.ghe.com` | 僅限共用登入。Chat Completions、Responses 與 Embeddings 的備援 API base |
 
+設定用戶端標頭的變數列於[用戶端標頭](#client-headers)之下。
+
 ## 驗證細節 {#authentication-details}
 
 <details>
@@ -536,7 +555,7 @@ LiteLLM 會為 Chat Completions、Responses 與 Embeddings 加上這些標頭：
 | `x-request-id` | 每個請求一個新的 UUID |
 | `x-vscode-user-agent-library-version` | `electron-fetch` |
 
-您可以傳入 `extra_headers`，將標頭與這些預設值合併。在閘道上，`Authorization` 一律使用已連接使用者的 Copilot 權杖
+[用戶端標頭](#client-headers)變數會變更用戶端身分標頭。您可以傳入 `extra_headers`，將標頭與這些預設值合併。在閘道上，`Authorization` 一律使用已連接使用者的 Copilot 權杖
 
 GitHub App 部署一律傳送安裝權杖作為 `Authorization`，並傳送 `copilot-developer-cli` 作為 `copilot-integration-id`，因為 GitHub 會拒絕使用任何其他整合 ID 的 App 權杖。請求標頭無法覆寫這兩個值。
 

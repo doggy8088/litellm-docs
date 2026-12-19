@@ -6,6 +6,7 @@ description: LiteLLM Enterprise 是開源 AI 閘道加上 SSO、稽核記錄、�
 
 import {EnterpriseHero, TierStack} from '@site/src/components/Conversion/Enterprise';
 import {Tiles, SalesBand} from '@site/src/components/Conversion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 <EnterpriseHero />
 
@@ -14,6 +15,23 @@ import {Tiles, SalesBand} from '@site/src/components/Conversion';
 Enterprise 是套用在您可能已經在執行的同一個 Gateway 映像上的一把授權金鑰。無需遷移：每一層都包含其下方所有層級的功能。
 
 <TierStack />
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Enterprise 閘道模組',
+      path: 'litellm/enterprise',
+      description: '檢視建立在開源閘道之上的 Enterprise hooks、UI 模組與授權機制。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/enterprise',
+    },
+    {
+      title: '統一閘道發行版本',
+      path: 'BerriAI/litellm/releases',
+      description: '追蹤 OSS 與 Enterprise 共用的版本標籤、已簽署容器映像與變更記錄。',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## 對您的組織帶來的改變 {#what-changes-for-your-organization}
 

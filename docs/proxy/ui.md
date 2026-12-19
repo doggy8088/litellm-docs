@@ -7,12 +7,30 @@ keywords: [管理員 UI, proxy 儀表板, 管理主控台]
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 快速入門 {#quick-start}
 
 建立金鑰、追蹤花費、新增模型，而無需擔心 config / CRUD 端點。
 
 <Image img={require('../../img/litellm_ui_create_key.png')} dark={require('../../img/litellm_ui_create_key_dark.png')} alt="The Virtual Keys page with the Create New Key button" />
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'GitHub 上的 LiteLLM',
+      path: 'BerriAI/litellm',
+      description: '探索開放原始碼 AI Gateway 儲存庫、快速入門設定與問題追蹤器。',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: '最新發行版本',
+      path: 'BerriAI/litellm/releases',
+      description: '查看近期的 Admin UI 更新、容器映像標記與發行說明。',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## 快速入門 {#quick-start-1}
 

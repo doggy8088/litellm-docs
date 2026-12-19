@@ -12,6 +12,7 @@ import QuickStartBox from '@site/src/components/QuickStartBox';
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # LiteLLM AI Gateway {#litellm-ai-gateway}
 
@@ -24,6 +25,23 @@ LiteLLM AI Gateway 是一台自託管伺服器。它為您的應用程式提供�
 指令完成後，在 `http://localhost:4000/ui` 開啟管理介面。每個步驟請參閱 [快速入門](/docs/proxy/docker_quick_start)。
 
 </QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: '閘道原始碼',
+      path: 'litellm/proxy',
+      description: '檢視 FastAPI 閘道伺服器、驗證中介軟體與管理端點。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy',
+    },
+    {
+      title: '入門 config.yaml',
+      path: 'simple_config.yaml',
+      description: '從倉庫複製一份最小可用的 proxy YAML 設定。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/example_config_yaml/simple_config.yaml',
+    },
+  ]}
+/>
 
 ## 閘道的功能 {#what-the-gateway-does}
 

@@ -1,6 +1,7 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 支出追蹤 {#spend-tracking}
 
@@ -9,6 +10,13 @@ import Image from '@theme/IdealImage';
 追蹤跨越 100+ LLM 的金鑰、使用者與團隊支出。
 
 LiteLLM 會自動追蹤所有已知模型的支出。關於每個請求如何定價，請參閱 [模型成本對照表](./model_cost_map)
+
+<GitHubSourceCard
+  title="模型定價與上下文視窗對照表"
+  path="model_prices_and_context_window.json"
+  description="查看或以 PR 更新每個支援模型的即時 token 定價、快取費率與上下文上限。"
+  href="https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json"
+/>
 
 當回應包含分級中繼資料時，會自動套用特定提供者的成本追蹤（例如 [Vertex AI PayGo / priority pricing](../providers/vertex.md#paygo--priority-cost-tracking)、[Bedrock service tiers](../providers/bedrock.md#usage---service-tier)、[Azure base model mapping](./custom_pricing.md#set-base_model-for-cost-tracking-eg-azure-deployments)）。
 

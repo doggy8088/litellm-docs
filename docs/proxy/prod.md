@@ -6,10 +6,28 @@ description: 生產環境執行 LiteLLM 的檢查清單；組態、容量規劃�
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 生產環境最佳實務 {#production-best-practices}
 
 在正式上線前，請先完成本頁內容。此頁涵蓋生產環境組態、機器容量規劃與 worker 策略、Redis，以及資料庫與遷移；各段落彼此獨立，因此也可作為既有部署的檢視清單。關於 Postgres 與 Redis 執行個體本身要配置多大（包括 AWS、Azure 與 GCP 的執行個體建議），請參閱 [資料庫容量規劃](./db_sizing.md) 與 [Redis 容量規劃](./redis_sizing.md)。若要了解更深入的容器調校，例如替代伺服器、代理層的 TLS、keepalive，以及從物件儲存載入組態，請參閱 [伺服器調校](./server_tuning.md)。
+
+<GitHubSourceCard
+  items={[
+    {
+      title: '生產環境 Docker Compose',
+      path: 'docker-compose.yml',
+      description: '查看包含 PostgreSQL、Redis 與 Prometheus 的完整 compose 堆疊。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/compose/docker-compose.yml',
+    },
+    {
+      title: 'Helm 與部署檔案',
+      path: 'litellm/deploy',
+      description: '瀏覽 Kubernetes Helm chart、values.yaml 與雲端部署資訊清單。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/deploy',
+    },
+  ]}
+/>
 
 ## 組態 {#configuration}
 

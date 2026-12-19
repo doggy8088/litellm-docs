@@ -7,11 +7,29 @@ hide_table_of_contents: true
 ---
 
 import ProviderCatalog from '@site/src/components/ProviderCatalog';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # AI 提供者 {#ai-providers}
 
 LiteLLM 透過單一 OpenAI 格式 API 呼叫下列每個提供者。將模型設為 `<prefix>/<model-name>`，例如 `anthropic/claude-sonnet-5`，相同的請求即可從 Python SDK 與閘道運作。開啟某個提供者可查看其金鑰、設定與支援的參數。每個模型的價格與上下文視窗位於 [Models & Pricing](https://models.litellm.ai)。
 
 在[提供者目錄](./plugins.mdx)中瀏覽社群外掛程式。
+
+<GitHubSourceCard
+  items={[
+    {
+      title: '提供者整合',
+      path: 'litellm/llms',
+      description: '檢視每個受支援模型提供者的請求與回應轉換。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/llms',
+    },
+    {
+      title: '模型價格與上下文對照表',
+      path: 'model_prices_and_context_window.json',
+      description: '查看各模型的 token 價格、上下文視窗與受支援功能。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json',
+    },
+  ]}
+/>
 
 <ProviderCatalog />

@@ -20,6 +20,7 @@ Azure OpenAI Service 提供對 GPT-5 與 GPT-4o 等 OpenAI 模型的 REST API �
 | LiteLLM 上的提供者路由 | `azure/`、[`azure/o_series/`](#o-series-models)、[`azure/gpt5_series/`](#gpt-5-models)。透過 Azure Foundry 的 Claude 模型則使用 [`azure_ai/claude-*`](/docs/providers/azure/azure_anthropic) 路由。 |
 | 支援的操作 | [`/chat/completions`](#azure-openai-chat-completion-models)、[`/responses`](/docs/providers/azure/azure_responses)、[`/completions`](#azure-instruct-models)、[`/embeddings`](/docs/providers/azure/azure_embedding)、[`/audio/speech`](/docs/providers/azure/azure_speech)、[`/audio/transcriptions`](/docs/audio_transcription)、`/fine_tuning`、[`/batches`](#azure-batches-api)、`/files`、[`/images`](/docs/image_generation#azure-openai-image-generation-models) |
 | 提供者文件連結 | [Azure OpenAI ↗](https://learn.microsoft.com/en-us/azure/ai-services/openai/overview)、[Azure Foundry Claude ↗](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-claude)
+| 錯誤指南 | [內容篩選 (400)](/docs/errors/azure/content-filter)、[404 DeploymentNotFound](/docs/errors/azure/deployment-not-found)、[429 RateLimitError](/docs/errors/azure/rate-limit-error)、[401 與 403 驗證錯誤](/docs/errors/azure/authentication-error) |
 
 ## API 金鑰、參數 {#api-keys-params}
 api_key、api_base、api_version 等可以直接傳遞給 `litellm.completion` - 請參見此處，或將其設為 `litellm.api_key` 參數，請參見此處

@@ -107,7 +107,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 
 ## Arize 會顯示的內容 {#what-arize-renders}
 
-開啟您的 Arize 專案；追蹤會出現在 `ARIZE_PROJECT_NAME` 所命名的專案下。每個請求都會以 `chat <model>` span 的形式顯示在請求根節點之下。
+開啟您的 Arize 專案；追蹤會出現在 `ARIZE_PROJECT_NAME` 所命名的專案下，或團隊或金鑰自有的 [`arize_project_name`](#send-a-teams-or-keys-traces-to-its-own-project) 所命名的專案下。每個請求都會以 `chat <model>` span 的形式顯示在請求根節點之下。
 
 `openinference` 對應器會將 OpenInference 詞彙標記到 LLM 呼叫 span 上，同時保留標準的 `gen_ai.*` 鍵，因此 Arize 會讀取其原生結構描述，而不會捨棄標準鍵。這涵蓋了 `llm.model_name` 與 `llm.provider`、`llm.token_count.*` 使用分割、`llm.invocation_parameters`，以及在啟用內容擷取時的 `llm.input_messages.*` 和 `llm.output_messages.*` 訊息陣列，還有用於工具定義的 `llm.tools.*`。請參閱 [完整屬性表](./opentelemetry_v2#seeing-your-traces) 或 [OpenInference 規格](https://github.com/Arize-ai/openinference/blob/main/spec/semantic_conventions.md) 以取得最終定義的詞彙。
 
@@ -123,7 +123,7 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
 |---|---|---|
 | `ARIZE_SPACE_ID` | 是 | `ARIZE_SPACE_KEY` 是已棄用名稱，為了向後相容性仍會讀取；在新設定中請優先使用 `ARIZE_SPACE_ID` |
 | `ARIZE_API_KEY` | 是 | |
-| `ARIZE_PROJECT_NAME` | 否 | 命名追蹤將落入的專案。這不受任何機制強制，也不會因未設定而拒絕 span，但請設定它，讓您的追蹤會被分組到您預期的位置 |
+| `ARIZE_PROJECT_NAME` | 否 | 命名追蹤將落入的專案。這不受任何機制強制，也不會因未設定而拒絕 span，但請設定它，讓您的追蹤會被分組到您預期的位置。擁有自有 Arize 憑證的團隊或金鑰可以[選擇其專屬專案](#send-a-teams-or-keys-traces-to-its-own-project) |
 | `ARIZE_ENDPOINT` | 否 | gRPC 端點，預設為 `https://otlp.arize.com/v1` |
 | `ARIZE_HTTP_ENDPOINT` | 否 | 用於透過 HTTP 匯出，取代 `ARIZE_ENDPOINT` |
 
@@ -143,6 +143,34 @@ litellm_settings:
 ### 依團隊與依金鑰的憑證 {#pass-arize-spacekey-per-request}
 
 Arize 支援每個請求的憑證，因此不同團隊或金鑰可以將記錄寫入不同的 Arize 空間，而無需執行多個 proxy。請依照 [依金鑰 / 依團隊的憑證](./opentelemetry_v2#per-key--per-team-credentials-multi-tenant) 中的說明，在團隊或金鑰上設定 `arize_space_id` 與 `arize_api_key`。
+
+### 將團隊或金鑰的追蹤傳送到其專屬專案 {#send-a-teams-or-keys-traces-to-its-own-project}
+
+一個 Arize 空間可以為每把金鑰各保留一個專案。將 `arize_project_name` 加入承載團隊或金鑰自有 `arize_space_id` 與 `arize_api_key` 的 `callback_vars`，該租戶的追蹤就會落入該專案，而不是 `ARIZE_PROJECT_NAME` 所命名的專案。同一空間上使用不同專案的兩把金鑰會取得分開的匯出；省略此欄位，或將其設為 `null` 或空字串的金鑰，則會保留 `ARIZE_PROJECT_NAME` 專案。
+
+```shell
+curl -X POST 'http://localhost:4000/key/generate' \
+  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
+  -d '{
+    "metadata": {
+      "logging": [{
+        "callback_name": "arize",
+        "callback_type": "success",
+        "callback_vars": {
+          "arize_space_id": "...",
+          "arize_api_key": "...",
+          "arize_project_name": "checkout-service"
+        }
+      }]
+    }
+  }'
+```
+
+現有金鑰在 `/key/update` 上接受相同欄位，團隊則在 `/team/<team-id>/callback` 上設定。proxy 會以傳送 `ARIZE_PROJECT_NAME` 的相同方式傳送專案，即在該租戶匯出上作為 `model_id` 資源屬性。它只會從 proxy 在驗證時解析出的金鑰或團隊讀取專案，因此呼叫端無法透過在請求本文或中繼資料中放入 `arize_project_name` 來移動其追蹤。
+
+當項目透過 `litellm_credential_name` 從已儲存的憑證取得其 Arize 憑證時，該憑證也可以保存 `arize_project_name`。直接在項目的 `callback_vars` 中設定的專案，優先於憑證中的專案。
+
+此設定需要 `LITELLM_OTEL_V2=true`，且僅與租戶自有的 Arize 憑證一同適用。依賴 proxy 的 Arize 空間的金鑰，會繼續匯出到 `ARIZE_PROJECT_NAME` 專案。透過 `/key/generate`、`/key/update` 或 `/team/<team-id>/callback`，在 `arize` 以外的回呼上、僅限 `failure` 的回呼上、在未啟用 OpenTelemetry v2 的 proxy 上，或以非字串的值儲存，都會回傳錯誤。
 
 ### 對團隊或金鑰的追蹤進行取樣 {#sample-a-teams-or-keys-traces}
 

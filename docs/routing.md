@@ -18,6 +18,7 @@ sidebar_label: "路由策略"
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 
 # 路由器 - 負載平衡 {#router---load-balancing}
@@ -35,9 +36,26 @@ LiteLLM 管理：
 
 :::
 
+<GitHubSourceCard
+  items={[
+    {
+      title: 'Router 實作',
+      path: 'litellm/router.py',
+      description: '查看核心 Router 類別中的負載平衡、重試、冷卻與備援執行。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/router.py',
+    },
+    {
+      title: '路由策略',
+      path: 'litellm/router_strategy',
+      description: '探索以延遲、使用量、成本與標籤為基礎的部署選擇策略。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/router_strategy',
+    },
+  ]}
+/>
+
+
 ## 負載平衡 {#load-balancing}
 （感謝 [@paulpierre](https://www.linkedin.com/in/paulpierre/) 與 [sweep proxy](https://docs.sweep.dev/blogs/openai-proxy) 對此實作的貢獻）
-[**查看程式碼**](https://github.com/BerriAI/litellm/blob/main/litellm/router.py)
 
 ### 快速入門 {#quick-start}
 

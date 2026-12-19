@@ -7,12 +7,20 @@ description: "為 LiteLLM AI 閘道加入提示詞注入偵測與 PII 遮罩：�
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 護欄 - 快速入門 {#guardrails---quick-start}
 
 在 LiteLLM Proxy（AI 閘道）上設定提示注入偵測、PII 遮罩
 
 若要查看 guardrails 與其餘閘道相較於 OWASP Top 10 for LLM Applications 2026 的表現，請閱讀 [OWASP LLM Top 10 對照](../security_owasp_llm_top10)。
+
+<GitHubSourceCard
+  title="防護欄原始碼與整合"
+  path="litellm/proxy/guardrails"
+  description="查看內建防護欄轉接器、PII 遮罩 hook 與自訂防護欄基底類別。"
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/proxy/guardrails"
+/>
 
 ## 1. 在您的 LiteLLM config.yaml 定義護欄 {#1-define-guardrails-on-your-litellm-configyaml}
 
@@ -303,6 +311,39 @@ litellm_settings:
 - 在多個 AWS Bedrock 帳戶之間進行負載平衡（對於速率限制管理很有用）
 - 在護欄執行個體之間進行加權分配
 - 多區域護欄部署
+
+### 防護欄載入失敗時拒絕啟動 {#refuse-to-start-when-a-guardrail-fails-to-load}
+
+<SinceVersion v="1.116.0" />
+
+預設情況下，當 `config.yaml` 中的防護欄未通過其設定檢查時，例如 PANW Prisma AIRS 防護欄沒有 API 金鑰、其 `mode` 不受支援，或其 `litellm_params` 之一有無效值，proxy 會記錄 `Skipping guardrail '<name>': invalid configuration, proxy is starting WITHOUT this guardrail` 並照常啟動。接著流量會在沒有該防護欄的情況下提供服務，即使它設定了 `default_on: true` 或請求指名使用它也一樣。防護欄若在啟動時因任何其他種類的錯誤而失敗，無論是否有此設定，都已經會使 proxy 停止。只在第一個請求時才讀取 API 金鑰的防護欄（例如 Lakera）可以在沒有金鑰的情況下載入，因此缺少金鑰會改以請求錯誤的形式出現。
+
+在 `general_settings` 下設定 `fail_startup_on_invalid_guardrail: true`，可改為讓 proxy 拒絕啟動。啟動錯誤會指名每一個失敗的防護欄，並說明各自失敗的原因。開啟此設定後，無效或放錯位置的 `logging_only_scope`、`logging_only_continue_on_input_failure` 或 `scan_tool_descriptions_as_text`，或無效的 `stream_scope`，也會使啟動停止；proxy 原本只會記錄並忽略這些問題。例如，在 `mode` 沒有 `logging_only` 的防護欄上設定 `logging_only_scope`，就會使啟動停止。
+
+```yaml
+general_settings:
+  fail_startup_on_invalid_guardrail: true
+
+guardrails:
+  - guardrail_name: panw-prisma-airs
+    litellm_params:
+      guardrail: panw_prisma_airs
+      mode: pre_call
+      api_key: os.environ/PANW_PRISMA_AIRS_API_KEY
+      profile_name: my-security-profile
+      default_on: true
+```
+
+若未設定 `PANW_PRISMA_AIRS_API_KEY`，proxy 會在啟動期間停止，其記錄會顯示以下幾行。
+
+```text
+litellm.proxy.guardrails.init_guardrails.GuardrailInitializationError: Guardrail 'panw-prisma-airs' failed to initialize and general_settings.fail_startup_on_invalid_guardrail is true, so the proxy will not start: PANW Prisma AIRS: api_key is required. Set it via config or PANW_PRISMA_AIRS_API_KEY environment variable.
+ERROR:    Application startup failed. Exiting.
+```
+
+當 `--num_workers` 大於 1 時，父程序可能在其 worker 失敗後以代碼 0 結束（在 uvicorn 0.52.4 上觀察到），因此除了結束代碼之外，也請檢查記錄。
+
+`litellm --config config.yaml --validate_config` 會以相同的錯誤失敗，因此您可以在部署前於 CI 中攔截損壞的防護欄。此設定涵蓋設定檔中定義的防護欄，不涵蓋儲存在資料庫中的防護欄。它不會檢查防護欄無法辨識的鍵，因此拼錯的 `default_on`，或其變數未設定的 `os.environ/` 參照，仍會載入該防護欄，而它接著只會在指名使用它的請求上執行。請在 `config.yaml` 中設定此項，因為 proxy 會在連線資料庫之前讀取它，所以 `/config/update` 與 `/config/field/update` 會以 400 拒絕它。其值必須可解讀為布林值。使用 `os.environ/` 參照時，請將變數設為 `true` 或 `false`。未設定的變數，或無法解讀為布林值的值（例如 `enabled`），都會使啟動停止。
 
 ## 2. 啟動 LiteLLM Gateway {#2-start-litellm-gateway}
 

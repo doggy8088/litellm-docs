@@ -9,6 +9,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import QuickStartBox from '@site/src/components/QuickStartBox';
 import {OneClickDeploy} from '@site/src/components/Conversion';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 快速入門 {#quickstart}
 
@@ -28,9 +29,26 @@ printf 'LITELLM_MASTER_KEY=sk-%s\nLITELLM_SALT_KEY=sk-%s\n' "$(openssl rand -hex
 docker compose -f docker-compose.quickstart.yml up -d
 ```
 
-[compose 檔案](https://github.com/BerriAI/litellm/blob/f52f26d9c636038c6e3609cc7d17cf625d434c3e/docker/docker-compose.quickstart.yml)會在埠號 4000 上啟動完整的 LiteLLM proxy 與 PostgreSQL。在正式環境使用前，請鎖定經過測試的發行標記或 digest。
+[compose 檔案](https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml)會在埠號 4000 上啟動完整的 LiteLLM proxy 與 PostgreSQL。在正式環境使用前，請鎖定經過測試的發行標記或 digest。
 
 若使用 Kubernetes，請參閱 [Helm 指南](./deploy/helm.md)。
+
+<GitHubSourceCard
+  items={[
+    {
+      title: '快速入門 Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: '執行前先查看快速入門 compose 堆疊（埠號 4000 上的 LiteLLM proxy 與 PostgreSQL）。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+    {
+      title: 'GitHub 上的 LiteLLM',
+      path: 'BerriAI/litellm',
+      description: '瀏覽 AI Gateway 原始碼、生產環境 compose 檔案與發行版本。',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+  ]}
+/>
 
 ### `litellm-non_root` Docker 映像去哪了？ {#non-root-docker-image}
 

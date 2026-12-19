@@ -10,6 +10,8 @@ import TabItem from '@theme/TabItem';
 # Anthropic {#anthropic}
 LiteLLM 支援所有 anthropic 模型。
 
+如需常見 Anthropic 疑難排解與備援設定，請參閱 [529 overloaded_error](/docs/errors/anthropic/overloaded-error)、[429 rate_limit_error](/docs/errors/anthropic/rate-limit-error)、[400 invalid_request_error](/docs/errors/anthropic/invalid-request-error)、[401 與 403 驗證錯誤](/docs/errors/anthropic/authentication-error)，以及[內容篩選政策](/docs/errors/anthropic/content-filtering-policy)。
+
 - `claude-haiku-5-5`
 - `claude-sonnet-5`
 - `claude-opus-5`

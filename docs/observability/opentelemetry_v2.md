@@ -361,7 +361,7 @@ litellm_settings:
 
 #### Arize 會呈現什麼 {#what-arize-renders}
 
-開啟您的 Arize 專案；trace 會顯示在由 `ARIZE_PROJECT_NAME` 命名的專案下。`openinference` 對應器會將 OpenInference 詞彙寫入 LLM 呼叫 span，並同時附上標準 `gen_ai.*` 鍵，因此 Arize 會讀取其原生結構而不會丟失標準鍵。
+開啟您的 Arize 專案；trace 會顯示在由 `ARIZE_PROJECT_NAME` 命名的專案下，或在具有自身 Arize 憑證的團隊或金鑰上由 `arize_project_name` 命名的專案下（請參閱[將團隊或金鑰的 trace 傳送至其自己的專案](./arize_integration#send-a-teams-or-keys-traces-to-its-own-project)）。`openinference` 對應器會將 OpenInference 詞彙寫入 LLM 呼叫 span，並同時附上標準 `gen_ai.*` 鍵，因此 Arize 會讀取其原生結構而不會丟失標準鍵。
 
 #### 由 `openinference` 對應器新增的屬性 {#attributes-added-by-the-openinference-mapper}
 
@@ -1018,7 +1018,7 @@ OTEL_PYTHON_FASTAPI_EXCLUDED_URLS="/health,/internal"
 | 預設設定 | Callback | key 或 team 上的欄位 | 每個租戶會變動的內容 |
 |---|---|---|---|
 | Langfuse | `langfuse_otel` | `langfuse_public_key`、`langfuse_secret_key`、`langfuse_host` | Langfuse 專案 traces 送達的位置，以及它們傳送到的伺服器 |
-| Arize AX | `arize` | `arize_space_id`（或已棄用的 `arize_space_key`）、`arize_api_key` | Arize 空間 |
+| Arize AX | `arize` | `arize_space_id`（或已棄用的 `arize_space_key`）、`arize_api_key`，可選擇加上 `arize_project_name` | Arize 空間，以及其中的專案（[依金鑰或團隊](./arize_integration#send-a-teams-or-keys-traces-to-its-own-project)） |
 | Weave (W&B) | `weave_otel` | `wandb_api_key`、`weave_project_id` | W&B 帳戶與 Weave 專案 |
 | New Relic | `newrelic` | `newrelic_api_key`、`newrelic_region`（`us` 或 `eu`，預設 `us`） | New Relic 帳戶及其資料中心 |
 | SigNoz | `signoz` | `signoz_ingestion_key`、`signoz_ingestion_endpoint` | SigNoz 帳戶，以及選用的 SigNoz Cloud 區域或其傳送到的自架 collector |

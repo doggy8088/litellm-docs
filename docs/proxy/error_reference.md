@@ -2,7 +2,7 @@
 
 透過 LiteLLM AI Gateway 的每個失敗請求都會回傳 JSON 錯誤主體與 HTTP 狀態碼。OpenAI 形狀的路由會回傳相容 OpenAI 的主體，而 Anthropic Messages 路由則會回傳 Anthropic 的錯誤主體，說明請參閱 [Anthropic Messages 路由上的錯誤](#errors-on-the-anthropic-messages-routes)，串流例外則請參閱 [串流錯誤](#streaming-errors)。本頁是閱讀這些內容的參考：有效負載包含什麼、哪些錯誤來自閘道而非上游提供者、每個狀態碼與錯誤類型的意義，以及當備援鏈用盡目標時閘道會回傳什麼
 
-如果您只需要快速的提供者與閘道判別規則，請參閱 [診斷錯誤](/docs/proxy/error_diagnosis)。關於 Python SDK 的例外類別與各提供者對應表，請參閱 [例外對應](/docs/exception_mapping)
+如果您只需要快速的提供者與閘道判別規則，請參閱 [診斷錯誤](/docs/proxy/error_diagnosis)。關於各提供者的錯誤代碼與可直接複製貼上的備援修復方式（AWS Bedrock、OpenAI、Anthropic、Azure OpenAI 與 Vertex AI），請參閱 [提供者錯誤指南](/docs/errors)。關於 Python SDK 的例外類別與各提供者對應表，請參閱 [例外對應](/docs/exception_mapping)
 
 ## 錯誤有效負載 {#the-error-payload}
 

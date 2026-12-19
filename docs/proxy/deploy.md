@@ -6,9 +6,28 @@ hide_table_of_contents: true
 description: Helm、Terraform、規模規劃、參考架構、生產就緒、升級與健康檢查的部署指南。
 ---
 
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
+
 # 部署 LiteLLM {#deploy-litellm}
 
 使用 Helm 在 Kubernetes 上部署 LiteLLM，或使用 Terraform 在 AWS 與 GCP 上部署。這些指南涵蓋容量、網路設計與生產維運。
+
+<GitHubSourceCard
+  items={[
+    {
+      title: '部署資訊清單',
+      path: 'litellm/deploy',
+      description: '在 GitHub 上瀏覽 Docker Compose、Kubernetes 與雲端部署檔案。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/deploy',
+    },
+    {
+      title: 'Helm values.yaml',
+      path: 'litellm/deploy/helm/litellm/values.yaml',
+      description: '查看 Helm chart 中副本、ingress、資料庫與 Redis 的每一項預設值。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/helm/litellm/values.yaml',
+    },
+  ]}
+/>
 
 | 主題 | 頁面 |
 | --- | --- |

@@ -2,6 +2,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
 import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # Agent Gateway (A2A Protocol) - 概覽 {#agent-gateway-a2a-protocol---overview}
 
@@ -10,6 +11,13 @@ import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
 使用 [Agent Identity](./proxy/agent_identity/overview.md) 將代理程式連接到 Okta 或 Microsoft Entra。對於以 Okta Agent Identity 驗證的模型請求，請依[客戶](./proxy/agent_identity/spend_tracking_customers.md)或[員工](./proxy/agent_identity/spend_tracking_internal_users.md)追蹤支出。
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} highlight="A2A agents" />
+
+<GitHubSourceCard
+  title="A2A 代理程式閘道原始碼"
+  path="litellm/a2a_protocol"
+  description="檢視 LiteLLM 開源的 A2A 通訊協定實作、提供者轉接器與串流處理器。"
+  href="https://github.com/BerriAI/litellm/tree/main/litellm/a2a_protocol"
+/>
 
 | 功能 | 支援 | 
 |---------|-----------|

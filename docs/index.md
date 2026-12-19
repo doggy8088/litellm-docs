@@ -11,6 +11,7 @@ import NavigationCards from '@site/src/components/NavigationCards';
 import LiteLLMFlow from '@site/src/components/LiteLLMFlow';
 import QuickStartBox from '@site/src/components/QuickStartBox';
 import ThemedVideo from '@site/src/components/ThemedVideo';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 <LiteLLMFlow copyCommand={false} agentPrompt={false} />
 
@@ -25,6 +26,23 @@ import ThemedVideo from '@site/src/components/ThemedVideo';
 
 [![PyPI](https://img.shields.io/pypi/v/litellm.svg)](https://pypi.org/project/litellm/)
 [![GitHub 星星](https://img.shields.io/github/stars/BerriAI/litellm?style=social)](https://github.com/BerriAI/litellm)
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'GitHub 上的 LiteLLM',
+      path: 'BerriAI/litellm',
+      description: '瀏覽 Python SDK 與 AI 閘道的原始碼、發行版本與 issue 追蹤器。',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: '閘道 Docker Compose',
+      path: 'docker-compose.quickstart.yml',
+      description: '檢視包含 Postgres 與管理介面的自架快速入門 compose 堆疊。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/deploy/docker/docker-compose.quickstart.yml',
+    },
+  ]}
+/>
 
 ---
 

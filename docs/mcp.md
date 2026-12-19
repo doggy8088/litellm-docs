@@ -5,6 +5,7 @@ keywords: [mcp gateway, model context protocol gateway]
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import Image from '@theme/IdealImage';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # MCP 總覽 {#mcp-overview}
 
@@ -15,6 +16,23 @@ LiteLLM Proxy 提供一個 MCP 閘道，讓您能為所有 MCP 工具使用固�
   style={{width: '100%', display: 'block', margin: '2rem auto'}}
 />
 <p style={{textAlign: 'left', color: '#666'}}>LiteLLM MCP 架構：搭配所有 LiteLLM 支援的模型使用 MCP 工具</p>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'MCP 閘道原始碼',
+      path: 'litellm/proxy/mcp_server',
+      description: '查看 MCP 伺服器管理員、工具路由、OAuth 探索與傳輸處理程式。',
+      href: 'https://github.com/BerriAI/litellm/tree/main/litellm/proxy/mcp_server',
+    },
+    {
+      title: '內建 MCP 登錄表',
+      path: 'litellm/proxy/mcp_registry.json',
+      description: '瀏覽隨 proxy 附帶的預先設定 MCP 伺服器定義與中繼資料。',
+      href: 'https://github.com/BerriAI/litellm/blob/main/litellm/proxy/mcp_registry.json',
+    },
+  ]}
+/>
 
 ## 總覽 {#overview}
 | 功能 | 說明 |
