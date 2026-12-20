@@ -1281,8 +1281,8 @@
       "outputTokens": 1179
     },
     "docs/anthropic_unified/native_passthrough.md": {
-      "sourceSha256": "16f0806207674c1c3c41bc588ae0a5081c937c508d7bb7e3c833ea176bf70d46",
-      "translationSha256": "e4bd6031b2d07b2316485390acd638eaace73aa66a43826af724aeafb79b586a",
+      "sourceSha256": "dfdd5b9dfcb6a43c03cf002fb7f787c23746df0f30e3ec93cd221c6cce042bd9",
+      "translationSha256": "626a10b13fdba1102f79a03039f499bc10c6e9ba083bd918fd9fc890835e982e",
       "inputTokens": 2542,
       "outputTokens": 2287
     },
@@ -5913,8 +5913,8 @@
       "outputTokens": 4684
     },
     "docs/proxy/memory.md": {
-      "sourceSha256": "51e9660dc5da51e7b5cc1d2fd0fadd0b96e42a4deb7b5561ceb22e03d52ea2d7",
-      "translationSha256": "65e0e891206706e032246ede50789838bdcc6ae90fbc6e30410080f48fb738b4",
+      "sourceSha256": "0bfec055d823fa84a4d08c487ec90fb911a6a89c1d2a789a330b0383de9989b3",
+      "translationSha256": "295e0e066ed0280c760ff53366048137b6d22c6b68a6610fec70402c57a2b90d",
       "inputTokens": 0,
       "outputTokens": 0
     },
