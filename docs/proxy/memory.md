@@ -5,6 +5,107 @@ import TabItem from '@theme/TabItem';
 
 儲存使用者偏好與回饋，讓您的 LLM 能在不同工作階段之間記住它們。依使用者與團隊進行範圍劃分，並內建存取控制。
 
+## 依內容搜尋記憶體（beta） {#search-memories-by-content-beta}
+
+儲存一次事實，之後就能在後續工作階段中找到它，無須知道其金鑰。預設情況下，使用者儲存個人事實，經驗證的代理程式儲存自己的事實。您也可以與團隊或組織共用事實。
+
+此 beta 版需要包含 [LiteLLM #59860](https://github.com/BerriAI/litellm/pull/59860) 的閘道建置版本。啟用前，請先套用閘道資料庫遷移。該遷移會在既有的 PostgreSQL 記憶體資料表中新增欄位與索引。既有的鍵值項目會保持分開，並維持其目前的 API。
+
+### 啟用記憶體內容搜尋 {#enable-memory-content-search}
+
+將此設定加入 `config.yaml`，並重新啟動閘道 worker。PostgreSQL 無須嵌入模型或 AWS 帳戶即可處理關鍵字搜尋。
+
+```yaml
+litellm_settings:
+  memory_content_search_enabled: true
+```
+
+使用與閘道使用者綁定的虛擬金鑰，或使用您的閘道對應到該使用者的 JWT。將 `LITELLM_PROXY_API_BASE` 設為閘道根 URL，並將 `LITELLM_API_KEY` 設為該認證。
+
+```shell
+curl -fsS "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"We release the mobile app on Fridays."}'
+
+curl -fsSG "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  --data-urlencode 'query=mobile release'
+```
+
+在 `memories[0].value` 中查看已儲存的文字。使用回傳的 `key`，對 `/v1/memory/{key}` 執行 `GET`、`PUT` 或 `DELETE`。若要編輯文字，請以 `PUT` 送出 `{"content":"We release on Mondays."}`。使用 `query` 搜尋已儲存的文字。即使旗標關閉，既有的 `search` 參數仍會比對金鑰前綴與確切的記憶體 ID。
+
+若要共用事實，請呼叫 `GET /v1/memory?query=`，並從 `spaces` 中挑選目的地。將其 `scope`（`team` 或 `org`）與 `scope_id` 包含在 POST body 中。搜尋會檢查目前的成員身分。只有作者或範圍管理員可以編輯或刪除共用的事實。
+
+### 使用 MCP {#use-mcp}
+
+閘道提供四個工具。在每次呼叫中包含 `"litellm_tool_target":"litellm_memory"`。使用搜尋結果中 `entries` 裡的 `id` 來編輯或刪除事實。
+
+| 工具 | 引數 |
+| --- | --- |
+| `save_knowledge` | `content`，選擇性加上 `scope` 與 `scope_id` |
+| `search_knowledge` | `query`，選擇性加上 `scope` 與 `scope_id` |
+| `update_knowledge` | `id` 與 `content` |
+| `delete_knowledge` | `id` |
+
+### 讓代理程式擁有自己的記憶體 {#give-an-agent-its-own-memory}
+
+在閘道上註冊代理程式，並授權可執行它的使用者或團隊存取。選擇符合您設定方式的認證。
+
+- 對於[直接 JWT](./jwt_auth_reference.md#bind-jwts-to-registered-agents)，請以 `user_id_jwt_field`、`team_id_jwt_field` 與 `agent_id_jwt_field` 對應使用者、作用中團隊與代理程式。使用可識別呼叫代理程式的可信任宣告。標記了代理程式 ID 的虛擬金鑰無法存取代理程式記憶體。
+- 對於[受管理代理程式](./agent_identity/overview.md)，請授權存取 `litellm_memory` MCP 伺服器。委派呼叫也需要使用者的 MCP 授權。自主代理程式無須使用者或團隊即可擁有自己的記憶體。
+
+呼叫 `save_knowledge` 時不要指定範圍，然後從另一個工作階段呼叫 `search_knowledge`。已儲存的項目會有 `"scope":"agent"`。執行同一代理程式的團隊成員可以回想起它。其他代理程式與其他團隊則不能。沒有作用中團隊時，每位使用者與該代理程式都有各自獨立的歷史記錄。
+
+搜尋包含來自作用中團隊的共用事實。如果使用者也屬於該團隊的組織，搜尋也會包含該組織的共用事實。它會排除使用者的個人事實。若要與其他代理程式共用事實，請以 `"scope":"team"` 或 `"scope":"org"` 儲存它。
+
+### 檢查閘道版本 {#check-the-gateway-version}
+
+以管理員身分開啟 **Memory**。較舊的建置版本只會顯示鍵值資料表（上方）。啟用 beta 版後，**Memory settings** 會出現在資料表上方（下方）。
+
+![啟用記憶體內容搜尋前後的 Memory 頁面](/img/memory-settings-upgrade.png)
+
+### 新增語意搜尋（選擇性） {#add-semantic-search-optional}
+
+將 `litellm_settings.memory_embedding_model` 設為閘道上某個嵌入模型的名稱，然後重新啟動。以管理員身分開啟 **Memory → Memory settings**，檢查模型與儲存後端。
+
+![具有語意搜尋與 PostgreSQL 向量儲存的 Memory settings](/img/memory-settings-beta.png)
+
+LiteLLM 會將每個新增或編輯過的事實嵌入一次。搜尋只會嵌入查詢，並結合關鍵字與向量排名。如果嵌入無法使用，關鍵字搜尋仍可運作。啟用嵌入或切換索引不會回填既有的事實。儲存一次編輯即可重新為事實建立索引。
+
+即使呼叫端已達到其金鑰預算，記憶體嵌入呼叫仍可能產生費用。若要使用關鍵字搜尋且不產生嵌入費用，請不要設定 `memory_embedding_model`。
+
+### 將向量儲存在 Amazon S3 Vectors（選擇性） {#store-vectors-in-amazon-s3-vectors-optional}
+
+預設情況下，PostgreSQL 也會儲存向量。若要將向量搜尋移至 AWS，請選擇支援的 AWS 區域，並讓閘道與 AWS CLI 使用相同區域。建立專用的 **vector bucket** 與 cosine 索引。取代範例 bucket 名稱，並將維度設為與您的嵌入模型相符。
+
+```shell
+export BUCKET="example-memory-vectors"
+export DIMENSIONS=1536
+aws s3vectors create-vector-bucket --vector-bucket-name "$BUCKET"
+aws s3vectors create-index --vector-bucket-name "$BUCKET" --index-name facts \
+  --data-type float32 --dimension "$DIMENSIONS" --distance-metric cosine
+```
+
+授予閘道角色對該索引的 `s3vectors:PutVectors`、`s3vectors:QueryVectors`、`s3vectors:GetVectors` 與 `s3vectors:DeleteVectors` 權限。保持 `space` 中繼資料欄位可篩選。將 `memory_s3_vector_index` 設為 `bucket:index`，並重新啟動 worker。
+
+```yaml
+litellm_settings:
+  memory_content_search_enabled: true
+  memory_embedding_model: memory-embeddings
+  memory_s3_vector_index: "example-memory-vectors:facts"
+```
+
+儲存一項新事實。具備 `s3vectors:ListVectors` 權限時，請確認索引包含向量。
+
+```shell
+aws s3vectors list-vectors --vector-bucket-name "$BUCKET" --index-name facts --query 'length(vectors)'
+```
+
+PostgreSQL 仍會儲存文字、檢查權限並執行關鍵字搜尋。如果寫入期間索引無法使用，該事實仍可透過關鍵字搜尋找到。
+
+## 鍵值記憶體 {#key-value-memory}
+
 <SinceVersion v="1.83.10" />
 
 **需要：** 已連接 PostgreSQL。無需變更設定。

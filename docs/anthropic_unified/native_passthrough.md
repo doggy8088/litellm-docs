@@ -69,6 +69,26 @@ curl http://0.0.0.0:4000/v1/messages \
 | `openai/<model>` | 原生轉送 | 透過 Responses API 轉換 |
 | `custom_openai/<model>` 以及其他未內建 Anthropic Messages 支援的 OpenAI 相容提供者 | 原生轉送 | 透過 `/v1/chat/completions` 轉換 |
 
+## Thinking 與 effort {#thinking-and-effort}
+
+像 Claude Code 這類用戶端會在每個請求中送出 `thinking` 與 `output_config.effort`。預設情況下，LiteLLM 會依其自己維護的、接受這些欄位的 Anthropic 模型清單檢查部署的模型，而轉送後方的開放模型不在該清單上，因此這兩個欄位都會在請求轉送前被捨棄。若要保留它們，請在 `model_info` 中宣告上游模型接受這些欄位。
+
+`supports_adaptive_thinking: true` 會將 `thinking: {"type": "adaptive"}`、`output_config.effort` 與 `temperature` 完全依用戶端送出的內容轉送。這個旗標能讓用戶端的 effort 等級送達上游。例如，vLLM 會依 `output_config.effort` 決定思考程度（vLLM 0.23 或更新版本；若是帶型別的 `thinking: {"type": "adaptive"}`，則需 0.31 或更新版本）。
+
+```yaml
+model_list:
+  - model_name: my-reasoning-model
+    litellm_params:
+      model: hosted_vllm/some-reasoning-model
+      api_base: https://vllm.example.com/v1
+      api_key: os.environ/EXAMPLE_API_KEY
+    model_info:
+      supported_endpoints: ["/v1/chat/completions", "/v1/messages"]
+      supports_adaptive_thinking: true
+```
+
+其他旗標（例如 `supports_reasoning`）不會改變這一點。沒有 `supports_adaptive_thinking: true`，轉送就會繼續捨棄 adaptive thinking 與 effort 等級。送出 `thinking: {"type": "enabled", "budget_tokens": N}` 且沒有 effort 等級的請求會保留其 thinking 區塊，但其中不等於 1 的 `temperature` 會被捨棄，無論有無該旗標皆然，因為 Anthropic 只接受搭配這種 thinking 形式時 temperature 為 1。該旗標只適用於宣告它的部署，因此同一設定中同一模型的兩個部署可以有不同行為。
+
 ## 原生 `/v1/responses` 轉送 {#native-v1responses-passthrough}
 
 `/v1/responses` 啟用選項有其專屬頁面：[OpenAI 相容提供者的原生 /v1/responses 轉送](../response_api_native_passthrough.md)
