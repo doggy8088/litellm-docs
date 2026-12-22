@@ -21,7 +21,7 @@ Gemini Enterprise Agent Platform（原 Vertex AI）是 Google Cloud 的全代管
 | Provider Route on LiteLLM | `vertex_ai/` |
 | Link to Provider Doc | [Gemini Enterprise Agent Platform（前稱 Vertex AI）↗](https://cloud.google.com/products/gemini-enterprise-agent-platform) |
 | Base URL | 1. 區域端點<br/>`https://{vertex_location}-aiplatform.googleapis.com/`<br/>2. 全域端點（有限可用性）<br/>`https://aiplatform.googleapis.com/`|
-| Supported Operations | [`/chat/completions`](#sample-usage), `/completions`, [`/embeddings`](#embedding-models), [`/audio/speech`](/docs/providers/vertex_speech), [`/audio/transcriptions`](/docs/providers/vertex_transcription), [`/fine_tuning`](#fine-tuning-apis), [`/batches`](/docs/providers/vertex_batch), [`/files`](/docs/providers/vertex_batch), `/images`, [`/rerank`](#rerank-api) |
+| Supported Operations | [`/chat/completions`](#sample-usage), `/completions`, [`/embeddings`](#embedding-models), [`/audio/speech`](/docs/providers/vertex_speech), [`/audio/transcriptions`](/docs/providers/vertex_transcription), [`/fine_tuning`](#fine-tuning-apis), [`/batches`](/docs/providers/vertex_batch), [`/files`](/docs/providers/vertex_batch), `/images`, [`/rerank`](#rerank-api), [`/decisions`, `/systemone`](/docs/decisions#vertex-ai) |
 | Error Guides | [429 RESOURCE_EXHAUSTED](/docs/errors/vertex-ai/resource-exhausted)、[403 PERMISSION_DENIED 與驗證](/docs/errors/vertex-ai/permission-denied)、[400 INVALID_ARGUMENT](/docs/errors/vertex-ai/invalid-argument)、[404 NOT_FOUND](/docs/errors/vertex-ai/not-found) |
 
 :::info[Vertex AI 現已是 Gemini Enterprise Agent Platform]

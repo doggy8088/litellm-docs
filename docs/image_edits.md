@@ -4,7 +4,7 @@ import TabItem from '@theme/TabItem';
 
 # /images/edits {#imagesedits}
 
-LiteLLM 提供對應至 OpenAI 的 `/images/edits` API 端點的圖像編輯功能。現在同時支援單張與多張圖像編輯。
+LiteLLM 具備對應至 OpenAI 的 `/images/edits` API 端點的圖像編輯功能。現在同時支援單張與多張圖像編輯。
 
 | 功能 | 支援 | 備註 |
 |---------|-----------|--------|
@@ -33,7 +33,7 @@ import litellm
 
 # Edit an image with a prompt
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("original_image.png", "rb"),
     prompt="Add a red hat to the person in the image",
     n=1,
@@ -49,7 +49,7 @@ import litellm
 
 # Edit multiple images with a prompt
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=[
         open("image1.png", "rb"),
         open("image2.png", "rb"),
@@ -69,13 +69,12 @@ import litellm
 
 # Edit an image with a mask to specify the area to edit
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("original_image.png", "rb"),
     mask=open("mask_image.png", "rb"),  # Transparent areas will be edited
     prompt="Replace the background with a beach scene",
     n=2,
-    size="512x512",
-    response_format="url"
+    size="1024x1024"
 )
 
 print(response)
@@ -88,12 +87,11 @@ import asyncio
 
 async def edit_image():
     response = await litellm.aimage_edit(
-        model="gpt-image-1",
+        model="gpt-image-2.6-flare",
         image=open("original_image.png", "rb"),
         prompt="Make the image look like a painting",
         n=1,
-        size="1024x1024",
-        response_format="b64_json"
+        size="1024x1024"
     )
     return response
 
@@ -109,15 +107,14 @@ import asyncio
 
 async def edit_multiple_images():
     response = await litellm.aimage_edit(
-        model="gpt-image-1",
+        model="gpt-image-2.6-flare",
         image=[
             open("portrait1.png", "rb"),
             open("portrait2.png", "rb")
         ],
         prompt="Add professional lighting to the portraits",
         n=1,
-        size="1024x1024",
-        response_format="url"
+        size="1024x1024"
     )
     return response
 
@@ -132,12 +129,11 @@ import litellm
 
 # Edit image with additional parameters
 response = litellm.image_edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("portrait.png", "rb"),
     prompt="Add sunglasses and a smile",
     n=3,
     size="1024x1024",
-    response_format="url",
     user="user-123",
     timeout=60,
     extra_headers={"Custom-Header": "value"}
@@ -145,7 +141,7 @@ response = litellm.image_edit(
 
 print(f"Generated {len(response.data)} image variations")
 for i, image_data in enumerate(response.data):
-    print(f"Image {i+1}: {image_data.url}")
+    print(f"Image {i+1}: {len(image_data.b64_json)} base64 characters")
 ```
 
 ```
@@ -348,9 +344,9 @@ print(response)
 首先，將以下內容加入您的 litellm proxy config.yaml：
 ```yaml showLineNumbers title="OpenAI Proxy Configuration"
 model_list:
-  - model_name: gpt-image-1
+  - model_name: gpt-image-2.6-flare
     litellm_params:
-      model: gpt-image-1
+      model: gpt-image-2.6-flare
       api_key: os.environ/OPENAI_API_KEY
 ```
 
@@ -374,7 +370,7 @@ client = OpenAI(
 
 # Edit an image
 response = client.images.edit(
-    model="gpt-image-1",
+    model="gpt-image-2.6-flare",
     image=open("original_image.png", "rb"),
     prompt="Add a red hat to the person in the image",
     n=1,
@@ -388,27 +384,25 @@ print(response)
 ```bash showLineNumbers title="cURL Image Edit Request"
 curl -X POST "http://localhost:4000/v1/images/edits" \
   -H "Authorization: Bearer your-api-key" \
-  -F "model=gpt-image-1" \
+  -F "model=gpt-image-2.6-flare" \
   -F "image=@original_image.png" \
   -F "mask=@mask_image.png" \
   -F "prompt=Add a beautiful sunset in the background" \
   -F "n=1" \
-  -F "size=1024x1024" \
-  -F "response_format=url"
+  -F "size=1024x1024"
 ```
 
 #### cURL 多張圖片範例 {#curl-multiple-images-example}
 ```bash showLineNumbers title="cURL Multiple Images Edit Request"
 curl -X POST "http://localhost:4000/v1/images/edits" \
   -H "Authorization: Bearer your-api-key" \
-  -F "model=gpt-image-1" \
+  -F "model=gpt-image-2.6-flare" \
   -F "image=@image1.png" \
   -F "image=@image2.png" \
   -F "image=@image3.png" \
   -F "prompt=Apply artistic filter to all images" \
   -F "n=1" \
-  -F "size=1024x1024" \
-  -F "response_format=url"
+  -F "size=1024x1024"
 ```
 
 ```
@@ -563,20 +557,32 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
 
 | 參數 | 類型 | 說明 | 必填 |
 |-----------|------|-------------|----------|
-| `image` | `FileTypes` | 要編輯的圖像。必須是有效的 PNG 檔案，小於 4MB 且為正方形。 | ✅ |
+| `image` | `FileTypes` | 要編輯的圖像，或圖像清單。OpenAI 的 `gpt-image` 模型最多接受 16 張，每張為小於 50MB 的 PNG、WebP 或 JPEG 檔案。 | ✅ |
 | `prompt` | `str` | 所需圖像編輯的文字描述。 | ✅ |
-| `model` | `str` | 用於圖像編輯的模型 | 選用（預設為 `dall-e-2`） |
-| `mask` | `str` | 另一張圖像，其完全透明的區域表示原始圖像應在何處進行編輯。必須是有效的 PNG 檔案，小於 4MB，且與 `image` 具有相同尺寸。 | 選用 |
-| `n` | `int` | 要產生的圖像數量。必須介於 1 到 10 之間。 | 選用（預設為 1） |
-| `size` | `str` | 產生圖像的尺寸。必須是 `256x256`、`512x512` 或 `1024x1024` 之一。 | 選用（預設為 `1024x1024`） |
-| `response_format` | `str` | 回傳產生圖像的格式。必須是 `url` 或 `b64_json` 之一。 | 選用（預設為 `url`） |
+| `model` | `str` | 用於圖像編輯的模型 | ✅ |
+| `mask` | `str` | 另一張圖像，其完全透明的區域將表示原始圖像應在何處進行編輯。必須是有效的 PNG 檔案，小於 4MB，且與 `image` 具有相同尺寸。 | 選用 |
+| `n` | `int` | 要產生的圖像數量（必須介於 1 到 10 之間）。 | 選用（預設為 1） |
+| `size` | `str` | 產生圖像的尺寸。對於 OpenAI 的 `gpt-image` 模型，您會使用類似 `1024x1024`、`1536x1024`、`1024x1536` 或 `auto` 的值。低於模型最低像素數的尺寸（例如 `512x512`）會被拒絕。 | 選用 |
+| `response_format` | `str` | 回傳產生圖像的格式。必須是 `url` 或 `b64_json` 之一。OpenAI 的 `gpt-image` 模型永遠回傳 `b64_json`，且會拒絕此參數。 | 選用 |
 | `user` | `str` | 代表您終端使用者的唯一識別碼。 | 選用 |
 
 ## 回應格式 {#response-format}
 
-回應採用 OpenAI Images API 格式：
+回應採用 OpenAI Images API 格式。OpenAI 的 `gpt-image` 模型將每張圖像以 `b64_json` 回傳：
 
 ```python showLineNumbers title="Image Edit Response Structure"
+{
+    "created": 1677649800,
+    "data": [
+        {
+            "b64_json": "iVBORw0KGgoAAAANSUhEUgAA..."
+        }
+    ]
+}
+```
+
+回傳託管圖像的提供者則在每個條目中放入 `url`：
+```python showLineNumbers title="URL Response Structure"
 {
     "created": 1677649800,
     "data": [
@@ -585,18 +591,6 @@ curl -X POST "http://0.0.0.0:4000/v1/images/edits" \
         },
         {
             "url": "https://example.com/edited_image_2.png"
-        }
-    ]
-}
-```
-
-對於 `b64_json` 格式：
-```python showLineNumbers title="Base64 Response Structure"
-{
-    "created": 1677649800,
-    "data": [
-        {
-            "b64_json": "iVBORw0KGgoAAAANSUhEUgAA..."
         }
     ]
 }

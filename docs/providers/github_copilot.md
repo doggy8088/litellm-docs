@@ -561,6 +561,6 @@ GitHub App 部署一律傳送安裝權杖作為 `Authorization`，並傳送 `cop
 
 Chat Completions 與 Responses 會依訊息角色將 `X-Initiator` 設為 `user` 或 `agent`。當請求包含圖片時，它們也會加上值為 `true` 的視覺請求標頭。
 
-Anthropic Messages 會設定 `openai-intent: messages-proxy`、`x-interaction-type: messages-proxy` 與 `x-github-api-version: 2026-06-01`。如果請求未提供，它會設定 `anthropic-version: 2023-06-01`。
+Anthropic Messages 會設定 `openai-intent: messages-proxy`、`x-interaction-type: messages-proxy` 與 `x-github-api-version: 2026-06-01`，且請求的 `extra_headers` 或部署的 `headers` 都無法變更這三者。如果請求未提供，它會設定 `anthropic-version: 2023-06-01`。
 
 </details>

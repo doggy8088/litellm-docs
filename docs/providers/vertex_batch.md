@@ -219,20 +219,26 @@ curl --request GET \
     "status": "completed",
     "cancelled_at": null,
     "cancelling_at": null,
-    "completed_at": null,
+    "completed_at": 1758328296,
     "error_file_id": null,
     "errors": null,
     "expired_at": null,
     "expires_at": null,
     "failed_at": null,
     "finalizing_at": null,
-    "in_progress_at": null,
+    "in_progress_at": 1758328101,
     "metadata": null,
     "output_file_id": "gs://my-batch-bucket/litellm-vertex-files/publishers/google/models/{{gemini_flash}}/prediction-model-2025-09-19T21:26:51.569037Z/predictions.jsonl",
-    "request_counts": null,
+    "request_counts": {
+        "completed": 19,
+        "failed": 1,
+        "total": 20
+    },
     "usage": null
 }
 ```
+
+`in_progress_at` 是該工作在 Vertex AI 上的 `startTime`。工作完成的時間是其 `endTime`，依結束方式分別填入 `completed_at`、`failed_at`、`cancelled_at` 或 `expired_at`。若 Vertex AI 未提供 `endTime`，則改用該工作的 `updateTime`。`request_counts` 來自該工作的 `completionStats`，其中 `total` 是成功、失敗與未完成列數的總和。當 Vertex AI 未傳送 `completionStats` 時，它為 `null`；當它因無法計算列數而回報計數 `-1` 時，亦為 `null`。
 
 #### 5. 取得檔案內容 {#5-get-file-content}
 

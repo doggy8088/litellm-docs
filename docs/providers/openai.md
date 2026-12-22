@@ -291,7 +291,7 @@ OpenAI 有兩種使用網頁搜尋的方式，取決於端點：
 
 | 方法 | 端點 | 模型 | 啟用方式 |
 |----------|----------|--------|---------------|
-| **搜尋模型** | `/chat/completions` | `gpt-5-search-api`、`gpt-4o-search-preview`、`gpt-4o-mini-search-preview` | 傳入 `web_search_options` 參數 |
+| **搜尋模型** | `/chat/completions` | `gpt-5-search-api` | 傳入 `web_search_options` 參數 |
 | **網頁搜尋工具** | `/responses` | `{{openai_large}}`、`{{openai_small}}`，以及其他一般模型 | 傳入 `web_search_preview` 工具 |
 
 <Tabs>

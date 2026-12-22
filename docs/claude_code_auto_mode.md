@@ -54,6 +54,25 @@ general_settings:
 
 每個執行 Claude Code 的 virtual key 都需要有分類器模型的存取權。在分類器呼叫之前，proxy 會執行與呼叫者直接要求該模型時相同的模型存取檢查，對象包括 key、team、team member、user、project、end user 與 agent。接著，它會檢查 key、team、user、team member 與 end user 的整體與個別模型預算、呼叫者的 TPM 餘裕，以及分類器模型本身設定的任何 RPM 限制，但不會實際耗用其中任何一項。與直接呼叫相同，定價為零的分類器模型會跳過預算檢查。key、team 與 user 的整體 RPM 限制不在這項檢查範圍內，因為 Claude Code 請求已經計入這些限制。分類器呼叫的 tokens 會計入呼叫者的 TPM 與花費，但該呼叫不占用請求名額，因此不會增加任何 RPM 計數。存取檢查被拒絕或預算用盡，會讓分類器在該 session 中關閉（請參閱 [當分類器無法使用時](#when-the-classifier-cannot-be-used)）。RPM 或 TPM 視窗已滿，或 proxy 無法執行某項檢查，則只會跳過該次回應的分類器（請參閱 [當分類器失敗時](#when-the-classifier-fails)）。
 
+### 使用 decisions 模型作為分類器 {#use-a-decisions-model-as-the-classifier}
+
+`safeguards_classifier_model` 也可以指定一個 `model_info.mode` 為 `decisions` 的部署，例如 `typesafe/jev-latest`。proxy 隨後會進行 decisions 呼叫，而非 chat completions 呼叫，輸入為政策、上下文與對話記錄，並針對每個工具呼叫提出一個是或否的問題：
+
+```yaml
+model_list:
+  - model_name: jev-classifier
+    litellm_params:
+      model: typesafe/jev-latest
+      api_key: os.environ/TYPESAFE_API_KEY
+    model_info:
+      mode: decisions
+
+general_settings:
+  safeguards_classifier_model: jev-classifier
+```
+
+當模型認為工具呼叫具危險性的機率為 0.7 或更高時，該工具呼叫會被標記為 `flagged`，這與[決策模型防護欄](./proxy/guardrails/decision_model)的預設門檻相同；低於該值則為 `not_flagged`。門檻是固定的。decisions 模型回傳的是數字而非文字，因此 `flagged` 判定不帶 `explanation`。模型未回傳答案的工具呼叫會以 `unavailable` 回傳。上述存取檢查、預算、速率限制、逾時與花費追蹤均以相同方式適用。
+
 ## 運作方式 {#how-it-works}
 
 對於每個帶有 `safeguards` 且送往 LiteLLM 分類器負責回答之模型的 `/v1/messages` 請求，LiteLLM 會照常將請求傳送至後端。取得回應後，它會對分類器部署傳送一次 chat completions 呼叫，內容包括：
@@ -92,7 +111,7 @@ general_settings:
 
 | 設定 | 預設值 | 作用 |
 |---|---|---|
-| `safeguards_classifier_prompt` | 內建政策 | 取代分類器 system prompt 中的政策部分。LiteLLM 一定會在後面加上它所解析的 JSON 回覆格式，因此您只需要提供政策。 |
+| `safeguards_classifier_prompt` | 內建政策 | 取代分類器 system prompt 中的政策部分。LiteLLM 一定會在後面加上它所解析的 JSON 回覆格式，因此您只需要提供政策。decisions 模型收到的政策不含 JSON 回覆格式。 |
 | `safeguards_classifier_transcript_char_budget` | `24000` | 分類器讀取的對話總字元數。 |
 | `safeguards_classifier_transcript_entry_char_limit` | `2000` | 每則訊息、先前的工具呼叫與 compaction 摘要保留的字元數。 |
 | `safeguards_classifier_tool_result_char_limit` | `500` | 每個工具結果保留的字元數。 |

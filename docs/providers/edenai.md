@@ -250,7 +250,7 @@ import litellm
 os.environ["EDENAI_API_KEY"] = ""  # your Eden AI API key
 
 response = litellm.image_generation(
-    model="edenai/openai/gpt-image-1-mini",
+    model="edenai/openai/gpt-image-2.6-flare",
     prompt="A watercolor lighthouse at dawn",
     size="1024x1024",
     quality="low",
@@ -320,9 +320,9 @@ model_list:
     litellm_params:
       model: edenai/openai/tts-1-1106
       api_key: os.environ/EDENAI_API_KEY
-  - model_name: gpt-image-1-mini
+  - model_name: gpt-image-2.6-flare
     litellm_params:
-      model: edenai/openai/gpt-image-1-mini
+      model: edenai/openai/gpt-image-2.6-flare
       api_key: os.environ/EDENAI_API_KEY
   - model_name: p-video
     litellm_params:
@@ -437,7 +437,7 @@ curl http://localhost:4000/v1/audio/transcriptions \
 curl http://localhost:4000/v1/images/generations \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer your-proxy-api-key" \
-  -d '{"model": "gpt-image-1-mini", "prompt": "A watercolor lighthouse at dawn", "size": "1024x1024", "quality": "low"}'
+  -d '{"model": "gpt-image-2.6-flare", "prompt": "A watercolor lighthouse at dawn", "size": "1024x1024", "quality": "low"}'
 ```
 
 影片工作使用 OpenAI 影片路由：在 `/v1/videos` 建立，在 `/v1/videos/{id}` 輪詢直到 `status` 為 `completed`，然後下載 `/v1/videos/{id}/content`：

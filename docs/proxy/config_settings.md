@@ -63,6 +63,7 @@ litellm_settings:
   # Use `--debug` or `--detailed_debug` CLI flags, or set LITELLM_LOG env var to "INFO", "DEBUG", or "ERROR"
   json_logs: boolean # if true, logs will be in json format
   request_correlation_in_logs: boolean # if true, stamps every log line with the request's trace_id and session_id
+  strip_base64_files_from_logs: boolean # if true, drops file, image, audio, and video parts from the request messages in the logging payload
 
   # Fallbacks, reliability
   default_fallbacks: ["claude-opus"] # set default_fallbacks, in case a specific model group is misconfigured / bad.
@@ -270,6 +271,7 @@ router_settings:
 | set_verbose | boolean | `false` | [已棄用 - 請參閱除錯文件](./debugging) 改用 `--debug` 或 `--detailed_debug` CLI 旗標，或將 `LITELLM_LOG` 環境變數設為 "INFO"、"DEBUG" 或 "ERROR"。 |
 | json_logs | boolean | `false` | 若為 true，記錄將採用 json 格式。如果您需要將記錄儲存為 JSON，只要設定 `litellm.json_logs = True` 即可。我們目前只是將來自 litellm 的原始 POST 請求以 JSON 形式記錄下來。[更多文件](./debugging) |
 | request_correlation_in_logs | boolean | `false` | 若為 true，會在每一行記錄（純文字或 JSON）上標註該請求的 `trace_id` 與 `session_id`，並在 `StandardLoggingPayload` 中加入 `session_id` 欄位。[更多文件](./debugging#request-correlation-ids) |
+| strip_base64_files_from_logs | boolean | `false` | <SinceVersion v="1.116.0" /> 若為 true，會從回呼收到的記錄 payload 中，移除請求訊息裡的檔案、圖片、音訊與影片部分，並保留文字部分。傳送給提供者的請求不變。[更多文件](./logging#drop-files-images-and-audio-from-logs) |
 | suppress_startup_output | boolean | `false` | <SinceVersion v="1.109.0" /> 若為 true，proxy 不會列印任何例行啟動訊息，例如橫幅、模型清單和 Search Tools 清單。少數需要處理的啟動警告仍會列印。記錄行仍遵循 `LITELLM_LOG`。只有 `true` 會將它開啟。也可透過 `LITELLM_SUPPRESS_STARTUP_OUTPUT` 環境變數設定。[進一步文件](./debugging#suppress-startup-output) |
 | default_fallbacks | strings 陣列 | `[]` | 若特定模型群組設定錯誤／異常時，要使用的備援模型清單。[更多文件](./reliability#default-fallbacks) |
 | request_timeout | integer | `6000`（秒）| 請求逾時（以秒為單位）。若未設定，預設值為 `6000 seconds`。[供參考，OpenAI Python SDK 的預設值為 `600 seconds`。](https://github.com/openai/openai-python/blob/main/src/openai/_constants.py) 設定後，也會套用到原生提供者 passthrough 路由（`/v1/responses`、`/v1/messages`、Bedrock `/converse`），其優先順序高於 `general_settings.pass_through_request_timeout`，低於任何部署或路由逾時。[文件](./pass_through#request-timeouts) |
@@ -516,7 +518,7 @@ router_settings:
 | require_key_mcp_access_defined | boolean | `false` | 若為 true，當金鑰的 MCP 伺服器清單為空時，不再繼承其團隊的伺服器；團隊會成為上限，且金鑰必須明確授予 MCP 伺服器（直接或透過存取群組）。請參閱 [MCP 權限管理](../mcp_control#require-keys-to-define-their-own-mcp-access) |
 | role_permissions | list | `null` | 以角色為基礎的權限設定清單 |
 | search_tools | list | `null` | 啟用網頁搜尋功能的搜尋工具設定清單 |
-| safeguards_classifier_model | string | `null`（關閉） | `model_list` 中的一個 `model_name`，用於為沒有自己的 `safeguard_results` 的模型（例如 Fireworks 上的開放模型）評斷 Claude Code 自動模式的工具呼叫。<SinceVersion v="1.107.0" /> [Claude Code 自動模式文件](../claude_code_auto_mode) |
+| safeguards_classifier_model | string | `null`（關閉） | `model_list` 中的一個 `model_name`，用於為沒有自己的 `safeguard_results` 的模型（例如 Fireworks 上的開放模型）評斷 Claude Code 自動模式的工具呼叫。`decisions` 模式的模型也可以。<SinceVersion v="1.107.0" /> [Claude Code 自動模式文件](../claude_code_auto_mode) |
 | safeguards_classifier_prompt | string | 內建政策 | 取代傳送給 Claude Code 自動模式分類器的系統提示中政策部分的內容。JSON 回覆格式一律會附加在後。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_tool_result_char_limit | integer | 500 | 傳送給 Claude Code 自動模式分類器的每個工具結果的字元數。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_transcript_char_budget | integer | 24000 | 傳送給 Claude Code 自動模式分類器的對話總字元數。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
@@ -1671,6 +1673,7 @@ router_settings:
 | MANAGED_OBJECT_STALENESS_CUTOFF_DAYS | 在非終端狀態下，超過此天數的受管物件會在每個輪詢週期開始時被標記為 `stale_expired` 並略過。預設為 `7`
 | PROXY_BUDGET_RESCHEDULER_MAX_TIME | 在檢查資料庫以進行預算重設前，最多等待的秒數。預設為 605
 | PROXY_BUDGET_RESCHEDULER_MIN_TIME | 在檢查資料庫以進行預算重設前，最少等待的秒數。預設為 597
+| PYTHON_DOTENV_DISABLED | <SinceVersion v="1.83.14" /> 設為 `true` 或 `1`，即可停止 LiteLLM 程序中的每一次 `.env` 載入（包括 LiteLLM 自身的啟動載入，以及其 Prisma 資料庫用戶端的載入）。這需要 python-dotenv 1.2.0 或更新版本（v1.83.14 起的官方 Docker 映像檔皆然）；以 pip 安裝時，則取決於它解析到的 python-dotenv 版本。請在程序環境中設定它，因為 LiteLLM 的啟動載入會在它從 config.yaml 讀取 `environment_variables` 之前執行。
 | PYTHON_GC_THRESHOLD | GC 閾值（'gen0,gen1,gen2'，例如 '1000,50,50'）；預設為 Python 的值。
 | PROXY_LOGOUT_URL | 登出 proxy 服務的 URL
 | QDRANT_API_BASE | Qdrant API 的基礎 URL

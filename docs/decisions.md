@@ -65,6 +65,8 @@ litellm --config config.yaml
 | [Nace 上的圖片輸入](./providers/nace.md#images)，除 `drex-v2.0` 外的每個模型 id | `v1.111.0-rc.1` |
 | [JSON 輸入](#json-input)（OpenAI） | `v1.112.0-rc.1`，以及 1.108.x LTS 線上的 `v1.108.14` |
 | [另一個 LiteLLM 代理](#send-decision-calls-through-a-litellm-proxy)作為提供者，搭配 `litellm_proxy/` 模型 | `v1.112.0-rc.1`，以及 1.108.x LTS 線上的 `v1.108.15` |
+| [Vertex AI 上的 Gemini Decision 2](#vertex-ai) | `v1.116.0-rc.1` |
+| [Eevo](#eevo) | `v1.117.0-rc.1` |
 
 | 功能 | 支援 | 備註 |
 |---------|-----------|-------|
@@ -72,7 +74,7 @@ litellm --config config.yaml
 | 記錄 | 是 | 在所有整合上運作 |
 | 虛擬金鑰、預算、速率限制 | 是 | 一般的代理金鑰驗證 |
 | 負載平衡、備援 | 是 | 像 `/chat/completions` 一樣經過路由器 |
-| 圖片輸入 | OpenAI、Gemini、Cloudflare Clef、Nace（除 `drex-v2.0` 外的每個模型 id）與 TypeSafe | TypeSafe 需要 `TypeSafe-Danger-Zone-Images: true` 標頭。其他提供者回傳 400，或在 `drop_params` 下丟棄圖片 |
+| 圖片輸入 | OpenAI、Gemini、Vertex AI、Cloudflare Clef、Nace（除 `drex-v2.0` 外的每個模型 id）、Eevo（PNG 與 JPEG）與 TypeSafe | TypeSafe 需要 `TypeSafe-Danger-Zone-Images: true` 標頭。其他提供者回傳 400，或在 `drop_params` 下丟棄圖片 |
 | 音訊與視訊輸入 | Gemini Decision 1、Gemini Decision 2 與 Cloudflare Clef-omni | 其他模型回傳 400，或在 `drop_params` 下丟棄 clip，除非[部署旗標](#audio-and-video-on-other-deployments)開啟 clip。`openai/` 與 `azure/` 部署無論旗標如何都拒絕 clip |
 | JSON 輸入 | OpenAI | `azure/` 部署會像 OpenAI 一樣把這些部分繼續往下傳。其他提供者（包含 Microsoft Foundry）會回傳一個指名 `input_json` 的 400，或在 `drop_params` 下丟棄這些部分 |
 | 串流 | 否 | |
@@ -83,6 +85,7 @@ litellm --config config.yaml
 |----------|---------------|-------------|------------------|--------|
 | [OpenAI](https://developers.openai.com/api/docs/guides/decisions) | `openai/gpt-6-luna` | `OPENAI_API_KEY`，可選 `OPENAI_BASE_URL` | `/v1/decisions` | 是 |
 | [Gemini](./providers/gemini.md#decisions) | `gemini/gemini-decision-2` 或 `gemini/gemini-decision-1` | `GEMINI_API_KEY` | `/v1/decisions`、`/v1/systemone` | 是 |
+| [Vertex AI](#vertex-ai) | `vertex_ai/gemini-decision-2` | `vertex_credentials`、`VERTEXAI_CREDENTIALS` 或 Google Application Default Credentials | `/v1/decisions`、`/v1/systemone` | 是 |
 | [TypeSafe Jev](https://docs.typesafe.ai/api) | `typesafe/jev-latest` | `TYPESAFE_API_KEY`，可選 `TYPESAFE_API_BASE` | `/v1/systemone` | 搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) |
 | [OpenRouter](./providers/openrouter.md#decisions-jev) | `openrouter/typesafe/jev-1.14` | `OPENROUTER_API_KEY`，可選 `OPENROUTER_API_BASE` | `/v1/systemone` | 否 |
 | [Fireworks AI](https://docs.fireworks.ai) (private preview) | `fireworks_ai/accounts/fireworks/routers/rune` | `FIREWORKS_AI_API_KEY` 或 `FIREWORKS_API_KEY`，可選 `FIREWORKS_API_BASE` | `/v1/systemone` | 否 |
@@ -92,6 +95,7 @@ litellm --config config.yaml
 | [Databricks `ai_decide`](./providers/databricks.md#decisions-ai_decide) | `databricks/ai_decide` | `DATABRICKS_API_KEY` 或 `DATABRICKS_TOKEN`，`DATABRICKS_API_BASE` 必填 | `/v1/systemone` | 否 |
 | [Microsoft Foundry](https://ai.azure.com/catalog/models/Microsoft-Decision-1) | `azure_ai/<deployment>`，搭配 `base_model: azure_ai/Microsoft-Decision-1` | `AZURE_AI_API_KEY`，`AZURE_AI_API_BASE` 必填 | `/v1/systemone` | 否 |
 | [Nace Drex](./providers/nace.md) | `nace/drex-max-v1.2`、`nace/drex-latest` | `NACE_API_KEY`，可選 `NACE_API_BASE` | `/v1/systemone` | 除 `drex-v2.0` 外的每個模型 id；請參閱[可用性](#availability-and-supported-features) |
+| [Eevo](https://eevo.io/docs) | `eevo/eevo-1`（永遠是最新版本）或 `eevo/eevo-1.4` | `EEVO_API_KEY`，可選 `EEVO_API_BASE` | `/v1/systemone` | 是（PNG 與 JPEG） |
 | [Strands Decider](./providers/strands_decider.md) (self-hosted) | `strands_decider/strands-decider-2B-hobson-v19` | `STRANDS_DECIDER_API_BASE` 必填，`STRANDS_DECIDER_API_KEY` 可選 | `/v1/systemone` | 否 |
 | [vLLM](https://docs.vllm.ai/en/latest/serving/online_serving/structured_decisions.html) (self-hosted) | `hosted_vllm/Qwen/Qwen3-0.6B` | `HOSTED_VLLM_API_BASE` 或 `api_base` 必填，`HOSTED_VLLM_API_KEY` 可選 | `/v1/systemone` | 否 |
 | [Laya](https://github.com/NandhaKishorM/laya) (self-hosted) | `laya/english`、`laya/multilingual` 或 `laya/typed-decisions` | `api_base` 或 `LAYA_API_BASE` 必填，`LAYA_API_KEY` 可選 | `/v1/systemone` | 否 |
@@ -102,9 +106,9 @@ litellm --config config.yaml
 
 主機與模型同樣重要。決策模型只在 LiteLLM 有 Decisions 整合的提供者上運作。GPT-6 Luna 在 `openai/gpt-6-luna` 上以及在 Azure OpenAI 上以 `azure/gpt-6-luna` 提供決策。AWS Bedrock 不是 Decisions 提供者，因此 GPT-6 Luna 的 `bedrock/` 部署（包含 `bedrock/converse/`）與 `bedrock_mantle/` 部署能回答聊天請求，但在 `/v1/decisions` 上會回傳 `Unknown Decisions provider`，作為 Auto Router 決策分類器時與在 Decision Model 防護欄中也是如此。Amazon 在 Bedrock 上的 Decisions 端點目前不接受 GPT-6 Luna。若要以 Bedrock 託管的 GPT-6 Luna 分類 Auto Router 請求，請使用 [LLM 分類器](./proxy/auto_routing.md)並設定 `classifier_type: llm`，它會透過聊天呼叫模型
 
-LiteLLM 在兩種格式之間轉換，因此您呼叫的路由不會限制您能使用哪個提供者。OpenAI 接收 OpenAI 格式的主體，Gemini 接收其原生 Decisions 格式，其他提供者接收 System One 主體。答案以您呼叫的路由的格式回來。OpenAI `input` 的文字部分會被連接成 System One 的 `state`，而 System One 問題在送到 OpenAI 時以其鍵命名
+LiteLLM 在兩種格式之間做轉換，因此您呼叫的路由不會限制您能使用哪個提供者。OpenAI 接收 OpenAI 格式的主體，Gemini 與 Vertex AI 接收 Google 的原生 Decisions 格式，其他提供者接收 System One 主體。回應以您呼叫的路由的格式回來。OpenAI `input` 的文字部分會被串接成 System One 的 `state`，而 System One 問題在送到 OpenAI 時以其鍵命名。
 
-Gemini Decision 1 與 Gemini Decision 2 回答 yes/no、choice 與 rubric score 問題，支援文字、圖片與行內音訊/視訊輸入。每個請求最多接受 16 張圖片，解碼後的圖片資料總共最多 20 MiB，包含 LiteLLM 下載的遠端圖片。訊息輸入保留文字與圖片的順序。Box 問題回傳 400。PDF 與遠端音訊/視訊 URL 不在 LiteLLM 的 Decisions 輸入結構描述中對應。每次請求的 `api_base` 或 `base_url` 覆寫需要在同一個請求中有明確的 `api_key`，否則回傳 400，即使部署有金鑰也一樣。您可以以自己的金鑰設定自訂部署 URL。請參閱 [Gemini 設定](./providers/gemini.md#decisions)。
+Gemini Decision 1 與 Gemini Decision 2 回答 yes/no、choice 與 rubric score 問題，支援文字、圖片與行內音訊/視訊輸入。每個請求接受解碼後的圖片資料總共最多 20 MiB，包含 LiteLLM 下載的遠端圖片，且在 Gemini API 上最多 16 張圖片。訊息輸入維持文字與圖片的順序。Box 問題回傳 400。PDF 與遠端音訊/視訊 URL 不在 LiteLLM 的 Decisions 輸入結構描述中對應。每次請求的 `api_base` 或 `base_url` 覆寫需要在同一個請求中有明確的 `api_key`，否則回傳 400，即使部署有金鑰也一樣。您可以以自己的金鑰設定自訂部署 URL。請參閱 [Gemini 設定](./providers/gemini.md#decisions)。
 
 沒有 `@cf/` 前綴的 Cloudflare 模型名稱會被擴展為 `@cf/cloudflare/<model>`，而 Cloudflare 回傳的 `{"result": ...}` 信封會被拆開，讓回應與其他提供者有相同的形狀。在 Databricks 上，模型是裸的服務端點名稱，`DATABRICKS_API_BASE` 指向 `https://<workspace-host>/serving-endpoints`，因此請求會送到該端點的 `/invocations` 路由。`databricks/ai_decide` 則改為呼叫同一個工作區上 `/api/2.0/ai-functions/ai-decide` 的 `ai_decide` AI Function，這需要開啟 `ai_decide` 預覽，且不回報權杖使用量。在 Microsoft Foundry 上，模型是您的部署名稱，`AZURE_AI_API_BASE` 是資源主機 `https://<resource>.services.ai.azure.com`。專案範圍的基礎位址，例如 `https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1`，會被修剪回主機。Azure 不讓您把部署命名為 `Microsoft-Decision-1`，因此請以其他名稱部署它，並設定 `base_model`，讓成本追蹤能找到價格
 
@@ -120,6 +124,65 @@ model_list:
 ```
 
 [Strands Decider](./providers/strands_decider.md) 沒有預設主機，因此請設定 `STRANDS_DECIDER_API_BASE` 或傳入 `api_base`。vLLM 需要 v0.32.0 或更新版本，其中包含 [vllm-project/vllm#59299](https://github.com/vllm-project/vllm/pull/59299)，並如 vLLM 的 [Structured Decisions](https://github.com/vllm-project/vllm/blob/v0.32.0/docs/serving/online_serving/structured_decisions.md) 文件所述回答 `choice`、`noul` 與 `score` 問題。它服務其 [`READ_STRATEGIES`](https://github.com/vllm-project/vllm/blob/v0.32.0/vllm/entrypoints/generate/structured_decisions/strategies.py#L812) 中列出的模型架構，Qwen3 與 Qwen3.5 在其中。若要將 vLLM 用作 Auto Router 分類器，請參閱 [vLLM](./auto_router/decision_classifiers.md#vllm)
+
+### Vertex AI {#vertex-ai}
+
+Gemini Decision 2 也在 Vertex AI 上以 `vertex_ai/gemini-decision-2` <SinceVersion v="1.116.0" /> 在兩條路由上執行，問題與行內音訊/視訊輸入與 Gemini API 上相同。LiteLLM 不在 Vertex AI 上套用 Gemini API 的 16 張圖片上限，但每個請求解碼後圖片資料 20 MiB 的上限仍然適用。LiteLLM 如同其他 `vertex_ai/` 模型一樣，以 Google Cloud OAuth 簽署每個請求。請將 `vertex_credentials` 或 `VERTEXAI_CREDENTIALS` 環境變數設為服務帳戶金鑰檔案（檔案本身）、該金鑰的 JSON，或 Workload Identity Federation 設定；或兩者都不設定，改用 Application Default Credentials。
+
+Vertex AI 只在 `global`、`us` 與 `eu` 位置提供此模型。位置取自部署上的 `vertex_location`，其次是 SDK 中的 `litellm.vertex_location`，再其次是 `VERTEXAI_LOCATION` 或 `VERTEX_LOCATION` 環境變數，最後回退到 `global`。LiteLLM 會把任何 `us-` 區域對應到 `us`、任何 `europe-` 區域對應到 `eu`，因此 `us-central1` 會呼叫 `us`，`europe-west4` 會呼叫 `eu`。這涵蓋 `europe-west2`（倫敦）與 `europe-west6`（蘇黎世），但 Google 的 `eu` 位置[只涵蓋歐盟成員國](https://docs.cloud.google.com/gemini/platform/resources/data-residency)，因此那些部署位於歐盟，而不是英國或瑞士。任何其他位置（例如 `asia-northeast1`）都會被移到 `global`，並在代理記錄中留下警告。`us` 與 `eu` 的呼叫比 `global` 貴 10%，這項價格上漲已納入支出追蹤。
+
+專案取自部署上的 `vertex_project`，其次是 SDK 中的 `litellm.vertex_project`，再其次是 `VERTEXAI_PROJECT`。若以上皆未設定，且有設定 `vertex_credentials` 或 `VERTEXAI_CREDENTIALS`，則取自憑證的 `project_id` 或 `quota_project_id`，再其次是 `GOOGLE_CLOUD_PROJECT`。若 `vertex_credentials` 與 `VERTEXAI_CREDENTIALS` 皆未設定，則取自 `GOOGLE_CLOUD_PROJECT`，其次是 `GOOGLE_APPLICATION_CREDENTIALS` 指向的金鑰檔案，再其次是 Application Default Credentials 透過 gcloud 或中繼資料伺服器找到的專案。從上述任何來源都拿不到專案的請求會回傳 400。LiteLLM 會在 `x-goog-user-project` 標頭中傳送同一個專案，讓配額與計費歸到請求 URL 中的專案。`extra_headers` 中的 `x-goog-user-project` 標頭會被它取代。
+
+```yaml showLineNumbers
+model_list:
+  - model_name: gemini-decision-2
+    litellm_params:
+      model: vertex_ai/gemini-decision-2
+      vertex_project: my-project
+      vertex_location: us
+      vertex_credentials: /path/to/service_account.json
+```
+
+部署上的 `api_base` 指向 Private Service Connect 端點，或 Vertex AI 前方的閘道，並使用部署的憑證。LiteLLM 會在基礎位址後加上 `/v1`，除非它已經以 `/v1` 或 `/v1beta1` 結尾，然後再接上 `/projects/<project>/locations/<location>/decisions`。代理會拒絕傳送自己 `api_base` 或 `base_url` 的請求，除非管理員[允許用戶端憑證](./proxy/clientside_auth.md#pass-user-llm-api-keys--api-base)。即使管理員允許，請求也必須同時以 `api_key` 傳送自己的 Google 存取權杖，否則會回傳 400。因此，代理的 Google 憑證永遠不會被傳送到用戶端選定的主機。管理員當然可以[讓請求傳送自己的 `vertex_location` 或 `vertex_project`](./proxy/clientside_auth.md#pass-provider-specific-params-eg-region-project-id-etc)，方式是全代理開放，或在模型群組的每個部署上逐一列出。請求的值屆時會取代部署的值，呼叫也會依它最終落到的位置計價。
+
+### Eevo {#eevo}
+
+<SinceVersion v="1.117.0" />
+
+Eevo 的全球 API 基礎位址是 `https://eevo.io/api`。若要讓請求留在歐盟區域，請在代理上設定 `EEVO_API_BASE=https://eu.eevo.io/api`，或在部署上設定 `api_base`。在 Admin UI 的 **Add Model** 表單中，將 **API Base** 留空即可使用代理的 `EEVO_API_BASE`。
+
+```yaml showLineNumbers
+model_list:
+  - model_name: eevo-1-eu
+    litellm_params:
+      model: eevo/eevo-1
+      api_base: https://eu.eevo.io/api
+      api_key: os.environ/EEVO_API_KEY
+```
+
+`eevo/eevo-1` 與固定版本 `eevo/eevo-1.1` 至 `eevo/eevo-1.4` 以 Eevo 的牌價計價，該牌價只收取輸入權杖費用，因此輸出免費。Eevo 對 `eevo-1.0` 回傳 400。
+
+Eevo 以具名資產接受圖片。LiteLLM 將 `/v1/decisions` 上 `input_image` 部分的圖片，以及 `/v1/systemone` 上 `images` 清單的圖片，作為依位置命名為 `litellm_image_1`、`litellm_image_2` 等的資產傳送，並跳過任何會作為您在 `assets` 中傳送的資產名稱開頭的名稱。有 10 張或更多圖片時，或當該跳過讓可用名稱太少時，每個編號的寬度都相同，從 `litellm_image_01` 到 `litellm_image_10`。重複傳送的圖片會重用它第一次出現時的名稱且只傳送一次，其後的圖片保留其位置的名稱。被 `drop_params` 丟棄的圖片會讓它的名稱閒置，因此其後的圖片也保留各自的名稱。這樣 box 問題就能指名它要搜尋的圖片，例如「the dent in litellm_image_2」。Eevo 會把問題中寫出的名稱視為該圖片的另一次使用，因此會再次傳送並對該圖片計費。您在 `assets` 中傳送的圖片保留自己的名稱。LiteLLM 以相同方式命名它傳送給 TypeSafe 的 `input_image` 部分。
+
+Eevo 接受帶有填充的標準 base64 格式 PNG 與 JPEG。LiteLLM 會在傳送前補上缺少的 `=` 填充，並將 URL 安全的 base64（`-` 與 `_`）轉成標準 base64。其他類型的圖片，或含有任何其他字元（例如換行）的 base64，會得到 400，或在 `drop_params` 下被丟棄。
+
+Box 答案帶有 Eevo 的 `found`，表示物件在圖片中的可能性有多高。當 Eevo 什麼都沒找到時，`box` 為 null，且 `/v1/systemone` 如 Eevo 一樣省略 `confidence`，而 `/v1/decisions` 將它回傳為 null。
+
+Eevo 的預覽多選 choice 問題可在 `/v1/systemone` 上運作。在 choice 問題中加入 `"multiple": true`：
+
+```json
+{"type": "choice", "instructions": "Which actions should the agent take?", "multiple": true,
+ "criteria": {"refuse": "Refuse", "refund": "Refund the duplicate", "escalate": "Escalate to billing"}}
+```
+
+答案在 `choices` 中依問題的順序列出每個在 0.5 或以上的選項，以及每個選項各自的機率，這些機率不必然加總為 1：
+
+```json
+{"type": "choice", "multiple": true, "choices": ["refund", "escalate"],
+ "probabilities": {"refuse": 0.07, "refund": 0.81, "escalate": 0.64}}
+```
+
+`/v1/decisions` 的 choice 問題不接受 `multiple` 欄位。
 
 ### 自我託管的 Laya 與 Nimble {#self-hosted-laya-and-nimble}
 
@@ -229,13 +292,13 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 | `predicate` | 無 | 答案為 yes 的 `probability` |
 | `choice` | `choices`：2 至 255 個 `{"value": string or boolean, "description": optional}` 條目 | `choice`、每個值的 `probabilities`、`confidence` |
 | `score` | `levels`：2 至 10 個 `{"label": ..., "description": optional}` 條目，最低在前 | `score`（機率加權的層級索引）、每個層級的 `probabilities`、`confidence` |
-| `box` | 無。搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) 的 TypeSafe `jev-1.14.0` 與 `jev-preview`，或帶有 [`supports_box_questions: true`](#box-questions-on-other-deployments) 的部署，且在 TypeSafe 上需要相同標頭 | 帶有 `top`、`bottom`、`left` 與 `right` 的 `box`、`confidence` |
+| `box` | 無。搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) 的 TypeSafe `jev-1.14.0` 與 `jev-preview`、Eevo，或帶有 [`supports_box_questions: true`](#box-questions-on-other-deployments) 的部署，且在 TypeSafe 上需要相同標頭 | 帶有 `top`、`bottom`、`left` 與 `right` 的 `box`、`confidence`，以及 [Eevo](#eevo) 上的 `found` |
 
 模型不願回答的問題會以 `{"type": "refusal", "name": ...}` 回來
 
 ### 圖片輸入 {#image-input}
 
-OpenAI、Gemini、Cloudflare Clef、Nace 與 TypeSafe 模型接受 `input_image` 部分，TypeSafe 僅限搭配[圖片標頭](#typesafe-images-box-questions-and-long-context)，[Nace](./providers/nace.md#images) 僅限以 data URL，且適用於除 `drex-v2.0` 外的每個模型 id。`image_url` 是圖片 URL 或 data URL，`detail` 為可選且僅由 OpenAI 使用。
+OpenAI、Gemini、Vertex AI、Cloudflare Clef、Nace、Eevo 與 TypeSafe 都接受 `input_image` 部分。TypeSafe 僅限搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) 接受它們。[Eevo](#eevo) 僅限以 PNG 或 JPEG 接受它們。[Nace](./providers/nace.md#images) 僅限以 data URL 接受它們，且適用於除 `drex-v2.0` 外的每個模型 id。`image_url` 是圖片 URL 或 data URL。`detail` 為可選且僅由 OpenAI 使用。
 
 ```bash showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
@@ -433,7 +496,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 | `state` | string, object or array | 被評判的對象，例如支援工單、文件或聊天記錄 |
 | `questions` | object | 1 至 128 個具名問題。每個鍵會成為 `answers` 中的一個鍵 |
 | `images` | array, optional | 圖片 URL 或 data URL，提供者支援與規則見[圖片輸入](#image-input) |
-| `assets` | object, optional | 以您在 `state` 中使用的名稱為鍵的圖片，每個為 `{"type": "image", "format": "png", "jpg" or "jpeg", "data_base64": ...}`。僅限 TypeSafe，搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) |
+| `assets` | object, optional | 以您在 `state` 中使用的名稱為鍵的圖片，每個為 `{"type": "image", "format": "png", "jpg" or "jpeg", "data_base64": ...}`。TypeSafe（搭配[圖片標頭](#typesafe-images-box-questions-and-long-context)）與 [Eevo](#eevo) |
 | `audio` | array, optional | 最多 4 段音訊 clip，規則見[音訊與視訊輸入](#audio-and-video-input) |
 | `videos` | array, optional | 最多 2 段視訊 clip，規則見[音訊與視訊輸入](#audio-and-video-input) |
 
@@ -442,9 +505,9 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 | `type` | `criteria` | 答案欄位 |
 |--------|------------|---------------|
 | `noul` | 可選的物件，帶有 `true` 與 `false` 說明。noul 問題需要 `instructions` 或 `criteria` | `noul`：答案為 true 的機率 |
-| `choice` | 必填的物件，將 1 至 255 個標籤對應到說明 | `choice`、`confidence`、每個標籤的 `probabilities` |
+| `choice` | 必填的物件，將 1 至 255 個標籤對應到說明 | `choice`、`confidence`、每個標籤的 `probabilities`，或在 [Eevo](#eevo) 上搭配 `"multiple": true` 時的 `multiple`、`choices` 與 `probabilities` |
 | `score` | 必填的陣列，1 至 10 個層級，最低在前 | `score`（0 至層級數減 1）、`confidence`、`legend`、每個層級的 `probabilities` |
-| `box` | 無。搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) 的 TypeSafe `jev-1.14.0` 與 `jev-preview`，或帶有 [`supports_box_questions: true`](#box-questions-on-other-deployments) 的部署，且在 TypeSafe 上需要相同標頭 | 帶有 `top`、`bottom`、`left` 與 `right` 的 `box`、`confidence` |
+| `box` | 無。搭配[圖片標頭](#typesafe-images-box-questions-and-long-context) 的 TypeSafe `jev-1.14.0` 與 `jev-preview`、Eevo，或帶有 [`supports_box_questions: true`](#box-questions-on-other-deployments) 的部署，且在 TypeSafe 上需要相同標頭 | 帶有 `top`、`bottom`、`left` 與 `right` 的 `box`、`confidence`，以及 [Eevo](#eevo) 上的 `found` |
 
 在兩條路由上，違反這些規則的請求（例如完全沒有問題、choice 值重複，或有 11 個層級的 `score` 問題）都會在呼叫任何提供者之前被 LiteLLM 以 400 拒絕
 
@@ -480,7 +543,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 -d @request.json
 ```
 
-LiteLLM 查看成本對照來判斷哪些模型接受 clip，而成本對照標記了 `gemini/gemini-decision-1`、`gemini/gemini-decision-2` 與 `cloudflare/clef-omni`。`v1.116.0-rc.1` 之前版本內附的成本對照不包含 `gemini/gemini-decision-2`，因此使用該對照的 proxy 需要 [Gemini 頁面上的部署旗標](./providers/gemini.md#decisions)。傳送給其他模型的 clip 會在呼叫提供者之前得到一個指名 `audio` 或 `videos` 的 400。開啟 `drop_params` 時，LiteLLM 會改為丟棄它們（不論格式是否正確），並傳送請求的其餘部分。`openai/` 與 `azure/` 上的部署無論其旗標如何都拒絕 clip。
+LiteLLM 查看成本對照來判斷哪些模型接受 clip，在該情況下成本對照標記了 `gemini/gemini-decision-1`、`gemini/gemini-decision-2`、`vertex_ai/gemini-decision-2` 與 `cloudflare/clef-omni`，並將 `bivia/dec-1` 與 `bivia/bivia` 標記為僅接受音訊 clip。`v1.116.0-rc.1` 之前版本內附的成本對照不包含 `gemini/gemini-decision-2`，因此使用該對照的 proxy 需要 [Gemini 頁面上的部署旗標](./providers/gemini.md#decisions)。傳送給其他模型的 clip 會在呼叫提供者之前得到一個指名 `audio` 或 `videos` 的 400。開啟 `drop_params` 時，LiteLLM 會丟棄這些 clip（不論格式是否正確），並傳送請求的其餘部分。`openai/` 與 `azure/` 上的部署無論旗標如何都拒絕 clip。
 
 ### 其他部署上的音訊與視訊 {#audio-and-video-on-other-deployments}
 
@@ -548,7 +611,7 @@ box 的邊緣是圖片高度與寬度的分數，從左上角量起
 }
 ```
 
-在 `/v1/decisions` 上，以相同的標頭將圖片作為 `input_image` 部分傳送。LiteLLM 將每張 PNG 或 JPEG 轉成一個資產，把資產的名稱放在文字中圖片原本的位置，並先下載圖片 URL。`box` 問題會在 `answers` 中的其位置以 `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` 回來。
+在 `/v1/decisions` 上，以相同的標頭將圖片作為 `input_image` 部分傳送。LiteLLM 將每張 PNG 或 JPEG 轉成一個依位置命名為 `litellm_image_1`、`litellm_image_2` 等的資產，把該名稱放在文字中圖片原本的位置，並先下載圖片 URL。有 10 張或更多圖片時，每個編號的寬度都相同，從 `litellm_image_01` 到 `litellm_image_10`，而重複的圖片會重用它第一次的名稱且只傳送一次。TypeSafe 會把問題中寫出的名稱視為該圖片的另一次使用，並再次對它計費。`box` 問題會在 `answers` 中的其位置以 `{"type": "box", "name": ..., "box": {...}, "confidence": ...}` 回來。
 
 沒有部署旗標時，`box` 在 `jev-1.14.0` 與 `jev-preview` 上運作，且僅限搭配圖片標頭，即使請求沒有圖片也一樣。對其他模型（包含 `jev-1.13.0` 與 `jev-latest`）的 box 問題，或沒有標頭的 box 問題，會在呼叫提供者之前得到 400，或在開啟 `drop_params` 時，LiteLLM 丟棄該問題。部署的 [`supports_box_questions`](#box-questions-on-other-deployments) 旗標會改變哪些模型接受 box 問題，但 TypeSafe 部署仍需要標頭。被丟棄的問題在 `/v1/decisions` 上以 `{"type": "refusal"}` 回來，在 `/v1/systemone` 上則從 `answers` 中省略。沒有圖片標頭時，`assets` 與 `input_image` 部分在 TypeSafe 上會得到與在沒有圖片輸入的提供者上相同的 400 或丟棄，且在開啟 `drop_params` 時，LiteLLM 也會丟棄任何它無法讀取的 `assets` 條目並保留其餘部分。
 
@@ -569,7 +632,7 @@ print(response.answers["red_square"].box)
 
 ### 其他部署上的 box 問題 {#box-questions-on-other-deployments}
 
-LiteLLM 讀取成本對照來決定哪些模型接受 `box` 問題，而成本對照只標記 TypeSafe `jev-1.14.0` 與 `jev-preview`。若要將 box 問題傳送到成本對照未標記的部署（例如 `typesafe/jev-latest`），請在部署的 `model_info` 中設定 `supports_box_questions: true`。
+LiteLLM 讀取成本對照來決定哪些模型接受 `box` 問題。成本對照標記了 [Eevo](#eevo) 模型與數個 TypeSafe 版本等模型，且 `/v1/model/info` 會在它標記的每個模型上顯示 `supports_box_questions: true`。若要將 box 問題傳送到成本對照未標記的部署，請在部署的 `model_info` 中設定 `supports_box_questions: true`。
 
 ```yaml showLineNumbers
 model_list:

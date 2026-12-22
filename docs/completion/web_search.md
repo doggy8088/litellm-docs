@@ -18,23 +18,20 @@ import TabItem from '@theme/TabItem';
 
 | 提供者 | 搜尋引擎 | 備註 |
 |----------|---------------|-------|
-| **OpenAI** (`gpt-5-search-api`、`gpt-4o-search-preview`、`gpt-4o-mini-search-preview`) | OpenAI 的內部搜尋 | 即時網路資料 |
+| **OpenAI** (`gpt-5-search-api`) | OpenAI 的內部搜尋 | 即時網路資料 |
 | **xAI** (`grok-3`) | xAI 的搜尋 + X/Twitter | 即時社群媒體資料 |
 | **Google AI/Vertex** (`gemini-2.0-flash`) | **Google 搜尋** | 使用實際的 Google 搜尋結果 |
 | **Anthropic** (`claude-3-5-sonnet`) | Anthropic 的網路搜尋 | 即時網路資料 |
 | **Perplexity** | Perplexity 的搜尋引擎 | AI 驅動的搜尋與推理 |
 
 :::warning[重要：只有搜尋模型支援 `web_search_options`]
-對於 OpenAI，只有專用搜尋模型支援 `web_search_options` 參數：
-- `gpt-4o-search-preview`
-- `gpt-4o-mini-search-preview`
-- `gpt-5-search-api`
+對於 OpenAI，只有專用搜尋模型 `gpt-5-search-api` 支援 `web_search_options` 參數。
 
 **像 `{{openai_large}}` 和 `{{openai_small}}` 這類一般模型不支援 `web_search_options`**
 :::
 
 :::tip[`web_search_options` 參數為選用]
-搜尋模型（如 `gpt-4o-search-preview`）即使沒有 `web_search_options` 參數，也會**自動搜尋網路**。
+搜尋模型（如 `gpt-5-search-api`）即使沒有 `web_search_options` 參數，也會**自動搜尋網路**。
 
 當您需要以下功能時，請使用 `web_search_options`：
 - 調整 `search_context_size`（`"low"`、`"medium"`、`"high"`）
@@ -51,11 +48,11 @@ OpenAI 依端點與模型提供兩種不同的網路搜尋使用方式：
 
 | 方式 | 端點 | 模型 | 啟用方式 |
 |----------|----------|--------|---------------|
-| **搜尋模型** | `/chat/completions` | `gpt-5-search-api`、`gpt-4o-search-preview`、`gpt-4o-mini-search-preview` | 傳入 `web_search_options` 參數 |
+| **搜尋模型** | `/chat/completions` | `gpt-5-search-api` | 傳入 `web_search_options` 參數 |
 | **網路搜尋工具** | `/responses` | `{{openai_large}}`、`{{openai_small}}`，以及其他一般模型 | 傳入 `web_search_preview` 工具 |
 
 :::tip[搜尋模型會自動搜尋]
-像 `gpt-5-search-api` 這類搜尋模型，即使沒有 `web_search_options` 參數，也會**自動搜尋網路**。使用 `web_search_options` 設定 `search_context_size`（`"low"`、`"medium"`、`"high"`），或指定 `user_location` 以取得在地化結果。
+像 `gpt-5-search-api` 這類搜尋模型，即使沒有 `web_search_options` 參數，也會**自動搜尋網路**。使用 `web_search_options` 設定 `search_context_size`（`"low"`、`"medium"`、`"high"`），或使用 `user_location` 取得在地結果。
 :::
 
 ## `/chat/completions`（litellm.completion） {#chatcompletions-litellmcompletion}
@@ -95,10 +92,6 @@ model_list:
       model: openai/gpt-5-search-api
       api_key: os.environ/OPENAI_API_KEY
 
-  - model_name: gpt-4o-search-preview
-    litellm_params:
-      model: openai/gpt-4o-search-preview
-      api_key: os.environ/OPENAI_API_KEY
 
   # xAI
   - model_name: grok-3
@@ -187,7 +180,7 @@ response = completion(
 
 **xAI（使用 web_search_options）**
 
-xAI 不再在自己的 `/chat/completions` 上執行網頁搜尋，因此當設定 `web_search_options` 時，LiteLLM 會將請求傳送至 xAI 的 Responses API，並使用 `web_search` 工具，然後將結果轉換回 chat completion。xAI 不支援 `search_context_size`，因此會被捨棄
+xAI 不再在自己的 `/chat/completions` 端點上執行網頁搜尋。當設定 `web_search_options` 時，LiteLLM 會將請求傳送至 xAI 的 Responses API，並使用 `web_search` 工具，然後將結果轉換回 chat completion。xAI 不支援 `search_context_size`，因此會被捨棄。
 
 ```python showLineNumbers
 from litellm import completion
@@ -295,7 +288,7 @@ response = client.chat.completions.create(
 使用 `web_search_preview` 工具搭配 `{{openai_large}}`、`{{openai_small}}` 等模型。
 
 :::info
-像 `gpt-5-search-api` 和 `gpt-4o-search-preview` 這類專用搜尋模型**不**支援 `/responses` 端點。請改搭配 `/chat/completions` + `web_search_options` 使用（見上文）。
+像 `gpt-5-search-api` 這類專用搜尋模型**不**支援 `/responses` 端點。請改搭配 `/chat/completions` + `web_search_options` 使用（見上文）。
 :::
 
 ### 快速開始 {#quick-start-1}
@@ -485,9 +478,10 @@ model_list:
 使用 `litellm.supports_web_search(model="model_name")` -> 若模型可執行網路搜尋，則回傳 `True`
 
 ```python showLineNumbers
+import litellm
+
 # Check OpenAI models
 assert litellm.supports_web_search(model="openai/gpt-5-search-api") == True
-assert litellm.supports_web_search(model="openai/gpt-4o-search-preview") == True
 
 # Check xAI models
 assert litellm.supports_web_search(model="xai/grok-3") == True
@@ -517,12 +511,6 @@ model_list:
     model_info:
       supports_web_search: True
 
-  - model_name: gpt-4o-search-preview
-    litellm_params:
-      model: openai/gpt-4o-search-preview
-      api_key: os.environ/OPENAI_API_KEY
-    model_info:
-      supports_web_search: True
 
   # xAI
   - model_name: grok-3
@@ -581,25 +569,22 @@ curl -X 'GET' \
     {
       "model_group": "gpt-5-search-api",
       "providers": ["openai"],
-      "max_tokens": 128000,
-      "supports_web_search": true
-    },
-    {
-      "model_group": "gpt-4o-search-preview",
-      "providers": ["openai"],
-      "max_tokens": 128000,
+      "max_input_tokens": 272000,
+      "max_tokens": null,
       "supports_web_search": true
     },
     {
       "model_group": "grok-3",
       "providers": ["xai"],
-      "max_tokens": 131072,
+      "max_input_tokens": null,
+      "max_tokens": null,
       "supports_web_search": true
     },
     {
       "model_group": "gemini-2-flash",
       "providers": ["vertex_ai"],
-      "max_tokens": 8192,
+      "max_input_tokens": 1048576,
+      "max_tokens": null,
       "supports_web_search": true
     }
   ]
@@ -619,7 +604,7 @@ LiteLLM 會根據各提供者的計費模式自動追蹤網路搜尋成本。此
 |----------|-------------|--------------|
 | **Gemini 3.x** (3-flash、3-pro、3.1-*) | 每次搜尋查詢 | 每個內部搜尋查詢都會單獨計費。一個 prompt 可能會觸發多個查詢。 |
 | **Gemini 2.x** (2.0-flash、2.5-flash、2.5-pro) | 每個 grounded prompt | 只要 API 呼叫使用 grounding，就按次收取固定費用，不論內部執行了多少查詢。 |
-| **OpenAI** (gpt-4o-search、gpt-5-search) | 每個搜尋內容大小 | 費用會依 `search_context_size`（`low`、`medium`、`high`）而變動。 |
+| **OpenAI** (gpt-5-search-api) | 每次搜尋呼叫 | 每次執行網頁搜尋的 API 呼叫收取固定費用，每種 `search_context_size` 都相同。 |
 | **Anthropic**（支援網路搜尋的 Claude） | 每次搜尋請求 | 每次呼叫網路搜尋工具的固定費用。 |
 | **Perplexity** (sonar、sonar-pro) | 每個搜尋內容大小 | 費用會依 `search_context_size` 而變動。 |
 
@@ -627,7 +612,7 @@ LiteLLM 會根據各提供者的計費模式自動追蹤網路搜尋成本。此
 
 網路搜尋成本是在 `model_prices_and_context_window.json` 中使用兩個欄位定義：
 
-- **`search_context_cost_per_query`**：每個可計費單位的成本（每個搜尋內容大小層級）。
+- **`search_context_cost_per_query`**：每個可計費單位的成本（每個搜尋內容大小層級）
 - **`web_search_billing_unit`** *(在 Gemini 模型上)*：`"per_query"`（每個搜尋查詢分開計費）或 `"per_prompt"`（預設；每次使用搜尋的 API 呼叫收取固定費用）。
 
 ```json keep-model-ids
@@ -705,7 +690,7 @@ web search 請求數量會儲存在 `usage.prompt_tokens_details.web_search_requ
 - **Gemini**：從回應中的 `groundingMetadata.webSearchQueries` 擷取。對於 Gemini 2.x，會限制為 1（依提示計費）。
 - **OpenAI**：直接在使用量中繼資料中回報。
 - **Anthropic**：透過 `server_tool_use.web_search_requests` 回報。
-- **xAI**：回報於 `usage.server_side_tool_usage_details.web_search_calls`，而非 `web_search_requests`。`num_sources_used` 不會被讀取。當 xAI 回傳 `usage.cost` 時，LiteLLM 會將其作為回應成本，這其中已包含搜尋費用
+- **xAI**：回報於 `usage.server_side_tool_usage_details.web_search_calls`，而非 `web_search_requests`。`num_sources_used` 不會被讀取。當 xAI 回傳 `usage.cost` 時，LiteLLM 會將其作為回應成本（其中已包含搜尋費用）。
 
 ```python
 response = litellm.completion(

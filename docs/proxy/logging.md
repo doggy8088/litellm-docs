@@ -200,6 +200,71 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 }'
 ```
 
+### 從記錄中移除檔案、影像與音訊 {#drop-files-images-and-audio-from-logs}
+
+<SinceVersion v="1.116.0" />
+
+設定 `strip_base64_files_from_logs`，即可從記錄 payload 的請求訊息中移除檔案、影像、音訊與影片部分。文字部分會保留，傳送給提供者的請求則不變。
+
+```yaml
+litellm_settings:
+  strip_base64_files_from_logs: true
+```
+
+`true` 請勿加引號寫入，因為加了引號的 `"true"` 會讓此設定保持關閉。config.yaml 中的值優先於 Admin UI。
+
+您也可以從 Admin UI 的 **Settings > Router Settings > General** 開啟它。其他 worker 會在下次重新載入設定時跟進。若要到處關閉它，請將它切換為關閉，而不是重設它，因為重設只會傳到處理它的 worker，直到其他 worker 重新啟動為止。
+
+記錄為以下形式的訊息
+
+```json
+{"role": "user", "content": [
+  {"type": "text", "text": "What is in this scan?"},
+  {"type": "image_url", "image_url": {"url": "data:image/png;base64,[base64_data truncated: 1.2MB]"}},
+  {"type": "file", "file": {"filename": "scan.pdf", "file_data": "data:application/pdf;base64,[base64_data truncated: 3.4MB]"}}
+]}
+```
+
+會變成
+
+```json
+{"role": "user", "content": [{"type": "text", "text": "What is in this scan?"}]}
+```
+
+涵蓋範圍：
+
+- Chat Completions 部分（`image_url`、`file`、`input_audio`、`video_url`）、Responses API 部分（`input_image`、`input_file`），以及 Anthropic `/v1/messages` 區塊（`image`、`document`、`container_upload`），包括位於 `tool_result` 區塊、重播的 web fetch 結果或 Responses API `function_call_output` 內的部分
+- Responses API computer use 截圖、重播的 `image_generation_call` 項目，以及重播的 `code_interpreter_call` 中的影像
+- 在助理訊息的 `images` 欄位中重播的影像，以及重播的 `audio` 回覆的音訊資料（其逐字稿會保留）
+- 指向 URL 或檔案 id 的部分，以及 inline base64
+- 成功與失敗記錄
+- 工具呼叫、工具結果與 thinking 區塊會保留
+- 只包含附件的訊息，會以空的 `content` 清單記錄
+- Anthropic `document` 區塊即使其來源是純文字也會被移除
+
+它適用於 [StandardLoggingPayload](./logging_spec) 的 `messages` 欄位，這是大多數記錄回呼所傳送的內容，例如 S3、SQS、Datadog、GCS、Azure Blob Storage、LangSmith、ClickHouse、generic API 回呼，以及讀取 `standard_logging_object` 的自訂回呼。它也適用於從請求訊息建構輸入的回呼：Langfuse、Langfuse OTel、OpenTelemetry（`callbacks: ["otel"]`）、Arize、Weave、Logfire、Langtrace、Galileo、Lunary、Helicone、Weights & Biases、MLflow、DeepEval、Braintrust、DynamoDB、PromptLayer、New Relic、Rubrik 對被封鎖請求的記錄、Athina 的 `prompt` 與 `request` 欄位、Sentry breadcrumbs，以及 `datadog_use_v1` 與 `generic_api_use_v1` 路徑。
+
+內建回呼也會停止記錄提供者自有格式的請求副本，適用於設定開啟期間的每個請求。OpenTelemetry raw request span 會保留其回應屬性，並省略請求本文；來自 `log_raw_request_response` 的 `raw_request` 中繼資料會被遮蔽；Athina、Weights & Biases 與 Sentry breadcrumbs 會省略該副本。
+
+當 auto-router 使用 LLM 分類器時，分類器呼叫自身的記錄會從其呼叫者請求副本中移除附件，並省略分類器輸入，因此 Logs 頁面不會為這些列顯示分類器輸入。
+
+不適用於：
+
+- 寫在文字部分或嵌入輸入內的 base64 資料
+- 在 `messages` 與 `input` 之外傳入的附件，例如工具中的 `input_image_mask`、提示變數，以及 Gemini 原生 `contents`
+- 引用請求的錯誤訊息
+- LiteLLM 不認識類型的內容部分，這些會完整記錄
+- `batch_line_item_callbacks` 寫入的請求行
+- 模型回應，例如模型回傳的音訊
+- 傳送至 Langfuse 或 Galileo 的 realtime 音訊事件
+- 自訂回呼中的 `kwargs["messages"]`，它會保留原始請求
+- pass-through 端點
+- `store_prompts_in_spend_logs` 開啟時為 Admin UI Logs 頁面儲存的請求，`gcs_pub_sub_use_v1` 也會傳送它
+
+使用 `cold_storage_custom_logger` 時，傳送 `previous_response_id` 的 Responses API 呼叫會從儲存的記錄重建先前的回合。從該記錄移除的附件會在重建的回合中缺失，因此模型將不再看到它們。`s3_strip_base64_files` 對 `s3_v2` 冷儲存也有相同影響。
+
+若沒有此設定，`MAX_BASE64_LENGTH_FOR_LOGGING`（預設 `64`）已會將這些部分中的 base64 資料縮短為大小佔位符，並保留該部分。`sqs_strip_base64_files` 與 `s3_strip_base64_files` 仍可用於為這些回呼進行移除。
+
 ### 關閉所有追蹤/記錄 {#turn-off-all-trackinglogging}
 
 對於某些用途，您可能會想關閉所有追蹤／記錄。您可以在請求本文中傳入 `no-log=True` 來做到這點。
@@ -1243,7 +1308,7 @@ litellm_settings:
     s3_path: my-test-path # [OPTIONAL] set path in bucket you want to write logs to
     s3_endpoint_url: https://s3.amazonaws.com  # [OPTIONAL] S3 endpoint URL, if you want to use Backblaze/cloudflare s3 buckets
     s3_use_virtual_hosted_style: false # [OPTIONAL] use virtual-hosted-style URLs (bucket.endpoint/key) instead of path-style (endpoint/bucket/key). Useful for S3-compatible services like MinIO
-    s3_strip_base64_files: false # [OPTIONAL] remove base64 files before storing in s3
+    s3_strip_base64_files: false # [OPTIONAL] remove base64 files before storing in s3. To drop them from every logging callback, use litellm_settings.strip_base64_files_from_logs
     s3_server_side_encryption: aws:kms # [OPTIONAL] server-side encryption algorithm for log objects: AES256 or aws:kms
     s3_sse_kms_key_id: arn:aws:kms:us-west-2:111122223333:key/my-key-id # [OPTIONAL] KMS key id or ARN to encrypt log objects with; requires s3_server_side_encryption: aws:kms (inferred automatically if only the key id is set)
     s3_max_concurrent_uploads: 16 # [OPTIONAL] cap on simultaneous PUTs per flush; values below 1 or non integers fall back to 16 with a warning
@@ -1403,6 +1468,7 @@ litellm_settings:
     sqs_strip_base64_files: false
     # If true, LiteLLM will remove or redact base64-encoded binary data (e.g., PDFs, images, audio)
     # from logged messages to avoid large payloads. SQS has a 1 MB payload size limit.
+    # To drop attachments from every logging callback, set litellm_settings.strip_base64_files_from_logs instead.
 
 ```
 

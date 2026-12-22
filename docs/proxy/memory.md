@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 儲存一次事實，之後就能在後續工作階段中找到它，無須知道其金鑰。預設情況下，使用者儲存個人事實，經驗證的代理程式儲存自己的事實。您也可以與團隊或組織共用事實。
 
-此 beta 版需要包含 [LiteLLM #59860](https://github.com/BerriAI/litellm/pull/59860) 的閘道建置版本。啟用前，請先套用閘道資料庫遷移。該遷移會在既有的 PostgreSQL 記憶體資料表中新增欄位與索引。既有的鍵值項目會保持分開，並維持其目前的 API。
+使用包含 [LiteLLM #60050](https://github.com/BerriAI/litellm/pull/60050) 的閘道建置版本。啟用 beta 版前，請先套用[記憶體遷移](https://github.com/BerriAI/litellm/pull/59860)。該遷移會在既有的 PostgreSQL 記憶體資料表中新增欄位與索引。既有的鍵值項目會保持分開，並維持其目前的 API。
 
 ### 啟用記憶體內容搜尋 {#enable-memory-content-search}
 
@@ -17,7 +17,7 @@ import TabItem from '@theme/TabItem';
 
 ```yaml
 litellm_settings:
-  memory_content_search_enabled: true
+  beta_memory_features_enabled: true
 ```
 
 使用與閘道使用者綁定的虛擬金鑰，或使用您的閘道對應到該使用者的 JWT。將 `LITELLM_PROXY_API_BASE` 設為閘道根 URL，並將 `LITELLM_API_KEY` 設為該認證。
@@ -50,14 +50,30 @@ curl -fsSG "$LITELLM_PROXY_API_BASE/v1/memory" \
 
 ### 讓代理程式擁有自己的記憶體 {#give-an-agent-its-own-memory}
 
-在閘道上註冊代理程式，並授權可執行它的使用者或團隊存取。選擇符合您設定方式的認證。
+註冊代理程式，並授權可管理其筆記的使用者或團隊存取。所有能存取同一代理程式的人，都能跨團隊讀取、編輯與刪除這些筆記。僅供團隊使用的資訊，請以 `"scope":"team"` 儲存。
 
-- 對於[直接 JWT](./jwt_auth_reference.md#bind-jwts-to-registered-agents)，請以 `user_id_jwt_field`、`team_id_jwt_field` 與 `agent_id_jwt_field` 對應使用者、作用中團隊與代理程式。使用可識別呼叫代理程式的可信任宣告。標記了代理程式 ID 的虛擬金鑰無法存取代理程式記憶體。
-- 對於[受管理代理程式](./agent_identity/overview.md)，請授權存取 `litellm_memory` MCP 伺服器。委派呼叫也需要使用者的 MCP 授權。自主代理程式無須使用者或團隊即可擁有自己的記憶體。
+使用使用者 JWT 時，LiteLLM 會檢查使用者與作用中團隊的授權。JWT 不需要代理程式宣告。使用與使用者綁定的虛擬金鑰時，LiteLLM 會檢查金鑰及其團隊上明確的代理程式授權。預設可叫用代理程式的權限，並不會授權存取其筆記。
 
-呼叫 `save_knowledge` 時不要指定範圍，然後從另一個工作階段呼叫 `search_knowledge`。已儲存的項目會有 `"scope":"agent"`。執行同一代理程式的團隊成員可以回想起它。其他代理程式與其他團隊則不能。沒有作用中團隊時，每位使用者與該代理程式都有各自獨立的歷史記錄。
+呼叫 `GET /v1/memory?scope=agent`，並從 `spaces` 中挑選一個代理程式。在兩個請求中，將 `<agent_id>` 取代為其 `scope_id`。
 
-搜尋包含來自作用中團隊的共用事實。如果使用者也屬於該團隊的組織，搜尋也會包含該組織的共用事實。它會排除使用者的個人事實。若要與其他代理程式共用事實，請以 `"scope":"team"` 或 `"scope":"org"` 儲存它。
+```shell
+curl -fsS "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"scope":"agent","scope_id":"<agent_id>","content":"Run the release checklist on Fridays."}'
+
+curl -fsSG "$LITELLM_PROXY_API_BASE/v1/memory" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  --data-urlencode 'scope=agent' \
+  --data-urlencode 'scope_id=<agent_id>' \
+  --data-urlencode 'query=release'
+```
+
+將相同的 `scope` 與 `scope_id` 用於 `save_knowledge` 與 `search_knowledge`。使用者的一般搜尋會排除代理程式筆記。
+
+當您[以代理程式身分驗證](./jwt_auth_reference.md#bind-jwts-to-registered-agents)時，您可以省略範圍，以儲存該代理程式的筆記。搜尋也會包含來自作用中團隊及其組織的共用事實（如果您同時屬於兩者）。搜尋會排除個人筆記。
+
+[受管理代理程式](./agent_identity/overview.md)仍需要其綁定的身分。請授權代理程式存取 `litellm_memory` MCP 伺服器。委派呼叫也需要使用者的 MCP 授權。
 
 ### 檢查閘道版本 {#check-the-gateway-version}
 
@@ -67,7 +83,15 @@ curl -fsSG "$LITELLM_PROXY_API_BASE/v1/memory" \
 
 ### 新增語意搜尋（選擇性） {#add-semantic-search-optional}
 
-將 `litellm_settings.memory_embedding_model` 設為閘道上某個嵌入模型的名稱，然後重新啟動。以管理員身分開啟 **Memory → Memory settings**，檢查模型與儲存後端。
+將 `memory-embeddings` 取代為您閘道上某個嵌入模型的名稱。此設定會將嵌入儲存在 PostgreSQL 中。
+
+```yaml
+litellm_settings:
+  beta_memory_features_enabled: true
+  memory_embedding_model: memory-embeddings
+```
+
+重新啟動閘道。以管理員身分開啟 **Memory → Memory settings**，檢查模型與儲存後端。
 
 ![具有語意搜尋與 PostgreSQL 向量儲存的 Memory settings](/img/memory-settings-beta.png)
 
@@ -87,11 +111,11 @@ aws s3vectors create-index --vector-bucket-name "$BUCKET" --index-name facts \
   --data-type float32 --dimension "$DIMENSIONS" --distance-metric cosine
 ```
 
-授予閘道角色對該索引的 `s3vectors:PutVectors`、`s3vectors:QueryVectors`、`s3vectors:GetVectors` 與 `s3vectors:DeleteVectors` 權限。保持 `space` 中繼資料欄位可篩選。將 `memory_s3_vector_index` 設為 `bucket:index`，並重新啟動 worker。
+授予閘道角色對該索引的 `s3vectors:PutVectors`、`s3vectors:QueryVectors`、`s3vectors:GetVectors` 與 `s3vectors:DeleteVectors` 權限。保持 `space` 中繼資料欄位可篩選。將 `memory_s3_vector_index` 設為 `bucket:index`（使用您的 vector bucket 與索引名稱）。使用與上方相同的閘道模型名稱，並重新啟動 worker。
 
 ```yaml
 litellm_settings:
-  memory_content_search_enabled: true
+  beta_memory_features_enabled: true
   memory_embedding_model: memory-embeddings
   memory_s3_vector_index: "example-memory-vectors:facts"
 ```

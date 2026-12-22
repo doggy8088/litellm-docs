@@ -382,7 +382,7 @@ litellm_settings:
 
 `gcs_bucket` 會從環境讀取 `GCS_BUCKET_NAME` 與 `GCS_PATH_SERVICE_ACCOUNT`，與 [GCS 記錄回呼](./logging#google-cloud-storage-buckets) 相同，且與該回呼一樣需要 enterprise 授權。在此列出 bucket 不會開啟對它的請求記錄，而 `success_callback` 也不會開啟批次行項目。這兩個設定彼此獨立
 
-批次的 part 位於該批次完成的那一天（UTC）之下，並以您從 `POST /v1/batches` 取回的批次 id 為名，id 中的任何 `/` 都會被換成 `_`。Vertex AI 不回報完成時間，因此 Vertex AI 批次的 part 與其記錄的 `finished_at` 會使用該批次建立的時間：
+批次的 part 位於該批次完成的那一天（UTC）之下，並以您從 `POST /v1/batches` 取回的批次 id 為名，id 中的任何 `/` 都會被換成 `_`。對於 Vertex AI 批次，完成時間是該工作的 `endTime`；若 Vertex AI 未提供 `endTime`，則使用其 `updateTime`。
 
 | Bucket | Part 物件 |
 | --- | --- |

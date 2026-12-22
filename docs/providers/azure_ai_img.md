@@ -433,7 +433,7 @@ Azure AI Image Generation 支援以下與 OpenAI 相容的參數：
 
 ### FLUX 2 參數 {#flux-2-parameters}
 
-FLUX 2 Pro 與 FLUX 2 Flex 接受 `n`、`size`、`output_format`、`seed`、`safety_tolerance` 和 `aspect_ratio`，以及 Black Forest Labs 的名稱 `width`、`height`、`num_images`、`guidance` 和 `steps`。`size` 會以 `width` 和 `height` 傳送（`"1536x1024"` 會變成 `width: 1536, height: 1024`），`n` 會以 `num_images` 傳送，而 `size: "auto"` 不會傳送任何尺寸，因此 Azure 會選擇其預設值。不是 `WxH` 的 `size`，例如 `"large"`，會以 400 被拒絕，並標明預期格式。僅 OpenAI 使用的欄位 `user`、`quality`、`background`、`moderation` 和 `output_compression` 會被接受並丟棄，因此為 `gpt-image-1` 建置的用戶端可在無需 `drop_params` 的情況下繼續運作。任何其他不支援的欄位都會被拒絕，除非已設定 `drop_params`。Azure 會針對 FLUX 2 模型每次請求回傳一張圖片，不受 `n` 影響
+FLUX 2 Pro 與 FLUX 2 Flex 接受 `n`、`size`、`output_format`、`seed`、`safety_tolerance` 和 `aspect_ratio`，以及 Black Forest Labs 的名稱 `width`、`height`、`num_images`、`guidance` 和 `steps`。`size` 會以 `width` 和 `height` 傳送（`"1536x1024"` 會變成 `width: 1536, height: 1024`），`n` 會以 `num_images` 傳送，而 `size: "auto"` 不會傳送任何尺寸，因此 Azure 會使用其預設值。不是 `WxH` 的 `size`，例如 `"large"`，會以 400 被拒絕，並指出預期格式。僅 OpenAI 使用的欄位 `user`、`quality`、`background`、`moderation` 和 `output_compression` 會被接受並丟棄，因此為 OpenAI `gpt-image` 模型建置的用戶端可在無需 `drop_params` 的情況下繼續運作。任何其他不支援的欄位都會被拒絕，除非已設定 `drop_params`。Azure 會針對 FLUX 2 模型每次請求回傳一張圖片，不受 `n` 影響。
 
 | 參數 | 類型 | 說明 | 範例 |
 |-----------|------|-------------|---------|
