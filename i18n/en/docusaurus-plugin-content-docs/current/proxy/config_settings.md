@@ -63,6 +63,7 @@ litellm_settings:
   # Use `--debug` or `--detailed_debug` CLI flags, or set LITELLM_LOG env var to "INFO", "DEBUG", or "ERROR"
   json_logs: boolean # if true, logs will be in json format
   request_correlation_in_logs: boolean # if true, stamps every log line with the request's trace_id and session_id
+  strip_base64_files_from_logs: boolean # if true, drops file, image, audio, and video parts from the request messages in the logging payload
 
   # Fallbacks, reliability
   default_fallbacks: ["claude-opus"] # set default_fallbacks, in case a specific model group is misconfigured / bad.
@@ -270,6 +271,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | set_verbose | boolean | `false` | [DEPRECATED - see debugging docs](./debugging) Use `--debug` or `--detailed_debug` CLI flags, or set `LITELLM_LOG` env var to "INFO", "DEBUG", or "ERROR" instead. |
 | json_logs | boolean | `false` | If true, logs will be in json format. If you need to store the logs as JSON, just set the `litellm.json_logs = True`. We currently just log the raw POST request from litellm as a JSON [Further docs](./debugging) |
 | request_correlation_in_logs | boolean | `false` | If true, stamps every log line (plaintext or JSON) with the request's `trace_id` and `session_id`, and adds a `session_id` field to `StandardLoggingPayload`. [Further docs](./debugging#request-correlation-ids) |
+| strip_base64_files_from_logs | boolean | `false` | <SinceVersion v="1.116.0" /> If true, drops file, image, audio, and video parts from the request messages in the logging payload that callbacks receive, and keeps the text parts. The request sent to the provider is unchanged. [Further docs](./logging#drop-files-images-and-audio-from-logs) |
 | suppress_startup_output | boolean | `false` | <SinceVersion v="1.109.0" /> If true, the proxy prints none of its routine startup messages, such as the banner, the model list and the Search Tools list. A few startup warnings that need action still print. Log lines still follow `LITELLM_LOG`. Only `true` turns it on. Can also be set with the `LITELLM_SUPPRESS_STARTUP_OUTPUT` env var. [Further docs](./debugging#suppress-startup-output) |
 | default_fallbacks | array of strings | `[]` | List of fallback models to use if a specific model group is misconfigured / bad. [Further docs](./reliability#default-fallbacks) |
 | request_timeout | integer | `6000` (seconds) | The timeout for requests in seconds. If not set, the default value is `6000 seconds`. [For reference OpenAI Python SDK defaults to `600 seconds`.](https://github.com/openai/openai-python/blob/main/src/openai/_constants.py) When set, it also applies to native provider passthrough routes (`/v1/responses`, `/v1/messages`, Bedrock `/converse`), where it outranks `general_settings.pass_through_request_timeout` and sits below any deployment or router timeout. [Docs](./pass_through#request-timeouts) |
@@ -509,7 +511,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | require_key_mcp_access_defined | boolean | `false` | If true, a key with an empty MCP server list no longer inherits its team's servers; the team becomes a ceiling and the key must grant MCP servers explicitly (directly or via an access group). See [MCP Permission Management](../mcp_control#require-keys-to-define-their-own-mcp-access) |
 | role_permissions | list | `null` | List of role-based permission configurations |
 | search_tools | list | `null` | List of search tool configurations for enabling web search capabilities |
-| safeguards_classifier_model | string | `null` (off) | A `model_name` from `model_list` that judges Claude Code auto mode tool calls for models without their own `safeguard_results`, such as open models on Fireworks. <SinceVersion v="1.107.0" /> [Doc on Claude Code auto mode](../claude_code_auto_mode) |
+| safeguards_classifier_model | string | `null` (off) | A `model_name` from `model_list` that judges Claude Code auto mode tool calls for models without their own `safeguard_results`, such as open models on Fireworks. A `decisions` mode model works too. <SinceVersion v="1.107.0" /> [Doc on Claude Code auto mode](../claude_code_auto_mode) |
 | safeguards_classifier_prompt | string | Built-in policy | Replaces the policy part of the system prompt sent to the Claude Code auto mode classifier. The JSON reply format is always appended. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_tool_result_char_limit | integer | 500 | Characters of each tool result sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_transcript_char_budget | integer | 24000 | Total characters of conversation sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
@@ -1651,6 +1653,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | MANAGED_OBJECT_STALENESS_CUTOFF_DAYS | Managed objects older than this many days in a non-terminal state are marked `stale_expired` at the start of each poll cycle and skipped. Default is `7`
 | PROXY_BUDGET_RESCHEDULER_MAX_TIME | Maximum time in seconds to wait before checking database for budget resets. Default is 605
 | PROXY_BUDGET_RESCHEDULER_MIN_TIME | Minimum time in seconds to wait before checking database for budget resets. Default is 597
+| PYTHON_DOTENV_DISABLED | <SinceVersion v="1.83.14" /> Set to `true` or `1` to stop every `.env` load in the LiteLLM process (LiteLLM's own startup load and its Prisma database client's included). This works if you have python-dotenv 1.2.0 or later (the official Docker images from v1.83.14 onwards), while a pip install will depend on the version of python-dotenv that it resolves. Set it in the process environment, as LiteLLM's startup load runs before it reads `environment_variables` from config.yaml.
 | PYTHON_GC_THRESHOLD | GC thresholds ('gen0,gen1,gen2', e.g. '1000,50,50'); defaults to Python’s values.
 | PROXY_LOGOUT_URL | URL for logging out of the proxy service
 | QDRANT_API_BASE | Base URL for Qdrant API
