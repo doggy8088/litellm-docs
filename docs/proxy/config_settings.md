@@ -466,6 +466,7 @@ router_settings:
 | litellm_jwtauth.audience | string | `null` | 全域 JWT 路徑預期的 `aud` 宣告。優先於 `JWT_AUDIENCE`。 [Docs](./token_auth.md#usage) <SinceVersion v="1.112.0" /> |
 | litellm_jwtauth.unregistered_jwt_client_behavior | string | `fallback_team_mapping` | 當 JWT 沒有金鑰對應時的處理方式：`fallback_team_mapping`、`reject`、`auto_register` 或 `link_only` <SinceVersion v="1.109.0" />。[文件](./jwt_key_mapping.md#step-1-configure-the-claim-and-unmapped-client-policy) |
 | litellm_jwtauth.auto_register_map_existing_key | boolean | `false` | 使用 `auto_register` 時，重複使用使用者最新且符合資格的金鑰，而不是建立新金鑰。[文件](./jwt_key_mapping.md#which-existing-key-is-selected) {/* keep-version-note */} |
+| litellm_jwtauth.issuers[].spiffe_trust_domain | string | `null` | issuer 為其簽發的 SPIFFE 信任網域。設定後，其權杖必須是該網域中 ID 的 JWT-SVID。[文件](./spiffe_auth.md) <SinceVersion v="1.116.0" /> |
 | litellm_license | str | `null` | proxy 的授權金鑰。[文件](../enterprise/activate.md) |
 | oauth2_config_mappings | Dict[str, str] | `{}` | 定義 OAuth2 設定對應 |
 | pass_through_endpoints | List[Dict[str, Any]] | `null` | 定義轉送端點。[文件](./pass_through) |
@@ -520,6 +521,7 @@ router_settings:
 | search_tools | list | `null` | 啟用網頁搜尋功能的搜尋工具設定清單 |
 | safeguards_classifier_model | string | `null`（關閉） | `model_list` 中的一個 `model_name`，用於為沒有自己的 `safeguard_results` 的模型（例如 Fireworks 上的開放模型）評斷 Claude Code 自動模式的工具呼叫。`decisions` 模式的模型也可以。<SinceVersion v="1.107.0" /> [Claude Code 自動模式文件](../claude_code_auto_mode) |
 | safeguards_classifier_prompt | string | 內建政策 | 取代傳送給 Claude Code 自動模式分類器的系統提示中政策部分的內容。JSON 回覆格式一律會附加在後。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_threshold | float | 0.7 | `decisions` 模式的 `safeguards_classifier_model` 在機率達到或高於此值時，會標記 Claude Code 自動模式的工具呼叫。接受大於 0 且至多為 1 的數字，任何其他值都會改用預設值。<SinceVersion v="1.117.0" /> [decisions 分類器文件](../claude_code_auto_mode#use-a-decisions-model-as-the-classifier) |
 | safeguards_classifier_tool_result_char_limit | integer | 500 | 傳送給 Claude Code 自動模式分類器的每個工具結果的字元數。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_transcript_char_budget | integer | 24000 | 傳送給 Claude Code 自動模式分類器的對話總字元數。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_transcript_entry_char_limit | integer | 2000 | 傳送給 Claude Code 自動模式分類器的每則訊息、較早的工具呼叫與壓縮摘要的字元數。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
@@ -713,9 +715,9 @@ router_settings:
 | ANTHROPIC_AWS_API_KEY | Claude on AWS 的 API 金鑰。設定後，請求會攜帶此金鑰，而不是使用 AWS SigV4 簽章
 | ANTHROPIC_AWS_BASE_URL | Claude on AWS 的基礎 URL，於 `ANTHROPIC_AWS_API_BASE` 之前讀取。若兩者皆未設定，端點將從已解析的 AWS 區域推導
 | ANTHROPIC_AWS_WORKSPACE_ID | 隨 Claude on AWS 請求一併傳送的 Anthropic 工作區 ID，除非每個請求另行傳入工作區 ID。`ANTHROPIC_WORKSPACE_ID` 可作為備援
-| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.114.0" /> Claude on Google Cloud（Anthropic 代管）的完整 `.../invoke` 基礎 URL，適用於部署未設定 `api_base`、`vertex_project` 與 `workspace_id` 任一項的情況。它會取代 LiteLLM 根據專案與工作區所建構的 URL
-| ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.114.0" /> Claude on Google Cloud（Anthropic 代管）的 Google Cloud 專案，適用於部署未設定 `vertex_project` 的情況。若未設定，則使用憑證所屬的專案
-| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.114.0" /> Claude on Google Cloud（Anthropic 代管）的 Claude 工作區 ID，適用於部署未設定 `workspace_id` 的情況
+| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.116.0" /> Claude on Google Cloud（Anthropic 代管）的完整 `.../invoke` 基礎 URL，適用於部署未設定 `api_base`、`vertex_project` 與 `workspace_id` 任一項的情況。它會取代 LiteLLM 根據專案與工作區所建構的 URL
+| ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.116.0" /> Claude on Google Cloud（Anthropic 代管）的 Google Cloud 專案，適用於部署未設定 `vertex_project` 的情況。若未設定，則使用憑證所屬的專案
+| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.116.0" /> Claude on Google Cloud（Anthropic 代管）的 Claude 工作區 ID，適用於部署未設定 `workspace_id` 的情況
 | ANTHROPIC_WORKSPACE_ID | `ANTHROPIC_AWS_WORKSPACE_ID` 的備援
 | ANYSCALE_API_BASE | Anyscale 的基礎 URL。預設為 https://api.endpoints.anyscale.com/v1
 | APISERPENT_API_BASE | APISerpent 搜尋提供者的基礎 URL
@@ -1312,6 +1314,7 @@ router_settings:
 | HCP_VAULT_APPROLE_SECRET_ID | [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md) 中 AppRole 驗證的 Secret ID
 | HCP_VAULT_CLIENT_CERT | [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md) 的 client certificate 路徑
 | HCP_VAULT_CLIENT_KEY | [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md) 的 client key 路徑
+| HCP_VAULT_DATA_KEY | <SinceVersion v="1.116.0" /> 每個密鑰內存放值的欄位，用於 [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md) 的讀取與寫入。預設為 `key`
 | HCP_VAULT_LOGIN_NAMESPACE | 在 [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md) 的 AppRole 與 TLS 憑證登入時，作為 `X-Vault-Namespace` 標頭送出的 namespace。若未設定則回退至 HCP_VAULT_NAMESPACE
 | HCP_VAULT_MOUNT_NAME | [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md) 的 mount 名稱
 | HCP_VAULT_NAMESPACE | [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md) 的 namespace

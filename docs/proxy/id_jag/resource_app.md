@@ -451,7 +451,7 @@ curl -s -X POST https://litellm.example.com/mcp \
 | 回應或記錄 | 原因與修正 |
 |-----------------|---------------|
 | 來自 Okta 的 `invalid_target` 或 `unauthorized_client` | 在 **Directory > AI Agents > Resource connections** 下，檢查 LiteLLM issuer URL、允許的 scopes、使用者指派與代理程式啟用狀態。 |
-| `400 unsupported_grant_type` | 檢查企業授權、資料庫、共用的 Redis、JWT 驗證、`PROXY_BASE_URL`，以及非空的請求應用程式允許清單。設定變更後請重新啟動。在此閘道上將 `virtual_key_claim_field` 與 `jwt_client_id_field` 保持未設定。 |
+| `400 unsupported_grant_type` | 檢查企業授權、資料庫、共用的 Redis、JWT 驗證、`PROXY_BASE_URL`，以及非空的請求應用程式允許清單。設定變更後請重新啟動。在此閘道上將 `virtual_key_claim_field`、`jwt_client_id_field` 與 `spiffe_trust_domain` 保持未設定。 |
 | `400 invalid_request`：缺少 `client_id` 或 `assertion` | 在表單或 HTTP Basic 驗證中傳送 `client_id`，並在 `assertion` 表單欄位中傳送 ID-JAG。 |
 | `401 invalid_client` | 比對允許清單中的 client ID 與 secret。只為機密用戶端設定 secret。 |
 | `400 invalid_grant`：錯誤的 `typ` 或格式不正確的 JWT | 傳送 IdP 交換回傳的 ID-JAG，而非使用者的登入 token 或一般的 bearer token。 |
@@ -469,7 +469,7 @@ curl -s -X POST https://litellm.example.com/mcp \
 
 | 回應或記錄 | 原因與修正 |
 |-----------------|---------------|
-| `400 unsupported_grant_type` | 檢查企業授權、資料庫、共用的 Redis、JWT 驗證、`PROXY_BASE_URL`，以及非空的請求應用程式允許清單。設定變更後請重新啟動。在此閘道上將 `virtual_key_claim_field` 與 `jwt_client_id_field` 保持未設定。 |
+| `400 unsupported_grant_type` | 檢查企業授權、資料庫、共用的 Redis、JWT 驗證、`PROXY_BASE_URL`，以及非空的請求應用程式允許清單。設定變更後請重新啟動。在此閘道上將 `virtual_key_claim_field`、`jwt_client_id_field` 與 `spiffe_trust_domain` 保持未設定。 |
 | `400 invalid_request`：缺少 `client_id` 或 `assertion` | 在表單或 HTTP Basic 驗證中傳送 `client_id`，並在 `assertion` 表單欄位中傳送 ID-JAG。 |
 | `401 invalid_client` | 比對允許清單中的 client ID 與 secret。只為機密用戶端設定 secret。 |
 | `400 invalid_grant`：錯誤的 `typ` 或格式不正確的 JWT | 傳送 IdP 交換回傳的 ID-JAG，而非使用者的登入 token 或一般的 bearer token。 |

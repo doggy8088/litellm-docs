@@ -9,7 +9,7 @@ import TabItem from '@theme/TabItem';
 
 # 使用 LiteLLM 呼叫 Google Cloud 上的 Claude（Anthropic 代管） {#claude-on-google-cloud-anthropic-managed}
 
-<SinceVersion v="1.114.0" />
+<SinceVersion v="1.116.0" />
 
 [Google Cloud 上的 Claude，Anthropic 代管](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed)是由 Anthropic 營運、透過 Google Cloud 計費的 Claude API。請求會傳送至 `claude.googleapis.com`，並以 Google 憑證進行驗證。請求主體、串流與模型名稱與 Claude API 相同，LiteLLM 則依 Claude API 的價格追蹤其花費。
 

@@ -285,6 +285,10 @@ guardrails:
 - `presidio_score_thresholds.<ENTITY>`：僅套用於該實體
 - 若同時存在 `ALL` 與實體覆寫，則 `ALL` 會全域套用，而該實體則以實體覆寫為優先
 
+### 工具呼叫參數 {#tool-call-arguments}
+
+在請求中，Presidio 只有在設定了 `pii_entities_config` 時，才會遮罩或封鎖先前工具呼叫的參數，例如用戶端在 `/v1/responses` 上傳回的 `function_call` 或 `mcp_call`。若未設定，Presidio 仍會掃描訊息文字與工具結果，而工具呼叫參數會以用戶端傳送的原樣送達模型。
+
 ### 大型內容區塊分割 {#large-content-chunking}
 
 Presidio analyzer 部署通常會將 `/analyze` 的請求主體大小設為上限（例如 1 MB），而且 analyzer 延遲會隨負載大小增加。LiteLLM 會自動將任何單一內容區塊中，其序列化後的 `/analyze` 主體會超過 `presidio_analyze_chunk_size_bytes`（預設：`500000` 位元組，以 analyzer 接收的 JSON 跳脫形式計量）的內容分割為重疊區塊，使用有上限的 fan-out 分析這些區塊，並將偵測結果合併回原始文字，因此大型內容區塊會正確地被遮罩，而不是因 `HTTP 413` 而失敗。

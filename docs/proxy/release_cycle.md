@@ -31,7 +31,7 @@ Litellm Proxy 具有以下發行週期：
 
 如果某個 `rc` 未通過 QA，則不會升級。修正會進來，後續的 `rc` 可能會被切出，排程則從那裡繼續。
 
-哪些穩定版本線會收到 patch 發行，請參閱 [版本支援](../enterprise/version_support.md)。該政策在 [LTS 試行](../enterprise/lts_pilot.md) 期間暫停。
+哪些穩定版本線會收到 patch 發行，請參閱 [版本支援](../enterprise/version_support.md)。
 
 ## 常見問題 {#faq}
 

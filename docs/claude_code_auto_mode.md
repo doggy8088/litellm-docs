@@ -69,9 +69,12 @@ model_list:
 
 general_settings:
   safeguards_classifier_model: jev-classifier
+  safeguards_classifier_threshold: 0.5
 ```
 
-當模型認為工具呼叫具危險性的機率為 0.7 或更高時，該工具呼叫會被標記為 `flagged`，這與[決策模型防護欄](./proxy/guardrails/decision_model)的預設門檻相同；低於該值則為 `not_flagged`。門檻是固定的。decisions 模型回傳的是數字而非文字，因此 `flagged` 判定不帶 `explanation`。模型未回傳答案的工具呼叫會以 `unavailable` 回傳。上述存取檢查、預算、速率限制、逾時與花費追蹤均以相同方式適用。
+管理員也可以在 Admin UI 中挑選分類器模型並設定其門檻，位置在 **Settings** 下 **Router Settings** 頁面的 **General** 分頁，無需重新啟動 proxy。 <SinceVersion v="1.117.0" />
+
+當模型認為工具呼叫具危險性的機率為 0.7 或更高時，該工具呼叫會被標記為 `flagged`，這與[決策模型防護欄](./proxy/guardrails/decision_model)的預設門檻相同；低於該值則為 `not_flagged`。在 `general_settings` 中將 `safeguards_classifier_threshold` 設定為大於 0 且至多為 1 的數字，即可在不同的機率下標記，因此較低的值會封鎖更多工具呼叫。任何其他值都會採用預設值。 <SinceVersion v="1.117.0" /> decisions 模型回傳的是數字而非文字，因此 `flagged` 判定不帶 `explanation`。模型未回傳答案的工具呼叫會以 `unavailable` 回傳。上述存取檢查、預算、速率限制、逾時與花費追蹤均以相同方式適用。
 
 ## 運作方式 {#how-it-works}
 

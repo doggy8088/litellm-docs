@@ -37,6 +37,7 @@ general_settings:
 | `audience` | 預期的 audience。除非設定 `disable_audience_validation: true`，否則必填。 |
 | `disable_audience_validation` | 明確略過 audience 檢查。不能與 `audience` 並用。 |
 | `jwks_url` | 選用的 JWKS URL。否則 LiteLLM 會讀取 issuer 的 OIDC 探索文件，並遵循 `jwks_uri`。 |
+| `spiffe_trust_domain` | <SinceVersion v="1.116.0" /> 此 issuer 為其簽發的 SPIFFE 信任網域，例如 `example.org`。設定後，LiteLLM 只接受該網域中 ID 的 JWT-SVID，且此 issuer 的 `virtual_key_claim_field` 與 `unregistered_jwt_client_behavior` 預設為 `sub` 與 `reject`，而非全域值。請參閱[驗證 SPIFFE 工作負載](./spiffe_auth.md)。 |
 | Claim 對應 | `user_id_jwt_field`、`user_email_jwt_field`、`team_id_jwt_field`、`team_ids_jwt_field`、`org_id_jwt_field` 與 `end_user_id_jwt_field` 會覆寫此 issuer 的全域對應設定。 |
 
 Issuer 項目中省略的對應會備援到全域 `litellm_jwtauth` 設定。當某個 claim 在不同提供者間有不同含義時，請將對應移入 issuer 項目中。

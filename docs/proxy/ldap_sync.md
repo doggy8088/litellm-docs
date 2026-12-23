@@ -50,7 +50,8 @@ general_settings:
     member_attribute: member
     user_match_attribute: mail
     litellm_match_field: user_email
-    interval_minutes: 30
+    schedule: "*/30 * * * *"
+    max_run_seconds: 600
     dry_run: true
 
 litellm_settings:
@@ -70,7 +71,7 @@ litellm_settings:
 LITELLM_LOG=INFO litellm --config config.yaml --num_workers 2
 ```
 
-第一次執行會在啟動後不久排程。請檢視代理伺服器一般 stdout／容器記錄中的 `LDAP sync` 訊息。試執行訊息會回報團隊 ID、是否會建立團隊，以及要加入或移除的使用者 ID。比對訊息會計算已比對與未比對的使用者數。略過的群組與團隊會以警告記錄並附上原因。例如：
+工作會依設定的 UTC cron 排程執行，而不是在啟動時立即執行。例如，`schedule: "0 1 * * *"` 會每天在 01:00 UTC 執行，不受代理伺服器重新啟動時間影響。若要提早測試試執行，請暫時使用較頻繁的 cron 運算式，例如 `"*/5 * * * *"`，並檢視代理伺服器一般 stdout／容器記錄中的 `LDAP sync` 訊息。試執行訊息會回報團隊 ID、是否會建立團隊，以及要加入或移除的使用者 ID。比對訊息會計算已比對與未比對的使用者數。略過的群組與團隊會以警告記錄並附上原因。例如：
 
 ```text
 LDAP sync skipped group_dn=cn=project-delta,ou=groups,dc=example,dc=org: LDAP member is not a user entry
@@ -82,7 +83,7 @@ LDAP sync team_id=project-alpha matched_users=1 unmatched_users=1
 LDAP sync dry_run team_id=project-alpha create_team=True add=['alice'] remove=[]
 ```
 
-在將 `dry_run` 改為 `false` 並重新啟動每個複本之前，請先確認名單。由於工作鎖會持續到間隔結束前一秒，每個間隔只有一個複本會執行同步。因此在一次執行後不久重新啟動，變更會在下一個間隔才套用，而不是立即套用。
+在將 `dry_run` 改為 `false` 並重新啟動每個複本之前，請先確認名單。由於 Redis 工作鎖會持續到下一個 cron 觸發時間前一秒，每次排程觸發只有一個複本會執行同步。因此在一次執行後不久重新啟動，變更會在下一次排程執行時才套用，而不是立即套用。
 
 下一次成功執行後，請在 Admin UI 或透過 API 檢查團隊。將 `LITELLM_PROXY_URL` 設為您的代理伺服器基底 URL，不要加結尾斜線。對於使用預設連接埠的本機代理伺服器，請在第二個終端機中設定好 `LITELLM_MASTER_KEY` 後執行以下命令。
 
@@ -118,9 +119,9 @@ curl "$LITELLM_PROXY_URL/team/info?team_id=project-alpha" \
 2. 它在進行成員變更之前，先將選定的群組與使用者身分讀入目錄快照。
 3. 對於每個有效的群組，它先找出既有的 LiteLLM 使用者，再查詢完全相符的團隊 ID。
 4. 在試執行中，它記錄建議的變更。否則，它建立缺少的團隊並調和成員名單，保留留任者的角色，並撤銷被移除成員的團隊金鑰。
-5. 它記錄結果並保持鎖定直到間隔結束，因此在該間隔稍後觸發排程的複本會略過。未變更的名單不會被重寫。
+5. 它記錄結果並保持鎖定直到下一個排程 cron 觸發前一秒，因此在同一次觸發中稍晚觸發排程的複本會略過。未變更的名單不會被重寫。
 
-成員變更以每個團隊為交易單位，而不是整個執行。後續的失敗不會還原已提交的群組。每次執行都有比 Redis 租約更短的時間預算。目錄讀取若超過預算，就不會進行任何變更。一旦開始寫入，預算會在團隊之間檢查，因此已開始更新的團隊一定會完成。其餘團隊會在下一個間隔依目前的目錄狀態重試。如果代理伺服器在某個團隊更新期間關閉，被移除成員的金鑰可能會從驗證快取中保持可用，直到 `user_api_key_cache_ttl` 到期，與其他金鑰刪除的情況相同。
+成員變更以每個團隊為交易單位，而不是整個執行。後續的失敗不會還原已提交的群組。每次執行的時間預算為 `max_run_seconds`（上限為 Redis 租約的一半，因此鎖一定會比執行持續更久）。目錄讀取若超過預算，就不會進行任何變更。一旦開始寫入，預算會在團隊之間檢查，因此已開始更新的團隊一定會完成。其餘團隊會在下一次排程執行時依目前的目錄狀態重試。如果代理伺服器在某個團隊更新期間關閉，被移除成員的金鑰可能會從驗證快取中保持可用，直到 `user_api_key_cache_ttl` 到期，與其他金鑰刪除的情況相同。
 
 ## 成員與失敗行為 {#membership-and-failure-behavior}
 
@@ -162,8 +163,9 @@ LDAP 存取控制可以隱藏某個屬性，方式與空屬性被省略相同。
 | `member_lookup_attribute` | `uid` | 用來查詢 `memberUid` 值的使用者屬性。 |
 | `user_match_attribute` | `mail` | 保存 LiteLLM 比對身分的 LDAP 使用者屬性。 |
 | `litellm_match_field` | `user_email` | 既有使用者欄位：`user_email`、`user_id` 或 `sso_user_id`。 |
-| `interval_minutes` | `30` | 排程執行之間的時間。最小 `5` 分鐘。 |
-| `timeout_seconds` | `30` | LDAP socket／搜尋逾時上限，介於 1 到 120 秒。較短的間隔可能縮短實際逾時。 |
+| `schedule` | `"*/30 * * * *"` | 控制同步執行時間的標準 5 欄位 UTC crontab 運算式，例如 `"0 1 * * *"` 表示每天 01:00 UTC 執行。 |
+| `max_run_seconds` | `600` | 單次同步執行可用於讀取與更新團隊的最多秒數，介於 `1` 到 `86400`。會被限制為距離下一次排程執行時間的一半，因此 Redis 鎖一定會比執行持續更久。 |
+| `timeout_seconds` | `30` | LDAP socket／搜尋逾時上限，介於 1 到 120 秒。較短的 cron 間隔可能縮短實際逾時。 |
 | `dry_run` | `false` | 記錄計畫中的變更，但不寫入使用者、團隊、成員資格或金鑰。第一次執行請明確設為 true。 |
 | `allow_empty_groups` | `false` | 讓解析不到 LiteLLM 使用者的群組移除已有成員團隊的每位成員。預設情況下這類團隊會被略過。 |
 

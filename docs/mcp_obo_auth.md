@@ -68,7 +68,8 @@ mcp_servers:
 | `token_exchange_endpoint` | 是 | 接受 RFC 8693 權杖交換請求的身分提供者端點。 |
 | `client_id` | 是 | LiteLLM 在呼叫權杖交換端點時使用的 OAuth 用戶端識別碼。 |
 | `client_secret` | 是 | LiteLLM 在呼叫權杖交換端點時使用的 OAuth 用戶端密鑰。 |
-| `audience` | 建議 | MCP 伺服器的資源識別碼。LiteLLM 會將其作為權杖交換 `audience` 傳送。 |
+| `audience` | 依提供者而定 | 如果您的提供者預期 `audience` 參數，請指定 MCP 伺服器的識別碼。 |
+| `upstream_resource` | 依提供者而定 | 設定 RFC 8693 `resource` 參數。[WorkOS Connect](#workos-connect) 需要已註冊的 MCP 伺服器 URI。使用 `auto` 可從伺服器 URL 移除查詢字串、片段與結尾斜線。如果您省略此欄位或將其留空，LiteLLM 會省略 `resource`。 |
 | `scopes` | 選用 | LiteLLM 為交換後的權杖請求的範圍。LiteLLM 會將清單連接成 OAuth `scope` 參數。 |
 | `subject_token_type` | 選用 | RFC 8693 subject token type。預設為 `urn:ietf:params:oauth:token-type:access_token`。 |
 | `upstream_token_header` | 選用 | 上游哪個標頭承載交換後的權杖。預設為 `Authorization`。請參閱 [將權杖傳送到不同的標頭](#sending-the-exchanged-token-on-a-different-header)。 |
@@ -137,6 +138,46 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
 ```http
 Authorization: Bearer scoped-token-for-mcp-server
 ```
+
+## WorkOS Connect {#workos-connect}
+
+<SinceVersion v="1.117.0" />
+
+用戶端會向 LiteLLM 閘道請求 WorkOS 存取權杖。LiteLLM 會將其交換為一個權杖，讓它能代表同一位使用者呼叫 MCP 伺服器。
+
+| 權杖 | 本範例中的 Audience（`aud`） | 在何處設定 URI |
+| --- | --- | --- |
+| 用戶端到 LiteLLM | `https://litellm.example.com/internal_tools/mcp` | 在用戶端傳送給 WorkOS 的授權請求中設定 `resource`。 |
+| LiteLLM 到 MCP 伺服器 | `https://tools.example.com/mcp` | 在 `config.yaml` 中設定 `upstream_resource`。 |
+
+### 設定權杖交換 {#configure-token-exchange}
+
+1. 在同一個 WorkOS 環境中，將兩個 URI 都註冊為 [resource indicators](https://workos.com/docs/reference/authkit/oauth-resource)，並啟用權杖交換。
+2. 為 LiteLLM 建立一個第一方、機密的 [WorkOS Connect OAuth 應用程式](https://workos.com/docs/authkit/connect/oauth)。
+3. 在 LiteLLM 環境中，將 `WORKOS_CONNECT_CLIENT_ID` 與 `WORKOS_CONNECT_CLIENT_SECRET` 設為該應用程式的用戶端 ID 與密鑰。WorkOS 環境的用戶端 ID 與管理 API 金鑰無法驗證此交換。
+4. 將 MCP 伺服器加入 `config.yaml`。將 `<your-authkit-domain>` 換成您的 AuthKit 網域。
+
+```yaml title="config.yaml" showLineNumbers
+mcp_servers:
+  internal_tools:
+    url: "https://tools.example.com/mcp"
+    transport: "http"
+    auth_type: oauth2_token_exchange
+    token_exchange_endpoint: "https://<your-authkit-domain>/oauth2/token"
+    client_id: os.environ/WORKOS_CONNECT_CLIENT_ID
+    client_secret: os.environ/WORKOS_CONNECT_CLIENT_SECRET
+    upstream_resource: "https://tools.example.com/mcp"
+```
+
+如果您使用管理 API，請在 `POST /v1/mcp/server` 或 `PUT /v1/mcp/server` 的請求主體中設定 `credentials.upstream_resource`。
+
+LiteLLM 會在 [WorkOS 權杖交換請求](https://workos.com/docs/reference/workos-connect/token/token-exchange-grant) 中將該 URI 作為 `resource` 傳送。即使您設定了 `audience`，WorkOS 仍要求此參數。如果您變更 URI，LiteLLM 會為新目標使用不同的快取項目。
+
+### 驗證交換 {#verify-the-exchange}
+
+1. 透過用戶端登入，並為閘道 URI 請求使用者存取權杖。WorkOS 無法代表使用者交換 client credentials 權杖。
+2. [透過 LiteLLM 呼叫 MCP 伺服器](#calling-an-obo-mcp-server)。在 `Authorization` 中傳送使用者權杖，並在 `x-litellm-api-key` 中傳送 LiteLLM 金鑰。
+3. 在 MCP 伺服器上，[驗證權杖的簽章](https://workos.com/blog/mcp-server-call-api-on-behalf-of-user)、issuer、到期時間與範圍。檢查 `aud` 是否與 MCP 伺服器 URI 相符、`sub` 是否識別原始使用者，以及 `act.sub` 是否與 LiteLLM Connect 應用程式的用戶端 ID 相符。
 
 ## Microsoft Entra ID (Azure AD) {#microsoft-entra-id-azure-ad}
 
@@ -250,6 +291,7 @@ LiteLLM 會依下列條件快取交換後的 tokens：
 | 症狀 | 檢查 |
 |---------|-------|
 | MCP server 收到 LiteLLM key | 將 LiteLLM key 移至 `x-litellm-api-key`，並使用 `Authorization` 作為使用者 token。 |
+| WorkOS 回傳 `invalid_request` 或 `invalid_target` | 若為 `invalid_request`，請檢查 LiteLLM 是否傳送 `resource`。若為 `invalid_target`，請檢查 `upstream_resource` 是否與已註冊的 MCP 伺服器 URI 相符，包括路徑與結尾斜線。 |
 | Token exchange endpoint 回傳 400 | 確認 `audience`、`scopes`、`client_id` 和 `subject_token_type` 與您的身分識別提供者設定相符。 |
 | MCP server 沒有收到 `Authorization` header | 確認 MCP server 已設定 `auth_type: oauth2_token_exchange`，且傳入請求包含使用者 bearer token。 |
 | 身分識別提供者在每個請求都被呼叫 | 確認身分識別提供者回傳 `expires_in`，且正在重用相同的使用者 token 與 MCP server。 |

@@ -113,7 +113,7 @@ LITELLM_LICENSE="eyJ..."
 
 ## 版本支援 {#version-support}
 
-LiteLLM 支援最近四個穩定次要版本線，且 Enterprise 與開源版共用同一個映像與同一個版本號。請參閱 [版本支援](/docs/enterprise/version_support)。此政策在 [LTS 試行計畫](/docs/enterprise/lts_pilot) 期間暫停。
+LiteLLM 支援最近四個穩定次要版本線，且 Enterprise 與開源版共用同一個映像與同一個版本號。請參閱 [版本支援](/docs/enterprise/version_support)。
 
 ## 常見問題 {#faq}
 

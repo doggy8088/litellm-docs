@@ -43,6 +43,7 @@ HCP_VAULT_TOKEN="hvs.CAESIG52gL6ljBSdmq*****"
 HCP_VAULT_REFRESH_INTERVAL="86400" # defaults to 86400, frequency of cache refresh for Hashicorp Vault
 HCP_VAULT_MOUNT_NAME="secret" # OPTIONAL. defaults to "secret", set this if your KV engine is mounted elsewhere
 HCP_VAULT_PATH_PREFIX="litellm" # OPTIONAL. defaults to None, set this if your secrets live under a custom prefix like secret/data/litellm/OPENAI_API_KEY
+HCP_VAULT_DATA_KEY="key" # OPTIONAL. defaults to "key", set this if your secrets hold the value under another field
 ```
 
 **步驟 2.** 新增到 proxy config.yaml
@@ -156,6 +157,32 @@ HCP_VAULT_APPROLE_SECRET_ID="your-secret-id"
 
 使用此設定時，登入請求會以 `POST https://vault.example.com:8200/v1/auth/approle/login` 搭配標頭 `X-Vault-Namespace: admin` 送出，而對 `OPENAI_API_KEY` 的讀取會以只有 `X-Vault-Token` 標頭的方式送往 `GET https://vault.example.com:8200/v1/admin/teams/team-a/secret/data/OPENAI_API_KEY`。Vault 會透過省略標頭來處理 root 命名空間，因此若要在 root 登入同時讀取團隊 secrets，請將 `HCP_VAULT_LOGIN_NAMESPACE` 和 `HCP_VAULT_NAMESPACE` 保持未設定，並只設定 `HCP_VAULT_SECRET_NAMESPACE`。secret 請求永遠不會攜帶命名空間標頭，因此 URL 是判定 secret 所屬命名空間的唯一依據。每個團隊的 `namespace` 覆寫（請參閱 [團隊專屬覆寫](#team-specific-overrides)）會替換該團隊金鑰的 `HCP_VAULT_SECRET_NAMESPACE`，且永遠不會影響登入
 
+## 在 1 個 Vault Secret 中使用 K/V 配對 {#using-kv-pairs-in-1-vault-secret}
+
+您可以使用 `primary_secret_name` 參數，從單一 Vault secret 讀取多個金鑰：
+
+```yaml
+general_settings:
+  key_management_system: "hashicorp_vault"
+  key_management_settings:
+    hosted_keys: [
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+    ]
+    primary_secret_name: "litellm_secrets" # Read multiple keys from one Vault secret
+```
+
+`primary_secret_name` 可讓您從單一 KV v2 secret 讀取多個金鑰，與它在 [AWS Secrets Manager](./aws_secret_manager.md#using-kv-pairs-in-1-aws-secret) 上的運作方式相同。例如，「litellm_secrets」secret 會包含：
+
+```json
+{
+  "OPENAI_API_KEY": "<OPENAI_API_KEY>",
+  "ANTHROPIC_API_KEY": "<ANTHROPIC_API_KEY>"
+}
+```
+
+接著，具有 `api_key: os.environ/OPENAI_API_KEY` 的模型會取得 `OPENAI_API_KEY` 欄位的值。LiteLLM 讀取的欄位一律是參照中的名稱，因此 `HCP_VAULT_DATA_KEY` 不適用於這些讀取，且一個 secret 可存放任意數量的金鑰。LiteLLM 使用全域設定尋找 secret，因此 `HCP_VAULT_SECRET_NAMESPACE`（或 `HCP_VAULT_NAMESPACE`）、`HCP_VAULT_MOUNT_NAME` 與 `HCP_VAULT_PATH_PREFIX` 皆適用，而[團隊專屬覆寫](#team-specific-overrides)則不適用。secret 中缺少的名稱會備援到 proxy 的環境，與缺少 secret 時相同。LiteLLM 會將讀取的內容快取 `HCP_VAULT_REFRESH_INTERVAL`，與其他 Vault 讀取相同。LiteLLM 儲存的虛擬金鑰仍會前往 `prefix_for_stored_virtual_keys` 下各自的 secret。此設定只能從 proxy config.yaml 讀取，Admin UI 沒有對應欄位。
+
 ## 運作方式 {#how-it-works}
 
 **讀取密鑰**
@@ -179,7 +206,7 @@ https://vault.example.com:8200/v1/admin/secret/data/litellm/AZURE_API_KEY
 
 ### 預期的密鑰格式 {#expected-secret-format}
 
-LiteLLM 預期所有密鑰都儲存為 JSON 物件，並包含一個 `key` 欄位來存放密鑰值。
+LiteLLM 預期所有密鑰都儲存為 JSON 物件，並包含一個 `key` 欄位來存放密鑰值。 如果您的密鑰將值存放在其他欄位（例如 `api_key`）下，請將 `HCP_VAULT_DATA_KEY` 設為該欄位名稱，LiteLLM 就會改為讀取與寫入該欄位。LiteLLM 先前已儲存的虛擬金鑰會留在舊欄位下，因此變更此設定後，請將它們重新產生一次。
 
 範例，對於 `AZURE_API_KEY`，密鑰應儲存為：
 
@@ -225,6 +252,6 @@ JSON payload 請使用以下結構：
 - `namespace` – 在 secret URL 中覆寫 secret 命名空間（`HCP_VAULT_SECRET_NAMESPACE`，若未設定則為 `HCP_VAULT_NAMESPACE`）。登入一律使用登入命名空間。
 - `mount` – 要使用的 KV 引擎掛載點（預設為 `secret`）。
 - `path_prefix` – 掛載點與 secret 名稱之間的額外路徑區段。
-- `data` – KV 負載中的欄位名稱（預設為 `key`）。
+- `data` – KV 負載中的欄位名稱（預設為 `HCP_VAULT_DATA_KEY`，若未設定則為 `key`）。
 
 每當 LiteLLM 為該團隊儲存或刪除 virtual key 時，這些覆寫都會套用，因此您可以將每個團隊的憑證保留在各自的命名空間、mount 或欄位配置中，而無需變更全域 Vault 設定。

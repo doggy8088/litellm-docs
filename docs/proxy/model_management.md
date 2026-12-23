@@ -44,6 +44,31 @@ import Image from '@theme/IdealImage';
 
 儲存後，該憑證可在您新增或編輯模型的任何地方使用。在 Add Model 表單中，請從 **Existing Credentials** 下拉選單選取它，而不是輸入金鑰。從模型的詳細頁面，您也可以透過 **Re-use Credentials** 按鈕反向操作，將您已設定的某個模型憑證轉成供未來模型使用的具名憑證。掛接到具名憑證的模型會在 Usage 頁面中標記為 `Credential: <name>`，因此您可以依憑證篩選支出，而不需要額外設定；請參見 [憑證用量追蹤](./credential_usage_tracking.md)。
 
+### 從環境變數或密鑰管理器讀取憑證值 {#read-a-credential-value-from-an-environment-variable-or-secret-manager}
+
+憑證欄位可以存放參照而非密鑰本身。將 `os.environ/<NAME>` 輸入為值，gateway 會在載入憑證時查詢該名稱：先在您的[密鑰管理器](../secret_managers/overview.md)中查詢（當已設定且允許讀取該名稱時），再查詢 gateway 自己的環境。這與模型自身欄位存放 `os.environ/` 參照時所用的查詢相同。
+
+```bash
+curl -X POST 'http://0.0.0.0:4000/credentials' \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "credential_name": "bedrock-prod",
+    "credential_values": {
+      "aws_access_key_id": "os.environ/BEDROCK_ACCESS_KEY_ID",
+      "aws_secret_access_key": "os.environ/BEDROCK_SECRET_ACCESS_KEY",
+      "aws_region_name": "us-west-2"
+    },
+    "credential_info": {"custom_llm_provider": "bedrock"}
+  }'
+```
+
+資料庫與憑證端點保留的是參照，絕不保留它所指向的密鑰。gateway 每次從資料庫重新載入模型與憑證時，都會再次查詢參照，因此輪替後的密鑰會在密鑰管理器自己的快取到期後生效，無需重新啟動。對於 HashiCorp Vault，該快取持續 `HCP_VAULT_REFRESH_INTERVAL` 秒，預設為 86400，因此如果您輪替的頻率比能等待的時間更頻繁，請將其調低。
+
+只有 proxy 管理員可以在憑證上儲存 `os.environ/` 參照，或編輯存放此類參照的憑證。gateway 每次重新載入憑證時都會再次讀取每個名稱，與讀取模型欄位的方式相同。當某個名稱從密鑰管理器中移除，或無法連線到管理器時，憑證會在 gateway 的快取副本到期後停止傳送該密鑰；對於 HashiCorp Vault，這需要 `HCP_VAULT_REFRESH_INTERVAL` 秒。當讀取失敗時，gateway 會使用同名的環境變數（如果已設定），與模型欄位的處理方式相同。無法讀取的名稱會以原樣傳送，因此提供者會拒絕該請求。gateway 記錄在每種情況下都會指出憑證與參照。
+
+在 URL 中指出專案與位置的 Vertex AI pass-through 請求，會保留模型載入時讀取的值。若要在該處取得輪替後的密鑰，請重新啟動 gateway 或再次儲存模型。
+
 ## 工作負載身分憑證 {#workload-identity-credentials}
 
 使用來自 gateway 執行階段的 OIDC token 向模型提供者驗證，無需靜態的提供者密鑰。這些憑證屬於模型的 `litellm_params`。若要向 gateway 驗證呼叫者，請參閱 [JWT (OIDC)](./token_auth.md)。

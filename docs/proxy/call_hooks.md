@@ -523,3 +523,7 @@ curl -s http://0.0.0.0:4000/v1/models/restricted-model \
 ```
 {"detail":"The model `restricted-model` does not exist or is not accessible"}
 ```
+
+## 進階：檢查檔案上傳時的模型 {#advanced---check-the-model-on-file-uploads}
+
+在 `POST /v1/files` 上，`async_pre_call_hook` 會以 `call_type="acreate_file"` 執行，且 `data["model"]` 未設定。請改為讀取 `data["target_model_names"]`，它是一個 tuple，包含該上傳所針對的模型名稱，藉此依模型允許或拒絕上傳。它需要包含 [PR #60463](https://github.com/BerriAI/litellm/pull/60463) 的版本。
