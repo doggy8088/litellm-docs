@@ -461,6 +461,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | litellm_jwtauth.audience | string | `null` | Expected `aud` claim on the global JWT path. Takes precedence over `JWT_AUDIENCE`. [Docs](./token_auth.md#usage) <SinceVersion v="1.112.0" /> |
 | litellm_jwtauth.unregistered_jwt_client_behavior | string | `fallback_team_mapping` | What to do when a JWT has no key mapping: `fallback_team_mapping`, `reject`, `auto_register`, or `link_only` <SinceVersion v="1.109.0" />. [Docs](./jwt_key_mapping.md#step-1-configure-the-claim-and-unmapped-client-policy) |
 | litellm_jwtauth.auto_register_map_existing_key | boolean | `false` | With `auto_register`, reuse the user's newest eligible key instead of creating one. [Docs](./jwt_key_mapping.md#which-existing-key-is-selected) {/* keep-version-note */} |
+| litellm_jwtauth.issuers[].spiffe_trust_domain | string | `null` | SPIFFE trust domain the issuer signs for. When set, its tokens must be JWT-SVIDs for IDs in that domain. [Docs](./spiffe_auth.md) <SinceVersion v="1.116.0" /> |
 | litellm_license | str | `null` | The license key for the proxy. [Docs](../enterprise/activate.md) |
 | oauth2_config_mappings | Dict[str, str] | `{}` | Define the OAuth2 config mappings |
 | pass_through_endpoints | List[Dict[str, Any]] | `null` | Define the pass through endpoints. [Docs](./pass_through) |
@@ -513,6 +514,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | search_tools | list | `null` | List of search tool configurations for enabling web search capabilities |
 | safeguards_classifier_model | string | `null` (off) | A `model_name` from `model_list` that judges Claude Code auto mode tool calls for models without their own `safeguard_results`, such as open models on Fireworks. A `decisions` mode model works too. <SinceVersion v="1.107.0" /> [Doc on Claude Code auto mode](../claude_code_auto_mode) |
 | safeguards_classifier_prompt | string | Built-in policy | Replaces the policy part of the system prompt sent to the Claude Code auto mode classifier. The JSON reply format is always appended. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
+| safeguards_classifier_threshold | float | 0.7 | The probability at or above which a `decisions` mode `safeguards_classifier_model` flags a Claude Code auto mode tool call. Takes a number above 0 and at most 1, and any other value leads to the default. <SinceVersion v="1.117.0" /> [Doc on decisions classifiers](../claude_code_auto_mode#use-a-decisions-model-as-the-classifier) |
 | safeguards_classifier_tool_result_char_limit | integer | 500 | Characters of each tool result sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_transcript_char_budget | integer | 24000 | Total characters of conversation sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_transcript_entry_char_limit | integer | 2000 | Characters of each message, earlier tool call, and compaction summary sent to the Claude Code auto mode classifier. <SinceVersion v="1.114.0" /> [Doc on tuning the classifier](../claude_code_auto_mode#tune-the-classifier) |
@@ -706,9 +708,9 @@ Size for the total number of waiting requests across deployments and workers. Te
 | ANTHROPIC_AWS_API_KEY | API key for Claude on AWS. When it is set, requests carry the key instead of being signed with AWS SigV4
 | ANTHROPIC_AWS_BASE_URL | Base URL for Claude on AWS, read before `ANTHROPIC_AWS_API_BASE`. When neither is set the endpoint is derived from the resolved AWS region
 | ANTHROPIC_AWS_WORKSPACE_ID | Anthropic workspace ID sent with Claude on AWS requests, unless a workspace ID is passed per request. `ANTHROPIC_WORKSPACE_ID` is accepted as a fallback
-| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.114.0" /> Full `.../invoke` base URL for Claude on Google Cloud (Anthropic managed), used when a deployment sets none of `api_base`, `vertex_project` and `workspace_id`. It replaces the URL LiteLLM builds from the project and workspace
-| ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.114.0" /> Google Cloud project for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `vertex_project`. Without it, the project of the credentials is used
-| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.114.0" /> Claude workspace ID for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `workspace_id`
+| ANTHROPIC_GOOGLE_CLOUD_BASE_URL | <SinceVersion v="1.116.0" /> Full `.../invoke` base URL for Claude on Google Cloud (Anthropic managed), used when a deployment sets none of `api_base`, `vertex_project` and `workspace_id`. It replaces the URL LiteLLM builds from the project and workspace
+| ANTHROPIC_GOOGLE_CLOUD_PROJECT | <SinceVersion v="1.116.0" /> Google Cloud project for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `vertex_project`. Without it, the project of the credentials is used
+| ANTHROPIC_GOOGLE_CLOUD_WORKSPACE_ID | <SinceVersion v="1.116.0" /> Claude workspace ID for Claude on Google Cloud (Anthropic managed), used when a deployment sets no `workspace_id`
 | ANTHROPIC_WORKSPACE_ID | Fallback for `ANTHROPIC_AWS_WORKSPACE_ID`
 | ANYSCALE_API_BASE | Base URL for Anyscale. Default is https://api.endpoints.anyscale.com/v1
 | APISERPENT_API_BASE | Base URL for the APISerpent search provider
@@ -1298,6 +1300,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | HCP_VAULT_APPROLE_SECRET_ID | Secret ID for AppRole authentication in [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md)
 | HCP_VAULT_CLIENT_CERT | Path to client certificate for [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md)
 | HCP_VAULT_CLIENT_KEY | Path to client key for [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md)
+| HCP_VAULT_DATA_KEY | <SinceVersion v="1.116.0" /> Field that holds the value inside each secret, for reads and writes in [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md). Defaults to `key`
 | HCP_VAULT_LOGIN_NAMESPACE | Namespace sent as the `X-Vault-Namespace` header on AppRole and TLS cert login for [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md). Falls back to HCP_VAULT_NAMESPACE
 | HCP_VAULT_MOUNT_NAME | Mount name for [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md)
 | HCP_VAULT_NAMESPACE | Namespace for [Hashicorp Vault Secret Manager](../secret_managers/hashicorp_vault.md)

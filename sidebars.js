@@ -362,6 +362,7 @@ const sidebars = {
           { type: "doc", id: "proxy/guardrails/openai_moderation", customProps: { icon: "/img/integrations/openai.png" } },
           { type: "doc", id: "proxy/guardrails/pangea", customProps: { icon: "/img/integrations/pangea.png" } },
           "proxy/guardrails/pillar_security",
+          "proxy/guardrails/realmlabs",
           "proxy/guardrails/reco",
           { type: "doc", id: "proxy/guardrails/repelloai", customProps: { icon: "/img/integrations/repello.png" } },
           { type: "doc", id: "proxy/guardrails/prompt_security", customProps: { icon: "/img/integrations/prompt-security.png" } },
@@ -727,6 +728,7 @@ const sidebars = {
                 { type: "doc", id: "proxy/jwt_user_team_auth", label: "Map identities to users and teams", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/jwt_key_mapping", label: "Map identities to Virtual Keys", className: "sidebar-enterprise" },
                 { type: "doc", id: "proxy/jwt_access_group_rules", label: "Map identities to Access Groups", className: "sidebar-enterprise" },
+                { type: "doc", id: "proxy/spiffe_auth", label: "SPIFFE workloads", className: "sidebar-enterprise" },
               ],
             },
             {
@@ -2031,6 +2033,7 @@ const sidebars = {
           ],
         },
         "troubleshoot/pip_venv_upgrade",
+        "troubleshoot/python_310_deprecation",
         "troubleshoot/rollback",
         "troubleshoot",
       ],
