@@ -36,10 +36,10 @@ description: 限制金鑰、使用者、團隊、團隊成員、客戶、組織�
 | 範圍 | 設定 `model_max_budget` 的位置 |
 | --- | --- |
 | 虛擬金鑰 | `/key/generate` 或 `/key/update`，或當金鑰自己未設定時，其 `budget_id` 指向的列 |
-| 內部使用者 <SinceVersion v="1.99.0" /> | `/user/new` 或 `/user/update` |
+| 內部使用者 <SinceVersion v="1.99.0" /> | `/user/new`、`/user/update` 或 `/user/bulk_update`（在 `/user/update` 與 `/user/bulk_update` 上執行 enterprise 授權檢查 <SinceVersion v="1.114.0" />） |
 | 團隊 <SinceVersion v="1.103.0" /> | `/team/new` 或 `/team/update`。每個項目一個計數器，涵蓋整個團隊 |
 | 團隊成員 <SinceVersion v="1.107.0" /> | `/team/new` 或 `/team/update` 上的 `team_member_model_max_budget`（適用每位成員），或 `/team/member_update` 上的 `model_max_budget`（適用單一成員），其中 `{}` 會讓他們回到團隊預設 |
-| 客戶 <SinceVersion v="1.82.0" /> | 客戶的[預算列](./shared_budgets.md)或[預設客戶預算](./default_budgets.md)。[Customer Management](./customers.md) 預算不接受它 |
+| 客戶 <SinceVersion v="1.82.0" /> | 客戶的[預算列](./shared_budgets.md)或[預設客戶預算](./default_budgets.md)，或在持有 enterprise 授權時於 `/customer/new` 設定 `model_max_budget` <SinceVersion v="1.114.0" />。[Customer Management](./customers.md) 預算不接受它 |
 | 組織、專案、標籤 <SinceVersion v="1.114.0-rc.1" /> | `/organization/new`、`/organization/update`、`/project/new`、`/project/update`、`/tag/new` 或 `/tag/update`，或它們指向的預算列 |
 
 模型存取群組、代理程式工作階段與整個 proxy 沒有自己的每模型上限，不過其他範圍上的項目可以指名一個模型存取群組。[預算路由](./provider_budget_routing.md)為每個呼叫者限制一個部署。金鑰、內部使用者、團隊與團隊成員的 Admin UI 編輯表單都有 **Per-Model Budgets** 區段。

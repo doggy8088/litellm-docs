@@ -1,6 +1,6 @@
 # 安全最佳實踐 {#security-best-practices}
 
-LiteLLM 將安全性列為首要優先事項。請在正式環境與企業部署中採用以下作法。若要檢視與 LLM 應用程式 2026 年 OWASP Top 10 的逐項對照（包含每個控制措施的限制），請參閱 [OWASP LLM Top 10 對照表](./security_owasp_llm_top10)。
+使用這份檢查清單來強化正式環境與企業 LiteLLM 部署。本頁涵蓋上線的安全性一半；規模規劃、worker、Redis、資料庫調校與遷移請一併參閱 [Production Best Practices](./prod)。若要檢視與 LLM 應用程式 2026 年 OWASP Top 10 的逐項對照（包含每個控制措施的限制），請參閱 [OWASP LLM Top 10 對照表](./security_owasp_llm_top10)。
 
 ## 1. 監控安全電子郵件並及時升級 {#1-monitor-security-emails-and-upgrade-promptly}
 
@@ -65,7 +65,7 @@ general_settings:
 
 ## 5. 限制網路存取 {#5-restrict-network-access}
 
-盡可能在私有網路上執行 LiteLLM Gateway，並僅公開用戶端需要的路由。在部署前請檢閱 [公開路由設定](./public_routes)。
+不要將 LiteLLM Gateway 公開到公用網際網路。請將它部署在私有網路（VPC 或 VNet）上，位於內部負載平衡器、私有 ingress 或 VPN 之後，讓只有您的應用程式、CI runner 與授權操作人員能連到它，並讓 PostgreSQL 與 Redis 位於沒有公用端點的私有子網路上。如果外部用戶端必須連到閘道，請在它前方放置強制 IP 允許清單或 mTLS 的反向 proxy 或 API 閘道，在 ingress 處或以[公開路由設定](./public_routes)限制公開的路由，並讓 Admin UI 與管理端點遠離公用邊緣。私有網路參考架構請參閱 [Cloud Deployments](./deploy/cloud/overview)。
 
 對用戶端到閘道以及閘道到提供者的流量使用 TLS。保持憑證驗證啟用；如果您的組織使用私有 CA，請設定 [自訂 CA bundle](../guides/security_settings)。
 

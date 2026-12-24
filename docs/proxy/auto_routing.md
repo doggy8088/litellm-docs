@@ -268,6 +268,8 @@ breaker 會在辨識到的分類逾時時開啟。在其冷卻期間，請求會
 
 內建 JEV 分類可在沒有 Enterprise 授權的情況下使用，且與內建 LLM 分類器適用相同政策。替換 `instructions` 或定義 `tier_definitions` 會使用現有的 Enterprise 自訂分類器能力。使用 `tier_definitions` 時，每個描述都會成為對應的 Choice 準則。JEV 也支援一般的 `enable_non_reasoning_tier` 設定
 
+<SinceVersion v="1.115.0" /> 複雜度路由器在 `tier_definitions` 中支援最多 32 個自訂項目。
+
 依賴授權會將 JEV 識別為 `typesafe/<configured model>`，角色為 `evaluation`，以及路由器的 tier、預設和 embedding 依賴。受限金鑰與團隊成員需要能存取其可呼叫的依賴。團隊成員管理寫入無法提供 `api_key` 或 `api_base`，即使使用者可以編輯路由器也一樣。選擇 JEV 不會授予額外的模型或管理權限
 
 #### 測試路由與計費 {#test-routing-and-accounting}

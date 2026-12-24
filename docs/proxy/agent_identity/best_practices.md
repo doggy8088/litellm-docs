@@ -6,7 +6,7 @@ description: Okta 與 Microsoft Entra Agent Identity 的正式環境安全性做
 
 # 最佳做法與疑難排解 {#best-practices-and-troubleshooting}
 
-<SinceVersion v="1.114.0" />
+Microsoft Entra <SinceVersion v="1.105.0" /> · Okta <SinceVersion v="1.114.0" />
 
 本指南涵蓋正式環境安全性設定、如何封鎖受管理代理程式的呼叫、常見設定陷阱，以及 Okta 與 Microsoft Entra Agent Identity 錯誤的確切修正方式。
 

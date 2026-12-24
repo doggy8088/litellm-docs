@@ -140,7 +140,7 @@ Claude Opus 5.6 每 1M 輸入 token 為 $4，每 1M 輸出 token 為 $20。Claud
 
 ### 為什麼我對 Claude Opus 5.6 的請求會回傳 400？ {#why-does-my-request-to-claude-opus-56-return-a-400}
 
-常見原因包括：在前面的訊息、系統提示詞或工具變更後重新傳送 thinking 區塊；結構化輸出或 strict 工具 schema 中有 `nullable` 等非標準關鍵字；以及 MCP 連接器伺服器名稱含有冒號。在 Claude API 上，Opus 5.6 也要求 30 天的資料保留期，但有資格以零資料保留方式使用的組織除外。
+常見原因包括：在前面的訊息、系統提示詞或工具變更後重新傳送 thinking 區塊；結構化輸出或 strict 工具 schema 中有 `nullable` 等非標準關鍵字；以及 MCP 連接器伺服器名稱含有冒號。在 Claude API 上，Opus 5.6 也要求 30 天的資料保留期，但有資格以零資料保留方式使用的組織除外。在 Bedrock 上，Opus 5.6 會回傳 `data retention mode 'default' is not available for this model`，直到您將 AWS 帳戶的資料保留模式設為 `aws_review` 為止；請參閱[較新 Claude 模型的資料保留模式](/docs/providers/bedrock#data-retention-mode-for-newer-claude-models)。
 
 ### claude-opus-latest 是否指向 Claude Opus 5.6？ {#does-claude-opus-latest-point-at-claude-opus-56}
 

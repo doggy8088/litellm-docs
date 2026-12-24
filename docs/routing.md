@@ -1414,7 +1414,7 @@ router_settings:
 - allowed_fails: not set
 - cooldown_time: 5s（constants.py 中的 `DEFAULT_COOLDOWN_TIME_SECONDS`）
 
-未設定 `allowed_fails` 時，路由器會使用[部署何時進入冷卻期？](#when-are-deployments-cooled-down)中的規則。在 config.yaml 的 `router_settings` 中或在 `Router(...)` 中設定任何值（包含 3），路由器就會改為計算失敗次數。如此一來，部署在 `cooldown_time` 內失敗超過該次數時就會進入冷卻，而 429、401 或 404 會計入該上限，而不是立即讓部署進入冷卻。從 Admin UI 或 `/config/update` 儲存的值，只有在不是 3 時才算數，因為 Admin UI 每次變更都會將預設值一併存回。在 v1.109.0 之前，路由器會將明確設定的 3 視為未設定，並繼續使用那些規則。
+未設定 `allowed_fails` 時，路由器會使用[部署何時進入冷卻期？](#when-are-deployments-cooled-down)中的規則。在 config.yaml 的 `router_settings` 中或在 `Router(...)` 中設定任何值（包含 3），路由器就會改為計算失敗次數。如此一來，部署在 `cooldown_time` 內失敗超過該次數時就會進入冷卻，而 429、401 或 404 會計入該上限，而不是立即讓部署進入冷卻（唯一例外是[部署何時進入冷卻期？](#when-are-deployments-cooled-down)中所述的另一個 LiteLLM proxy 的模型存取 404，它永遠不會計入）。從 Admin UI 或 `/config/update` 儲存的值，只有在不是 3 時才算數，因為 Admin UI 每次變更都會將預設值一併存回。在 v1.109.0 之前，路由器會將明確設定的 3 視為未設定，並繼續使用那些規則。
 
 **設定單一模型**
 
@@ -1508,6 +1508,8 @@ model_list:
 | **速率限制（429）** | 收到 429 回應時立即觸發 | 5 秒（預設） |
 | **高失敗率** | 目前這一分鐘內失敗率 >50% | 5 秒（預設） |
 | **不可重試錯誤** | 401（驗證）、404（找不到）、408（逾時） | 5 秒（預設） |
+
+來自另一個 LiteLLM proxy、僅拒絕呼叫端使用該模型的 404（也就是其本文的 `litellm_error_type` 是模型存取類型，例如 `team_model_access_denied`，包括中間的另一個 proxy 轉傳該本文時），完全不會讓部署進入冷卻 <SinceVersion v="1.117.0" />，因為它無法說明部署的健康狀況。LiteLLM proxy 從 1.117.0 起會在其 Anthropic 路由上回傳該 404，在此之前則回傳 403，因此當一個 proxy 透過這些路由向另一個 proxy 傳送請求時，您需要先升級傳送請求的 proxy。較舊的傳送端 proxy 會因較新 proxy 的 404 而讓部署進入冷卻，進而在冷卻期間實際上封鎖該部署的所有其他呼叫端。
 
 在冷卻期間，特定部署會暫時從可用池中移除，而其他健康的部署會繼續提供請求服務。
 

@@ -125,6 +125,8 @@ litellm_settings:
 
 ### 排名 {#ranking}
 
+<SinceVersion v="1.115.0" /> 若要為虛擬金鑰或團隊覆寫 proxy 全域的排名方式，請將 `object_permission.mcp_tool_search_ranking` 設定為 `keyword` 或 `embedding`。若使用嵌入排名，請將 `object_permission.mcp_tool_search_embedding_model` 設定為該金鑰可使用的模型。LiteLLM 會依序從金鑰、團隊，再到 proxy 全域設定解析每個覆寫值。如果選了嵌入排名卻沒有可用模型，搜尋會回傳錯誤，而不是退回關鍵字排名。
+
 `mcp_tool_search` 會以兩種模式之一為呼叫端可存取的工具排名，模式由 `litellm_settings.mcp_tool_search.embedding_model` 決定。兩種模式都會搜尋每個工具的 `name + "\n" + description` 文字。
 
 **關鍵字（預設，`embedding_model` 未設定）。** 不使用嵌入向量，也沒有額外相依性。proxy 會將查詢轉為小寫、以空白切分，並依查詢 token 以子字串形式出現在工具小寫名稱與描述中的數量為每個工具評分。同時包含 `add` 與 `numbers` 的工具分數為 2，只包含 `add` 的分數為 1，分數為 0 的工具會被移除。其餘工具依分數排序，同分時保持目錄順序，並回傳前 `top_k` 個。查詢必須與工具文字共享一個 token，因此 `"exchange"` 能找到描述為 "Get the latest foreign exchange rates" 的工具，但 `"FX"` 不能。

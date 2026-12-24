@@ -142,6 +142,25 @@ guardrails:
       }
 ```
 
+`plugins_used` 會取代[預設清單](#default-config-used)。省略它即可保留預設值。
+
+若要保留預設值但關閉少數偵測器，請將它們列在 `plugins_removed` 之下：
+
+```yaml
+guardrails:
+  - guardrail_name: "hide-secrets"
+    litellm_params:
+      guardrail: "hide-secrets"
+      mode: "pre_call"
+      detect_secrets_config: {
+        "plugins_removed": [
+          {"name": "Base64HighEntropyString"}
+        ]
+      }
+```
+
+如果您也設定了 `plugins_used`，名稱會改為從您的清單中移除。與任何偵測器都不相符的名稱，或不是 `{"name": ...}` 項目清單的 `plugins_removed`，會被忽略，並在 proxy 記錄中留下警告。
+
 **2. 啟動 proxy**
 
 使用 `--detailed_debug` 執行可取得更詳細的記錄。僅限開發環境使用。 
@@ -235,7 +254,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BittrexDetector",
-            "path": _custom_plugins_path + "/beamer_api_token.py",
+            "path": _custom_plugins_path + "/bittrex.py",
         },
         {
             "name": "BitbucketDetector",
@@ -243,7 +262,7 @@ _default_detect_secrets_config = {
         },
         {
             "name": "BeamerApiTokenDetector",
-            "path": _custom_plugins_path + "/bittrex.py",
+            "path": _custom_plugins_path + "/beamer_api_token.py",
         },
         {
             "name": "ClojarsApiTokenDetector",

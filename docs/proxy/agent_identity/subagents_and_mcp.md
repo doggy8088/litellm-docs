@@ -6,7 +6,7 @@ description: 設定使用 Okta 權杖交換的多代理程式委派、上游 MCP
 
 # 子代理程式與 MCP {#subagents-and-mcp}
 
-<SinceVersion v="1.114.0" />
+Microsoft Entra 每位使用者 MCP OAuth <SinceVersion v="1.105.0" /> · Okta 代理程式鏈與 ID-JAG <SinceVersion v="1.114.0" />
 
 本指南適用於已在 LiteLLM 中擁有可運作的 Okta 或 Microsoft Entra 代理程式的平台管理員。使用下表查看哪些章節適用於您的身分提供者：
 

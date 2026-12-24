@@ -14,7 +14,7 @@ import SyncScript from './_sync_script.mdx';
 
 使用 GitHub Actions 將儲存庫與 [Skills Hub](../skills_gateway.md) 同步。每次合併到 `main` 都會提交新增或變更的技能以供審查。
 
-從 v1.115.0-dev.2 起，使用[儀表板中的 Refresh from source](./github_import.md#refresh-from-source)，或[排程重新整理 API 呼叫][refresh-api]，即可更新單一已匯入技能。
+<SinceVersion v="1.115.0" /> 使用[儀表板中的 Refresh from source](./github_import.md#refresh-from-source)，或[排程重新整理 API 呼叫][refresh-api]，即可更新單一已匯入技能。
 
 [refresh-api]: /docs/skills_gateway/github_import?refresh=api#refresh-from-source
 

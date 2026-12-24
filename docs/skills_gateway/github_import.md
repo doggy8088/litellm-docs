@@ -118,7 +118,7 @@ curl --fail-with-body "$LITELLM_URL/skill-hub/skills/view-usage" \
 <details open id="refresh-from-source">
 <summary>從 GitHub 重新整理已發佈的技能</summary>
 
-<SinceVersion v="1.115.0-dev.2" />
+<SinceVersion v="1.115.0" />
 
 重新整理 `view-usage`，以檢查是否有變更，無需再次匯入。
 

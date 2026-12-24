@@ -52,7 +52,7 @@ data: {"jsonrpc":"2.0","id":1,"result":{"_meta":{"litellm.ai/server_outcomes":{"
 | 用戶端無法註冊（DCR）或探索失敗 | LiteLLM auth/routing | `curl -sS http://localhost:4000/.well-known/oauth-authorization-server` | 含有 `authorization_endpoint` 與 `token_endpoint` 的 JSON | 驗證中繼資料可從用戶端存取；請查看 [OAuth 文件](./mcp_oauth) 以了解支援的授權類型 | 中繼資料 JSON、用戶端錯誤原文 |
 | `200` 但 `"status": "unreachable"`、工具清單為空 | LiteLLM -> MCP Server | 診斷 curl + 針對別名的 proxy 記錄 grep | 記錄：`httpx.ConnectError: All connection attempts failed`（網路）或 `CERTIFICATE_VERIFY_FAILED`（TLS） | 修正上游網址、網路路徑、防火牆，或伺服器的憑證 | proxy 記錄行 + MCP-server 記錄 |
 | `200` 但在彙總 `/mcp` 中工具清單為空 | LiteLLM -> MCP Server | 讀取內容中的 `litellm.ai/server_outcomes` | 每個伺服器的 `status` 會顯示哪個上游失敗、哪個傳回工具 | 修正失敗的伺服器；彙總會吸收每個伺服器的失敗，而不是讓整個清單失敗 | `server_outcomes` 物件 |
-| 工具呼叫失敗：`Tool '<name>' not found` | Client -> LiteLLM | 使用來自 `tools/list` 的精確名稱執行 `tools/call` | `{"content":[{"type":"text","text":"Error: Tool 'nonexistent_tool' not found"}],"isError":true}` | 在彙總與已命名端點上都使用帶前綴的名稱（`deepwiki-ask_question`） | `tools/list` 輸出 |
+| 工具呼叫失敗：`Tool '<name>' not found` | Client -> LiteLLM | 使用來自 `tools/list` 的精確名稱執行 `tools/call` | `{"content":[{"type":"text","text":"Error: Tool 'nonexistent_tool' not found"}],"isError":true}` | 在彙總與已命名端點上都使用帶前綴的名稱（`deepwiki-ask_question`）。如果 [`mcp_remove_single_server_prefix`](./mcp_config_reference#remove-the-server-name-from-tool-names) 已開啟，請在已命名端點上使用 `ask_question` | `tools/list` 輸出 |
 | `/v1/responses` 或 `/v1/chat/completions` 忽略 MCP 工具 | LiteLLM auth/routing | 將 `server_label` 與您的設定別名比對 | 成功時會顯示 `mcp_tools_fetched` 與 `tool_execution_results` 輸出項目；錯誤的標籤會產生沒有工具項目的純文字回應 | 將 `server_label` 設為精確別名，並將 `server_url` 設為 `litellm_proxy` | 完整請求內容（已遮罩）+ 回應 |
 | 請求中途逾時 | LiteLLM -> MCP Server | 計時診斷 curl；檢查 MCP-server 記錄 | Curl 卡住後出錯；proxy 記錄顯示逾時 | 提高用戶端逾時，檢查上游延遲與網路路徑 | 兩側時間戳記、拓撲 |
 
@@ -220,7 +220,7 @@ TLS 失敗（憑證過期或不受信任）：
 data: {"jsonrpc":"2.0","id":1,"result":{"_meta":{"litellm.ai/server_outcomes":{"deepwiki":{"status":"ok","tool_count":3},"brokenserver":{"status":"unreachable"}}},"tools":[{"name":"deepwiki-ask_question",...}]}}
 ```
 
-如果整個清單都是空的，請檢查 `server_outcomes` 以查看每個伺服器的失敗狀態，不要猜測。工具名稱會以前綴附加伺服器別名，因此請呼叫 `deepwiki-ask_question`，而不是 `ask_question`。呼叫未加前綴或錯誤的名稱，會在工具結果內失敗，而不是在 HTTP 層失敗：
+如果整個清單都是空的，請檢查 `server_outcomes` 以查看每個伺服器的失敗狀態，不要猜測。工具名稱會以前綴附加伺服器別名，因此請呼叫 `deepwiki-ask_question`，而不是 `ask_question`。例外情況是 [`mcp_remove_single_server_prefix`](./mcp_config_reference#remove-the-server-name-from-tool-names) 已開啟時的已命名端點。呼叫未加前綴或錯誤的名稱，會在工具結果內失敗，而不是在 HTTP 層失敗：
 
 ```text
 HTTP/1.1 200 OK

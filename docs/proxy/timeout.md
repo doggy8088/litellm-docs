@@ -274,7 +274,7 @@ litellm_settings:
 
 `AIOHTTP_KEEPALIVE_TIMEOUT`（預設 `15` 秒）設定 LiteLLM 在整個 proxy 中保持與上游 LLM 提供者的閒置集區 TCP 連線開啟多久。當某個提供者或自架閘道比其他提供者更積極地關閉閒置連線時，降低全域變數會使其他每個提供者承受額外的 TCP 與 TLS 交握，而提高它則可能對較嚴格的上游觸發過時連線錯誤。
 
-在部署的 `litellm_params` 下設定 `keepalive_timeout`，即可僅覆寫該部署的上游閒置 keep-alive 逾時。省略 `keepalive_timeout` 的部署會繼續使用 `AIOHTTP_KEEPALIVE_TIMEOUT`。此設定控制對上游提供者的對外連線集區，與 `keepalive_seconds` 不同；後者在無聲的串流間隔期間向用戶端傳送下游 SSE `: ping` 註解。
+<SinceVersion v="1.115.0" /> 在部署的 `litellm_params` 下設定 `keepalive_timeout`，即可僅覆寫該部署的上游閒置 keep-alive 逾時。省略 `keepalive_timeout` 的部署會繼續使用 `AIOHTTP_KEEPALIVE_TIMEOUT`。此設定控制對上游提供者的對外連線集區，與 `keepalive_seconds` 不同；後者在無聲的串流間隔期間向用戶端傳送下游 SSE `: ping` 註解。
 
 ```yaml
 model_list:

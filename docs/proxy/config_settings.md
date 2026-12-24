@@ -130,9 +130,10 @@ litellm_settings:
     ttl: 600 # ttl for caching
     disable_copilot_system_to_assistant: False # DEPRECATED - GitHub Copilot API supports system prompts.
 
-  # Virtual key auth cache — shares API key / virtual-key auth across workers via Redis.
+  # Virtual key auth cache - shares API key / virtual-key auth across workers via Redis.
   # Reduces DB round trips when caches are cold on new workers or pods.
-  # Requires litellm_settings.cache: true AND cache_params.type: redis above.
+  # Requires a Redis client on the proxy: general_settings.coordination_redis,
+  # or a plain-redis response cache (cache: true AND cache_params.type: redis above).
   enable_redis_auth_cache: false
 
 callback_settings:
@@ -147,6 +148,8 @@ general_settings:
   forward_client_headers_to_llm_api: boolean
   disable_spend_logs: boolean  # turn off writing each transaction to the db
   use_spend_logs_ledger: boolean  # if true, every request is accounted through the SpendLogs ledger. Unset or false, only customer usage requests are
+  return_raw_model_name: boolean  # if true, return the upstream model name instead of the requested alias in responses
+  agentcore_caller_token_runtime_arns: list  # YAML-only allowlist of Bedrock AgentCore runtime ARNs that receive verified caller tokens
   disable_requester_ip_address_logging: boolean  # if true, new spend log rows store no requester IP address
   disable_master_key_return: boolean  # turn off returning master key on UI (checked on '/user/info' endpoint)
   disable_blog_posts: boolean  # hide LiteLLM blog content in the Admin UI for every user
@@ -184,6 +187,20 @@ general_settings:
   maximum_daily_tag_spend_retention_period: 90d # Optional. Prune LiteLLM_DailyTagSpend rows for days older than this.
   user_mcp_management_mode: restricted  # or "view_all"
   access_group_rules: [{"attribute": "jwt_claims.groups", "contains": "Anthropic_Access", "access_group": "claude-models"}]  # grant Access Groups from JWT claims per request
+
+  # Coordination Redis - shared state across pods (rate limits, parallel request
+  # limits, spend buffer, pod lock, shared health checks). Independent of the
+  # response cache under litellm_settings.cache.
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+    # url: os.environ/REDIS_URL  # alternative to host/port/password
+    # ssl: true
+    # startup_nodes: [{host: ..., port: ...}]  # Redis Cluster
+    # sentinel_nodes: [[host, port]]           # Redis Sentinel
+    # service_name: mymaster
+    # sentinel_password: os.environ/REDIS_SENTINEL_PASSWORD
 
   # Database Settings
   database_url: string
@@ -282,7 +299,7 @@ router_settings:
 | context_window_fallbacks | objects 陣列 | `[]` | 當遇到 ContextWindowExceededError 時要使用的備援。[更多文件](./reliability#context-window-fallbacks) |
 | cache | boolean | `false` | 若為 true，會啟用快取。[更多文件](./caching) |
 | cache_params | object | `{}`（`type` 預設為 `redis`） | 快取參數。[更多文件](./caching_settings#supported-cache_params-on-proxy-configyaml) |
-| enable_redis_auth_cache | boolean | `false` | 當 `true` 時，會將虛擬金鑰驗證負載儲存在 Redis（與回應快取相同的 client）中，因此每個 worker/pod 都會共享快取的驗證查詢——在快取未命中時，重複讀取資料庫的次數更少。**需要 `cache: true` 與 `cache_params.type: redis`**（Redis 或 Redis Cluster）。選用：可設定 `general_settings.user_api_key_cache_ttl`，讓 TTL 同時一致地套用於記憶體與 Redis。[更多文件](./caching_redis#virtual-key-authentication-cache-redis) |
+| enable_redis_auth_cache | boolean | `false` | 當 `true` 時，會將虛擬金鑰驗證負載儲存在 proxy 的 Redis 中，因此每個 worker/pod 都會共享快取的驗證查詢；在快取未命中時，重複讀取資料庫的次數更少。**需要 proxy 上有 Redis 用戶端**，可來自 [`general_settings.coordination_redis`](./coordination_redis)，或來自一般 Redis 回應快取（`cache: true` 且 `cache_params.type: redis`，或 Redis Cluster）。選用：可設定 `general_settings.user_api_key_cache_ttl`，讓 TTL 同時一致地套用於記憶體與 Redis。[更多文件](./caching_redis#virtual-key-authentication-cache-redis) |
 | force_redis_hash_tag_grouping | boolean | `false` | 當 `true` 時，即使快取是一般 Redis 連線而非 Redis Cluster，速率限制器也會依 hash slot 分組其 Redis Lua 腳本的鍵。若是仍會拒絕跨槽命令的單一端點 Redis 服務，請設定此項，例如採用 Enterprise clustering policy 的 Azure Managed Redis；若不設定，這些服務會使批次 `EVALSHA` 呼叫以 `CROSSSLOT Keys in request don't hash to the same slot` 失敗，而速率限制會回退到每個 pod 的記憶體。 |
 | disable_end_user_cost_tracking | boolean | `false` | 若為 true，會關閉 proxy 上 Prometheus 指標 + litellm spend logs table 的終端使用者成本追蹤。自 v1.107.0 起，spend log rows（Postgres、ClickHouse、Lens 匯出，以及使用 `gcs_pub_sub_use_v1` 的 Pub/Sub）不會儲存終端使用者，失敗的請求不會建立 customer rows，且 customer 與每日終端使用者支出檢視不會再有新資料。請求主體、標頭和用戶端中繼資料會保留用戶端送出的 id，而接收標準記錄酬載的回呼仍會取得終端使用者。 |
 | enable_end_user_cost_tracking_prometheus_only | boolean | `false` | 若為 true，會在 Prometheus 指標中加入 `end_user` 標籤。預設為停用，以維持 Prometheus cardinality 有上限。[更多文件](./prometheus#tracking-end_user-on-prometheus) |
@@ -333,6 +350,8 @@ router_settings:
 | drain_endpoint_token | string | `null` | `/health/drain` 端點的共享密鑰。設定後，drain 呼叫必須帶有相符的 `X-Drain-Token` 標頭（與 `secrets.compare_digest` 比對），否則會以 401 拒絕；kubelet 會從 preStop `httpGet.httpHeaders` 提供它。也可透過 `DRAIN_ENDPOINT_TOKEN` 環境變數設定。 |
 | disable_spend_logs | boolean | `false` | 若為 true，則關閉將每筆交易寫入資料庫 |
 | use_spend_logs_ledger | boolean | `null`（未設定） | <SinceVersion v="1.112.7" /> 決定哪些請求會透過已儲存的 `LiteLLM_SpendLogDelivery` 列（SpendLogs 分類帳）套用其金鑰、團隊、使用者與每日支出。未設定與 `false` 意義相同：向客戶組織收費的請求使用分類帳，其他每個請求則使用記憶體內與 Redis 支出佇列，且不儲存 delivery 列，因此不提供任何客戶用量請求的 proxy 永遠不會查詢 `LiteLLM_SpendLogDelivery`。`true` 會將每個請求都放到分類帳上。較早的版本將未設定視為 `true`，因此若要讓每個請求都維持在分類帳上，請在升級前設定 `use_spend_logs_ledger: true`。`false` 過去會在各處關閉分類帳，並以 `503` 拒絕客戶用量請求；這些請求現在會儲存一筆 delivery。[客戶預算 webhook](./customer_management/track-customer-spend.md#1-set-up-budget-webhooks) |
+| return_raw_model_name | boolean | `false` | <SinceVersion v="1.114.0" /> 若為 `true`，回應會在回應主體的 `model` 欄位保留上游提供者的模型名稱，而不是重新標記為用戶端要求的別名，並會移除 LiteLLM 加上的任何提供者前綴（例如 `openai/` 或 `anthropic/`）。當它未固定在 `config.yaml` 中時，也可從 Admin UI 的 **Settings > Router Settings > General Settings** 切換。[回應標頭與模型名稱](./response_headers.md#litellm-specific-headers) |
+| agentcore_caller_token_runtime_arns | array of strings | `[]` | <SinceVersion v="1.114.0" /> 僅限 YAML 的允許清單，列出完整的 AWS Bedrock AgentCore runtime ARN（`arn:aws...:bedrock-agentcore:<region>:<account>:runtime/<id>`），這些 runtime 會收到由 `custom_auth` 透過 `set_agentcore_caller_token` 附上的已驗證呼叫者 bearer token。若透過設定 API 更新，將會被拒絕。[Bedrock AgentCore 呼叫者 token 轉送](../providers/bedrock_agentcore.md#verified-caller-token-forwarding) |
 | disable_requester_ip_address_logging | boolean | `false` | <SinceVersion v="1.107.0" /> 若為 true，新的 spend log rows 會在 `LiteLLM_SpendLogs` 中將 `requester_ip_address` 儲存為 null（欄位、metadata，以及在使用 `store_prompts_in_spend_logs` 時所儲存的請求；後者也會捨棄常見的用戶端 IP 轉送標頭，例如 `x-forwarded-for` 和 `x-real-ip`，並遮蔽其其他標頭值中的 IP 位址），成功和失敗的 rows 皆然，且已儲存錯誤訊息內的 IP 位址（例如 `allowed_ips` 拒絕）會被遮蔽，因此 Admin UI 的 Logs 頁面不會顯示 IP。防護欄、記錄回呼、指標和追蹤仍會接收 IP，因此能感知 IP 的防護欄可繼續運作。設定了冷儲存時，Logs 頁面的請求檢視會從您的 bucket 載入，此設定不會改變這一點。在開啟此設定之前寫入的 rows 會保留其 IP。設定 API 接受為 true 的任何值都會將它開啟（`true`、`"true"`、`"yes"`、`"on"`、`1`）。也可在 Admin UI 的 **Settings > Router Settings > General Settings** 下切換 |
 | disable_spend_updates | boolean | `false` | 若為 true，則關閉所有支出更新到 DB。包含 key/user/team 的支出更新。 |
 | disable_master_key_return | boolean | `false` | 若為 true，則關閉在 UI 上回傳 master key。（在 '/user/info' 端點檢查） |
@@ -426,7 +445,7 @@ router_settings:
 | proxy_budget_rescheduler_max_time | int | `605`（秒） | 在檢查資料庫是否有 budget 重設之前，需等待的最長時間（秒）。**預設為 605 秒** |
 | proxy_batch_write_at | int | `10`（秒） | 在批次寫入 spend logs 到資料庫之前需等待的時間（秒）。**預設為 10 秒**。它也會將執行預算的 spend counters 的 Redis TTL 設為此值的 10 倍，下限為 1 小時，讓 counter 的存活時間長於批次寫入。較大的 `litellm_settings.default_redis_ttl` 則會套用到那些 counters。 |
 | proxy_batch_polling_interval | int | `3600`（秒） | 在輪詢批次之前需等待的時間（秒），以檢查是否已完成。輪詢器另外最多會再加入 30 秒的抖動。**預設為 3600 秒（1 小時）** |
-| proxy_config_reload_interval_seconds | int | `30` | 當啟用 `store_model_in_db` 時，每個 pod 從資料庫重新載入 config-in-DB 物件（models、credentials、guardrails 等）的頻率。較低的值可加快跨 pod 一致化，但會增加 DB 負載；套用於 proxy 啟動時。環境變數：`PROXY_CONFIG_RELOAD_INTERVAL_SECONDS`。**預設為 30 秒** |
+| proxy_config_reload_interval_seconds | int | `30` | 當啟用 `store_model_in_db` 時，每個 pod 從資料庫重新載入 config-in-DB 物件（models、credentials、guardrails 等）的頻率，以及以 `LITELLM_CONFIG_BUCKET_NAME` 從 bucket 讀取的設定。較低的值可加快跨 pod 一致化，但會增加 DB 負載；套用於 proxy 啟動時。環境變數：`PROXY_CONFIG_RELOAD_INTERVAL_SECONDS`。**預設為 30 秒** |
 
 | scheduled_job_stagger | dict | `null`（啟用錯開，300 秒視窗） | 將 proxy 的排程背景工作分散到一個視窗中，而不是在每個副本上同時觸發。鍵：`enabled`（bool，預設 `true`）、`window_seconds`（int，預設 `300`）、`identity`（str，取代偏移雜湊中由 `POD_NAME`/`HOSTNAME` 衍生的部分）、`offsets`（scheduler job id 到秒數的 dict，其中 `0` 會將工作固定在未偏移的排程）。請參閱 [錯開排程工作](./prod.md#stagger-scheduled-background-jobs) |
 | alerting_args | dict | `null` | Slack Alerting 的引數 [Slack Alerting 文件](./alerting.md) |
@@ -448,13 +467,15 @@ router_settings:
 | allow_cli_sso_verification_uri_complete | boolean | `false` | 預設 `false`。當 `true` 時，`POST /sso/cli/start` 也會回傳 `verification_uri_complete`，且 `lite login` 會開啟瀏覽器驗證頁面並預先填入代碼，讓使用者只需確認即可。預設為關閉，因此代碼必須手動輸入。[CLI SSO 文件](./cli_sso.md#pre-fill-the-verification-code) |
 | include_call_id_in_error_body | boolean | `false` | 預設 `false`。當 `true` 時，JSON 錯誤本文也會包含 `x-litellm-call-id` 回應標頭的值，在 OpenAI 形狀的路由上作為 `error.litellm_call_id`，以及 `/v1/messages`，並在轉送路由上作為頂層 `litellm_call_id`，因此只列印本文的用戶端仍能顯示要查找的請求名稱。[回報問題文件](./error_reference.md#reporting-a-problem) |
 | allow_client_side_credentials | boolean | `false` | 若為 true，允許將用戶端端憑證傳遞給 proxy。（在測試 finetuning 模型時很有用）[用戶端端憑證文件](./virtual_keys.md) |
+| allow_non_admin_guardrail_opt_outs | boolean | `false` | <SinceVersion v="1.114.0" /> 當為 `false` 時，只有 proxy 管理員可以在金鑰或團隊上將項目加入 `metadata.opted_out_global_guardrails`；非管理員呼叫者會收到 `403`。設定為 `true` 可讓非管理員退出 `default_on` 防護欄。[關閉全域防護欄](./guardrails/realtime_guardrails.md#turn-off-global-guardrails-for-a-key-or-team) |
 | allowed_client_side_s3_buckets | List[str] | `null`（不允許任何） | 用戶端可以在請求主體中以 `s3_bucket_name` 或 `s3_output_bucket_name` 傳送的 S3 bucket 名稱，例如在 `/v1/batches` 上。任何其他 bucket 都會被拒絕，`allow_legacy_cloud_file_ids` 亦然，除非 `allow_client_side_credentials` 已開啟，或部署在 `configurable_clientside_auth_params` 中列出了該欄位。[依請求選擇批次 bucket 的文件](../providers/bedrock_batches#can-a-client-choose-the-s3-bucket-per-request) |
 | allowed_client_side_s3_endpoint_urls | List[str] | `null`（不允許任何） | 用戶端可以在請求主體中傳送的確切 `s3_endpoint_url` 值。任何其他值都會被拒絕，除非 `allow_client_side_credentials` 已開啟，或部署在 `configurable_clientside_auth_params` 中列出了該欄位。 |
 | admin_only_routes | List[str] | `null` | （企業功能）僅供管理員使用者存取的路由清單。[僅限管理員路由文件](/docs/proxy/public_routes#define-public-admin-only-and-allowed-routes) |
 | use_azure_key_vault | boolean | `false` | 若為 true，則從 azure key vault 載入 keys |
 | use_google_kms | boolean | `false` | 若為 true，則從 google kms 載入 keys |
 | spend_report_frequency | str | `7d` | 指定您希望多久寄送一次支出報告（例如「1d」、「2d」、「30d」）[更多內容](./alerting.md) |
-| spend_capture_rate_check | object | `null`（關閉） | 每日將 LiteLLM 擷取的支出與提供者帳單進行比對，當比率低於 `threshold`（預設 0.9）或高於 `upper_threshold`（預設 1.1）時發出警示。鍵包括 `providers`、`threshold`、`upper_threshold`、`lookback_days`、`settle_days`，以及依提供者區分的帳單篩選條件。需要 `OPENAI_ADMIN_KEY`。[提供者成本核對文件](./spend_capture_rate.md) |
+| spend_capture_rate_check | object | `null`（關閉） | 每日將 LiteLLM 擷取的支出與提供者帳單進行比對，當比率低於 `threshold`（預設 0.9）或高於 `upper_threshold`（預設 1.1）時發出警示。鍵包括 `providers`、`threshold`、`upper_threshold`、`lookback_days`、`settle_days`，以及依提供者區分的帳單篩選條件。需要 `OPENAI_ADMIN_KEY`。<SinceVersion v="1.114.2" /> 需要 `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true`（環境變數或託管密鑰管理員）；沒有它時，排程檢查會略過該次執行，`GET /spend/capture_rate` 會回傳 `404`，且 Admin UI 分頁會被隱藏。[提供者成本核對文件](./spend_capture_rate.md) |
+| prompt_cache_alerts | boolean | `false` | <SinceVersion v="1.114.2" /> 註冊 prompt 快取命中率警示回呼（需要資料庫與共用 salt）。需要 `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true`（環境變數或託管密鑰管理員）；沒有該旗標時，即使設定了 `prompt_cache_alerts: true`，警示也不會觸發，且 Usage 頁面會隱藏 Prompt Caching 分頁與低快取命中橫幅。旗標關閉時，已儲存的設定與警示會保留 |
 | key_expiry_alert_days | integer | `null`（關閉） | <SinceVersion v="1.111.0" /> 當金鑰距離到期剩下此天數或更少時（1 到 365），會寄送一次電子郵件給金鑰的擁有者。適用於每個有到期日和擁有者電子郵件的金鑰。金鑰的 `metadata.key_expiry_alert_days` 會覆寫它。需要開啟 `Virtual Key Expiring` 電子郵件事件。[金鑰到期警示文件](./email.md#4-configure-key-expiry-alerts-optional) |
 | ui_access_mode | Literal["admin_only"] | `all` | 若設定，會將 UI 的存取限制為僅限管理員使用者。[文件](./ui.md#disable-admin-ui) |
 | max_failed_login_attempts_per_source | integer | `10` | 允許來自單一來源位址的 Admin UI 登入失敗次數，跨所有使用者計算，於 `failed_login_window_seconds` 內累積；超過後會將該位址封鎖 `failed_login_block_seconds`。此值的一半（無條件捨去，至少 1）是來自該位址的單一使用者允許次數，僅會封鎖該位址與使用者配對。每位址限制僅在設定 `trusted_proxy_ranges` 時適用（`[]` 當用戶端直接連線時）；若留空，則只套用每使用者的一半限制。IPv6 位址會依 /64 分組。[文件](./ui#limit-failed-sign-in-attempts) |
@@ -473,6 +494,7 @@ router_settings:
 | pass_through_request_timeout | float | `null` | 轉送路由（自訂端點與原生提供者轉送）的上游請求逾時，單位為秒。預設值：`600`。每端點 `timeout` 會在自訂端點上覆寫此值。在原生提供者轉送路由上，部署或路由逾時以及明確設定的 `litellm_settings.request_timeout` 會覆寫它。[文件](./pass_through#request-timeouts) |
 | vertex_ai_pass_through_drop_anthropic_betas | List[str] | `null` | <SinceVersion v="1.108.0" /> Vertex AI 直通路由（`/vertex_ai/*` 和 `/vertex-ai/*`）在呼叫 Vertex AI 之前會移除的 `anthropic-beta` 值，適用於 Claude on Vertex AI 會拒絕的 beta。以 `x-pass-anthropic-beta` 傳送的值也會被移除。比對在修剪空格後為完全相符且區分大小寫，用戶端的其他值會保持其順序，且當沒有剩餘值時會省略該標頭。單一清單適用於每個 Vertex AI Claude 模型。[移除 Anthropic beta 值的文件](../pass_through/vertex_ai#removing-anthropic-beta-values-vertex-ai-rejects) |
 | enable_oauth2_proxy_auth | boolean | `false` | （企業功能）若為 true，則啟用 oauth2.0 驗證 |
+| oauth2_proxy_resolve_user_role | boolean | `true` | <SinceVersion v="1.114.0" /> 當為 `true` 且已啟用 `enable_oauth2_proxy_auth` 時，會從資料庫（`LiteLLM_UserTable`）解析已登入使用者的內部角色，而不是讓 `user_role` 未設定。設定為 `false` 可略過資料庫角色查詢。 |
 | forward_openai_org_id | boolean | `false` | 若為 true，則將 OpenAI Organization ID 轉送到後端 LLM 請求（若為 OpenAI）。 |
 
 | forward_client_headers_to_llm_api | boolean | `false` | 若為 true，會將用戶端標頭（任何 `x-` 標頭與 `anthropic-beta` 標頭）轉送到後端 LLM 請求 |
@@ -485,11 +507,14 @@ router_settings:
 | auto_redirect_ui_login_to_sso | boolean | `false` | 若為 true，會自動將 UI 登入頁面重新導向至 SSO 提供者 |
 | claude_code_marketplace_auth_required | boolean | `false` | 若為 true，`GET /claude-code/marketplace.json` 需要以 `Authorization: Bearer <key>` 或 `x-litellm-api-key: Bearer <key>` 傳送的 LiteLLM 金鑰，且不再接受 `?key=` 查詢參數。沒有金鑰、未知金鑰，或帶有 `?key=` 參數的請求會得到帶有 `WWW-Authenticate: Bearer` 的 `401`，而 `allowed_routes` 不包含該路由的金鑰會得到 `403`。`GET /public/skill_hub` 屆時會回傳空清單。加引號的 `"true"` 也視為開啟，且 `config.yaml` 中不是布林值的值會使 proxy 在啟動時停止。<SinceVersion v="1.109.0" /> [為 marketplace 要求金鑰](../tutorials/claude_code_plugin_marketplace.md#require-a-key-for-the-marketplace) |
 | control_plane_url | string | `null` | 管理此實例的全域控制平面的 URL。會啟用 `/v3/login` 與 `/v3/login/exchange` 端點，讓控制平面 UI 可跨來源向此實例進行驗證。與控制平面之間不共享任何狀態。[文件](./global_control_plane.md) |
+| coordination_redis | object | `null` | <SinceVersion v="1.93.0" /> 用於跨 pod 狀態的 Redis 連線：金鑰／使用者／團隊速率限制、平行請求限制、Redis 支出交易緩衝、pod 鎖定管理員，以及共用健康檢查。它的優先順序高於借用一般 Redis 回應快取，而後者的優先順序又高於從 `REDIS_*` 環境變數建立用戶端。支援 `host`／`port`／`password`、`url`、`ssl`、Cluster `startup_nodes`，以及 Sentinel `sentinel_nodes`／`service_name`／`sentinel_password`。[更多文件](./coordination_redis) |
 | custom_auth_run_common_checks | boolean | `false` | 若為 true，會在自訂驗證旁一併執行 LiteLLM 的標準驗證檢查（key/team/user/project model allowlists、budgets、rate limits）。預設為 `false` — 請參閱 [Custom Auth — Enforce model access](/docs/proxy/access_management/custom_auth_permissions#enforce-budgets-and-model-access) |
 | custom_ui_sso_sign_in_handler | string | `null` | UI 中 SSO 登入邏輯的自訂處理器 |
 | database_connection_pool_timeout | integer | `60`（秒） | 資料庫連線池逾時（秒） |
 | disable_error_logs | boolean | `false` | 若為 true，會停用資料庫中的錯誤追蹤與儲存 |
 | disable_pre_routing_error_logs | boolean | `false` | 若為 true，proxy 在選取部署之前拒絕的請求（無效或過期的金鑰、超出預算、模型存取被拒、未知模型、無法解析的主體）不會寫入 `LiteLLM_SpendLogs` 或每日支出資料表。提供者錯誤、防護欄封鎖和速率限制仍會被記錄。請參閱 [DB 資訊](./db_info.md#disable-litellm_spendlogs) |
+| bill_all_guardrail_entries_on_failure | boolean | `false` | <SinceVersion v="1.112.9" /> 在請求失敗時，proxy 預設只會為 proxy 記錄的防護欄成本項目計費，並忽略未記錄或用戶端提供的 `standard_logging_guardrail_information` 項目。設定為 `true` 可另外為失敗呼叫時 proxy 清理請求中繼資料之後加入的自訂防護欄費用計費。 |
+| parse_request_body_like_route | boolean | `true` | <SinceVersion v="1.112.9" /> 在驗證與路由處理期間一致地解析請求主體，讓授權檢查的 JSON 或表單欄位與路由處理常式讀取的相同。設定為 `false` 可還原先前的授權主體解析行為。 |
 | enable_health_check_routing | boolean | `false` | 若為 true，會啟用以健康檢查驅動的 request routing，以避免路由到不健康的 deployments |
 | background_health_check_model_groups | Optional[List[str]] | `null`（所有群組） | 供選用的 model group 名稱 allowlist，用於背景健康檢查。設定後，僅會探測列出的群組，且 health-check routing 只會套用於這些群組；未列出的群組則維持其設定的 routing 行為。預設為 None（所有群組） |
 | health_check_ignore_transient_errors | boolean | `false` | 若為 true，會忽略 429（rate limit）與 408（timeout）健康檢查失敗，且不影響 routing 或冷卻時間 |
@@ -511,7 +536,9 @@ router_settings:
 | mcp_client_side_auth_header_name | string | `null` | 用於 client-side MCP server credentials 的 HTTP 標頭名稱 |
 | mcp_disabled_capabilities | list | `null` | 閘道停止提供的 MCP 功能，可為 `prompts` 和 `resources` 中的任一個。被停用的功能會從 `initialize` 和 `server/discover` 回應中省略，其清單呼叫會回傳空清單而不聯絡任何 MCP 伺服器，其 get/read 呼叫會回傳 `METHOD_NOT_FOUND`。未設定時會保持公布 prompts 和 resources。[停用 prompts 或 resources](../mcp_deployment.md#disable-prompts-or-resources) |
 | mcp_internal_ip_ranges | list | `null`（RFC1918 + loopback） | 視為內部用於非公開 MCP server 存取控制的 CIDR 範圍 |
+| mcp_remove_single_server_prefix | boolean | `false` | <SinceVersion v="1.117.0" /> 若為 `true`，連線到單一 MCP 伺服器 URL 的用戶端會看到不含伺服器名稱的工具名稱，例如 `ask_wiki_question`，而不是 `deepwiki_mcp-ask_wiki_question`。[從工具名稱中移除伺服器名稱](../mcp_config_reference#remove-the-server-name-from-tool-names) |
 | mcp_required_fields | list | `null` | MCP server 提交所需欄位名稱清單 |
+| mcp_stdio_true_passthrough_key_sign_in | boolean | `true` | <SinceVersion v="1.114.0" /> 即使已設定 `auth_type: true_passthrough`，仍讓 `stdio` MCP 伺服器使用一般的 LiteLLM 金鑰驗證，因為本機 stdio 程序沒有上游 HTTP 驗證邊界。設定為 `false` 可允許 stdio `true_passthrough` 伺服器未經驗證的輸入流量。[MCP OAuth 直通](../mcp_oauth_passthrough.md#fail-closed-behavior) |
 | mcp_trusted_proxy_ranges | list | `null` | 被信任可轉送 `X-Forwarded-*` 標頭的 proxy 之 CIDR 範圍。除了 `use_x_forwarded_for: true` 之外，MCP OAuth `authorize` 端點若要從這些標頭推導其公開 origin，且 session/SSO/SAML cookie 要在具 TLS 終止的反向 proxy 後方被標記為 `Secure` from `X-Forwarded-Proto`，此設定為必要。若未設定，標頭會被忽略，而 proxy 會退回使用請求的字面 scheme/base URL。對於已經透過 ingress 的 deployments，請優先使用 [`PROXY_BASE_URL`](#environment-variables---reference)。儘管有 `mcp_` 前綴，這是 LiteLLM 用於 `X-Forwarded-*` 標頭的一般請求信任邊界，而非僅適用於 MCP 的設定。請參閱 [Security best practices — Secure cookies behind a reverse proxy](./security_best_practices#8-configure-secure-cookies-behind-a-tls-terminating-reverse-proxy) 與 [MCP OAuth — Reverse proxy and ingress configuration](../mcp_oauth#reverse-proxy-and-ingress-configuration)。 |
 
 | trusted_proxy_ranges | list | `null` | 受信任、可提供標頭式驗證之身分標頭的反向代理 CIDR 範圍（`enable_oauth2_proxy_auth`、`custom_ui_sso_sign_in_handler`），以及其 `X-Forwarded-For` 會提供 Admin UI 登入限制的來源位址。當用戶端直接連線時，請設為 `[]`，如此便會使用對等端位址。若留空，`X-Forwarded-For` 會被忽略，且只套用每個使用者名稱的登入限制。 [文件](./ui#limit-failed-sign-in-attempts) |
@@ -526,6 +553,8 @@ router_settings:
 | safeguards_classifier_transcript_char_budget | integer | 24000 | 傳送給 Claude Code 自動模式分類器的對話總字元數。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
 | safeguards_classifier_transcript_entry_char_limit | integer | 2000 | 傳送給 Claude Code 自動模式分類器的每則訊息、較早的工具呼叫與壓縮摘要的字元數。 <SinceVersion v="1.114.0" /> [分類器調校文件](../claude_code_auto_mode#tune-the-classifier) |
 | token_rate_limit_type | string | `total` | 速率限制計數方法："total"、"output" 或 "input" tokens |
+| team_guardrails_apply_to_all_teams | boolean | `false` | <SinceVersion v="1.114.0" /> 當為 `true` 時，會在每個團隊的請求上執行團隊提交的防護欄。當為 `false` 時，團隊提交的防護欄只會在金鑰屬於提交團隊的請求上執行。變更會在下一次資料庫同步時套用到已載入的防護欄。[團隊自帶防護欄](./guardrails/team_based_guardrails.md#security-and-scoping-defaults) |
+| team_guardrails_resolve_os_environ | boolean | `false` | <SinceVersion v="1.114.0" /> 當為 `true` 時，會解析團隊提交防護欄上 `api_key` 與 `api_base` 中的 `os.environ/` 參照，與設定檔防護欄一致。當為 `false` 時，這些值會保持提交時的字面值。[團隊自帶防護欄](./guardrails/team_based_guardrails.md#security-and-scoping-defaults) |
 | use_redis_transaction_buffer | boolean | `false` | 若為 true，則在寫入前將資料庫交易緩衝於 Redis 中 |
 | use_shared_health_check | boolean | `false` | 若為 true，則使用 Redis 支援的共用健康檢查狀態，跨多個 proxy 執行個體共享 |
 | user_header_mappings | dict | `null` | 使用查找規則將自訂請求標頭對應至使用者 ID |
@@ -540,6 +569,14 @@ router_settings:
 | worker_id | string | worker 的唯一識別碼。必要 |
 | name | string | 顯示於 worker 選擇器中的顯示名稱。必要 |
 | url | string | worker 執行個體的完整 URL，必須以 `http://` 或 `https://` 開頭。必要 |
+
+### scim_settings - 參考 {#scim_settings---reference}
+
+SCIM 2.0 佈建行為的頂層鍵。請參閱 [LiteLLM 的 SCIM](../tutorials/scim_litellm.md#map-scim-username-to-user_id-microsoft-entra-id)。
+
+| 名稱 | 類型 | 預設值 | 說明 |
+|------|------|---------|-------------|
+| attribute_mapping.userName | string | unset | <SinceVersion v="1.114.2" /> 設定為 `user_id` 可在讀取時將 `user_id` 作為 SCIM `userName` 回傳、只針對 `user_id` 比對 `userName eq` 篩選條件、在 SCIM User 結構描述中將 `userName` 標記為不可變、要求建立時提供 `userName`，並拒絕衝突的電子郵件重新對應金鑰（`409`）或 `userName` 變更（`400`，`scimType: "mutability"`）。它不會遷移既有帳戶；啟用前請先核對不一致的使用者 ID |
 
 ### router_settings - 參考 {#router_settings---reference}
 
@@ -834,7 +871,7 @@ router_settings:
 | CHATGPT_USER_AGENT_SUFFIX | 要附加到 ChatGPT user agent 字串的尾碼
 | CIRCLE_OIDC_TOKEN | CircleCI 的 OpenID Connect 權杖
 | CIRCLE_OIDC_TOKEN_V2 | CircleCI 的 OpenID Connect 權杖第 2 版
-| CLI_JWT_EXPIRATION_HOURS | CLI 產生的 JWT 權杖到期時間（小時）。預設為 24 小時。也可透過 LITELLM_CLI_JWT_EXPIRATION_HOURS 設定
+| CLI_JWT_EXPIRATION_HOURS | CLI 工作階段權杖到期時間（小時）。預設為 24 小時。也可透過 LITELLM_CLI_JWT_EXPIRATION_HOURS 設定
 | CLI_SSO_CLAIM_MAP | 以逗號分隔的允許清單，將 OIDC claim 路徑對應至 LiteLLM 使用者 `metadata` 金鑰，用於 CLI SSO（例如 `employment_type->acme_employment_type,org_info.department->department`）。純量值也會以 `/sso/cli/poll` 的形式回傳為 `attribution_metadata`。別名：`LITELLM_CLI_SSO_CLAIM_MAP`
 | CLICKHOUSE_DATABASE | 當 tracing 使用 ClickHouse store 時，LiteLLM 寫入 spend logs 與 traces 的 ClickHouse 資料庫。預設 `litellm`
 | CLICKHOUSE_FLUSH_INTERVAL_SECONDS | LiteLLM 緩衝以供 ClickHouse 使用的資料列之間的秒數，例如 tracing 開啟時的 spend logs。若批次已滿，會提早 flush。預設 `1.0`
@@ -1031,7 +1068,7 @@ router_settings:
 | VOYAGE_AI_API_KEY | VoyageAI by MongoDB API 金鑰的別名，於 `VOYAGE_API_KEY` 之後讀取
 | VOYAGE_AI_TOKEN | VoyageAI by MongoDB API 金鑰可接受名稱中的第三個，也是最後一個名稱，前面依序為 `VOYAGE_API_KEY` 和 `VOYAGE_AI_API_KEY`
 | VOYAGE_API_BASE | VoyageAI by MongoDB rerank 請求的基礎 URL；未設定時，MongoDB 核發的金鑰（`al-`）會前往 ai.mongodb.com，其他金鑰則前往 api.voyageai.com
-| WANDB_API_BASE | Weights & Biases Inference 的基礎 URL。預設為 https://api.inference.wandb.ai/v1
+| WANDB_API_BASE | [`wandb/` 前綴的 CoreWeave Serverless Inference](../providers/wandb_inference.md) 的基礎 URL。預設為 https://api.inference.wandb.ai/v1
 | WATSONX_IAM_URL | 用於將 watsonx API 金鑰交換為 bearer token 的 IBM Cloud IAM token 端點。預設為 https://iam.cloud.ibm.com/identity/token
 | WATSONX_REGION | watsonx.ai 的區域，並接受 `WX_REGION`，接著是 `REGION` 作為備援
 | WATSONX_SPACE_ID | watsonx.ai 的部署空間 ID，於 `WATSONX_DEPLOYMENT_SPACE_ID` 之後讀取
@@ -1403,11 +1440,12 @@ router_settings:
 | LITELLM_BILLING_METRICS_EXPORT_INTERVAL_MS | 以毫秒為單位的可計費請求計量推送週期。預設為 60000
 | LITELLM_BLOG_POSTS_URL | 用於擷取 LiteLLM 部落格文章 JSON 的自訂 URL。預設為 GitHub main 分支 URL
 | LITELLM_CLI_DISABLE_KEYRING | 在執行 `lite` CLI 的機器上設為 `1`、`true`、`yes` 或 `on`，可讓 CLI 不使用作業系統金鑰圈，因此來自 `lite login` 的憑證會保留在 `~/.litellm/token.json`（`0600`）中。預設為未設定，這會在可存取金鑰圈時將憑證儲存在金鑰圈中
-| LITELLM_CLI_JWT_EXPIRATION_HOURS | CLI 產生的 JWT 權杖到期時間（小時）。預設為 24 小時
+| LITELLM_CLI_JWT_EXPIRATION_HOURS | CLI 工作階段權杖到期時間（小時）。預設為 24 小時
 | LITELLM_ENABLE_CLI_LOCAL_PROXY | <SinceVersion v="1.115.0" /> 在支援 `lite local-proxy` 的閘道上，設為 `true` 以允許該命令使用 PKCE 登入，並更新其僅供推論使用的閘道憑證。預設為停用。需要 [使用 PKCE 的 CLI 瀏覽器登入](./cli_sso.md#browser-sign-in-with-pkce) |
 | LITELLM_PROXY_API_OAUTH_REDIRECT_URIS | 以逗號分隔、完全相符且受信任的 HTTPS 回呼，用於代管的 `proxy:read` 授權，允許模型清單與彙總使用量報告。預設為空。不允許管理操作或模型呼叫。請參閱 [代管應用程式登入](./cli_sso.md#hosted-app-sign-in)
 | LITELLM_PROXY_API_OAUTH_ADMIN_REDIRECT_URIS | 以逗號分隔、完全相符且受信任的 HTTPS 回呼，用於要求代管的 `proxy:admin` 授權。需要目前 `proxy_admin` 的明確同意；閘道在使用時會重新檢查角色與既有政策。預設為空。列出的應用程式也可以要求 `proxy:read`。請參閱 [代管應用程式登入](./cli_sso.md#hosted-app-sign-in)
 | LITELLM_CLI_SSO_CLAIM_MAP | `CLI_SSO_CLAIM_MAP` 的別名 — CLI SSO 歸因中繼資料的允許清單 OIDC claim
+| LITELLM_CONFIG_BUCKET_RELOAD | <SinceVersion v="1.117.0" /> 設定為 `false` 可讓以 `LITELLM_CONFIG_BUCKET_NAME` 從 bucket 讀取的設定只在啟動時載入。預設為 `true`，會在每個 `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` 間隔[重新載入 bucket 檔案](./configs#bucket-config-changes-reload-without-a-restart)
 | LITELLM_CORS_ALLOW_CREDENTIALS | 設為 `true` 以明確允許 CORS 回應中的憑證。未設定時，若 `LITELLM_CORS_ORIGINS` 為 `*`（萬用字元），系統會自動停用憑證，以避免瀏覽器安全設定錯誤地以憑證回傳任何來源
 | LITELLM_CORS_ORIGINS | 允許的 CORS 來源以逗號分隔清單指定（例如 `https://app.example.com,https://admin.example.com`）。未設定時預設為 `*`（所有來源）
 | LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY | 僅供本機開發：設為 `true` 可在 master key 未設定、為空，或具有已知不安全值時讓 proxy 啟動。與 `general_settings.dangerously_permit_weak_or_unset_master_key` 相同。**預設為 false**。[Proxy 會拒絕在已知不安全的 master key 下啟動](./master_key_rotations.md#proxy-refuses-to-start)
@@ -1423,6 +1461,8 @@ router_settings:
 | LITELLM_MODIFY_PARAMS | 設為 `true` 可讓 LiteLLM 修改請求，使提供者能接受它，與 `litellm_settings.modify_params: true` 相同。這會修改參數和訊息，例如為沒有結果的工具呼叫加入結果（請參閱 [Message Sanitization](../completion/message_sanitization)）、降低 `max_tokens` 以符合模型的限制、在先前的 assistant 工具呼叫未帶有 thinking 區塊時，在 Claude 模型上捨棄 `thinking`，以及在使用 `cached_content` 的 Gemini 請求上省略系統提示和工具，否則 Gemini 會以 400 拒絕。它是旗標，不是參數清單。任何非空值都會將它開啟，`false`、`0` 和 `no` 亦然，因此請保持未設定以將其關閉。僅從 proxy 的處理程序環境讀取，不從 config.yaml 的 `environment_variables` 讀取。預設為關閉。
 | LITELLM_EMAIL | 與 LiteLLM 帳戶關聯的電子郵件
 | LITELLM_EMAIL_FALLBACK_LINKS_ANY_USER | <SinceVersion v="1.111.0" /> 設為 `true` 可保留 JWT 和 UI SSO 登入較早的電子郵件備援。當登入依 id 找不到相符的使用者時，LiteLLM 會依電子郵件查找該使用者。**預設情況下**，該查找會略過已連結到不同登入 id 的使用者、在身分提供者傳送 `email_verified: false` 時略過相符結果，且不會以另一位使用者已有的電子郵件填入使用者的空電子郵件。設為 `true` 時，該查找會如以往一樣連結任何具有該電子郵件的使用者。**預設為 false**
+| LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS | <SinceVersion v="1.114.2" /> 設定為 `true` 可啟用 prompt 快取警示（`general_settings.prompt_cache_alerts`）、Usage 頁面上的 Prompt Caching 分頁與分析，以及 Overview 上的低快取命中橫幅。從程序環境或託管密鑰管理員讀取（最多每分鐘輪詢一次）；無法從 Admin UI 切換。**預設為 false**
+| LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION | <SinceVersion v="1.114.2" /> 設定為 `true` 可啟用[提供者成本核對](./spend_capture_rate.md)，包括 `GET /spend/capture_rate`、排程的 `spend_capture_rate_check` 作業、其 Prometheus gauge，以及 Usage 頁面分頁。從程序環境或託管密鑰管理員讀取（最多每分鐘輪詢一次）；無法從 Admin UI 切換。**預設為 false**
 | LITELLM_EVENT_LOOP | <SinceVersion v="1.109.0" /> proxy 在預設 Uvicorn 伺服器上執行的事件迴圈。`uvloop` 是 Linux 和 macOS 上的預設。設為 `asyncio` 可改為在標準程式庫 asyncio 迴圈上執行，例如為了排除 uvloop 是 worker 崩潰的原因。任何其他值會保持 uvloop，且 Windows 一律使用 Uvicorn 自己的預設。`--run_hypercorn` 一律在 asyncio 上執行，而 `--run_gunicorn` 和 `--run_granian` 會選擇自己的迴圈並忽略此變數。在 v1.108.x 上不可用。[文件](./server_tuning#event-loop)
 | LITELLM_FAVICON_URL | LiteLLM UI favicon 的自訂 URL。設定後會覆寫預設 favicon
 | LITELLM_GEMINI_DEFAULT_MAX_OUTPUT_TOKENS | <SinceVersion v="1.108.0" /> 對於未傳送輸出限制的 Gemini 聊天完成、文字完成或 Responses API 請求（透過 proxy 或 Python SDK，在 Google AI Studio 或 Vertex AI（Gemini Enterprise Agent Platform）上）的輸出 token 預算。在會回傳 continuation token 的模型上，例如 Gemini 4 Argon，[長輸出](/blog/gemini-4-argon#long-outputs) 會越過 Google 的單次請求上限持續進行，直到它用完為止，在其他模型上則是單純的輸出限制。上限為成本對照表中模型的 `max_output_tokens`，或當部署自己的 `model_info.max_output_tokens` 較低時以其為準。不適用於：成本對照表中缺少的模型，或在其中被列為聊天模型以外類型的模型（例如圖片模型）；其成本對照表條目在 `supported_output_modalities` 中未包含文字的聊天模型（例如 Lyria 音樂模型）；`modalities` 要求文字以外任何內容的請求；`extra_body` 欄位含有 snake_case `generation_config` 的請求；以 `continuation_token` 繼續的請求；要求 `max_tokens` 的 `/v1/messages`；`gemini/` 或 `vertex_ai/` 模型上的原生 `:generateContent` 路由；或 Vertex AI 批次工作。請求已帶有的任何輸出限制會優先，例如它自己的 `max_tokens`、`max_completion_tokens` 或 `max_output_tokens`，或部署的 `litellm_params.max_tokens`。零、負數或不是整數的值視為未設定。低於模型自身單次請求限制的值會讓較短的答案更早被截斷，且 thinking tokens 也會計入它。較大的值會讓非串流請求執行與答案一樣長的時間，可能超過用戶端的逾時。它限制的是輸出 tokens，不是成本，因為每次 continuation 請求都會再次傳送提示。預設為未設定
@@ -1581,6 +1621,7 @@ router_settings:
 | MICROSOFT_USERINFO_ENDPOINT | Microsoft SSO 的自訂 userinfo 端點 URL（覆寫預設的 Microsoft Graph userinfo 端點）
 | MODEL_COST_MAP_MAX_SHRINK_RATIO | 驗證擷取的模型成本對應相對於本機備份時允許的最大縮減比例。若擷取的對應小於備份的此比例，將予以拒絕。預設為 0.5
 | MODEL_COST_MAP_MIN_MODEL_COUNT | 擷取的成本對應要被視為有效時，所需包含的最少模型數量。預設為 50
+| MODEL_INFO_CACHE_SIZE | <SinceVersion v="1.117.0" /> 每個記憶體內模型資訊查詢快取將保留的模型數量上限（定價與能力資料）。如果 proxy 服務的模型數量超過此值，請調高它，這將讓 `/model/info` 等功能重複使用先前的查詢。預設為 8192。
 | MS_TEAMS_WEBHOOK_URL | Microsoft Teams 警示的傳入 webhook URL，當 `ms_teams` 位於 `general_settings.alerting` 時使用。請參閱 [MS Teams 警示](./alerting#ms-teams-webhooks)
 | NEW_RELIC_APP_NAME | 用於 New Relic AI Monitoring 整合的應用程式名稱 |
 | NEW_RELIC_LICENSE_KEY | 用於 New Relic 驗證的授權金鑰 |
@@ -1668,7 +1709,7 @@ router_settings:
 | PROXY_BATCH_WRITE_AT | 在將支出記錄批次寫入資料庫前等待的秒數。預設為 10
 | PROXY_BATCH_POLLING_INTERVAL | 在輪詢批次以檢查是否已完成前等待的秒數。預設為 3600s（1 小時）
 | PROXY_BATCH_POLLING_ENABLED | 設為 `false` 可完全停用 `CheckBatchCost` 與 `CheckResponsesCost` 背景輪詢作業。對於有大量過時受管物件的安裝，在緊急緩解時很有用。預設為 `true`
-| PROXY_CONFIG_RELOAD_INTERVAL_SECONDS | 當 `store_model_in_db` 啟用時，每個 pod 從資料庫重新載入 database 內設定的物件（模型、憑證、防護欄等）的頻率。較低的值可加快跨 pod 收斂，但會增加 DB 負載；在 proxy 啟動時套用。預設為 30
+| PROXY_CONFIG_RELOAD_INTERVAL_SECONDS | 當 `store_model_in_db` 啟用時，每個 pod 從資料庫重新載入 database 內設定的物件（模型、憑證、防護欄等）的頻率，以及以 `LITELLM_CONFIG_BUCKET_NAME` 從 bucket 讀取的設定。較低的值可加快跨 pod 收斂，但會增加 DB 負載；在 proxy 啟動時套用。預設為 30
 | PROXY_DB_LOOKUP_DEADLINE_SECONDS | 預請求 DB 查詢最多可花費的秒數，包含等待 `PROXY_DB_LOOKUP_MAX_CONCURRENCY` 閘道插槽的時間；超過後，請求會以 503 失敗，而不是停留在查詢上。預設為 10，最小值為 0.1
 | PROXY_DB_LOOKUP_MAX_CONCURRENCY | 代理同時送至 Prisma query engine 的 key-object DB 備援查詢與支出計數器重新播種查詢的最大數量。額外的查詢會在 proxy 內等待，而不是在 engine 的 HTTP client 內排隊；其每個請求的簿記會隨排隊請求數量增加，並在快取未命中突發時拖慢 event loop。預設為 25
 | PROXY_DB_LOOKUP_STALL_WINDOW_SECONDS | 查詢超過 `PROXY_DB_LOOKUP_DEADLINE_SECONDS` 後多久，`/health/readiness` 端點會回報 `"db":"stalled"`。設為 0 可停用。預設為 30

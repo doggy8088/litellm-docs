@@ -176,7 +176,7 @@ model_list:
 
 若沒有此選擇性啟用，或 `general_settings.allow_client_side_credentials: true` 全域，設定 `api_base` 或 `base_url` 的請求本文將會被拒絕，回傳 `Rejected Request: api_base is not allowed in request body`
 
-`api_key` 不需要列出。請求本文中的 `api_key` 可在任何部署上被接受，不論是否為萬用字元，且只會取代該部署針對該次請求所設定的金鑰。若要改為將使用者的金鑰作為提供者標頭傳送，例如 Anthropic 的 `x-api-key`，請參閱 [轉送 LLM 提供者驗證標頭](./forward_client_headers.md#forward-llm-provider-authentication-headers)
+`api_key` 不需要列出。請求本文中的 `api_key` 可在任何部署上被接受，不論是否為萬用字元，且只會取代該部署針對該次請求所設定的金鑰。請求本文中以 JSON 物件形式傳遞的 `api_key`，或轉送的 `x-api-key` 標頭（例如憑證文件），除非設定 `general_settings.allow_client_side_credentials: true`，否則會被拒絕 <SinceVersion v="1.114.0" />。若要改為將使用者的金鑰作為提供者標頭傳送，例如 Anthropic 的 `x-api-key`，請參閱 [轉送 LLM 提供者驗證標頭](./forward_client_headers.md#forward-llm-provider-authentication-headers)
 
 （請查看 [提供者文件](../providers/) 以了解提供者特定的認證參數 - 例如 `vertex_project`）
 

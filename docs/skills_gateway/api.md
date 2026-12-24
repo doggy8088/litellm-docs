@@ -83,7 +83,7 @@ curl --fail-with-body "$LITELLM_URL/skill-hub/skills/upload" \
   -F "version=1.0.0"
 ```
 
-從 v1.115.0-dev.2 起，您可以從私人 GitHub 或 GitLab 儲存庫匯入。在匯入請求中包含唯讀 `access_token`。LiteLLM 只會將它用於該次下載。LiteLLM 會拒絕所選資料夾中的符號連結。
+<SinceVersion v="1.115.0" /> 您可以從私人 GitHub 或 GitLab 儲存庫匯入。在匯入請求中包含唯讀 `access_token`。LiteLLM 只會將它用於該次下載。LiteLLM 會拒絕所選資料夾中的符號連結。
 
 [github-api]: /docs/skills_gateway/github_import?refresh=api#refresh-from-source
 
@@ -118,8 +118,8 @@ curl --fail-with-body "$LITELLM_URL/skill-hub/skills/pdf-summarizer/archive" \
 | 端點 | 驗證 | 用途 |
 |----------|------|---------|
 | `POST /skill-hub/skills/upload` | 可寫入的使用者 | 提交可攜式 ZIP。管理員無需審查即可發佈 |
-| `POST /skill-hub/skills/import` | 可寫入的使用者 | 提交 GitHub 或 skills.sh 快照。從 v1.115.0-dev.2 起，您也可以從 GitLab 與私人儲存庫匯入。管理員直接發佈 |
-| `POST /skill-hub/skills/{name}/refresh` | 具有存取權的可寫入使用者 | 從已儲存的 Git 來源[重新整理 GitHub 技能][github-api]。LiteLLM 在 v1.115.0-dev.2 中加入此端點 |
+| `POST /skill-hub/skills/import` | 可寫入的使用者 | 提交 GitHub 或 skills.sh 快照。也支援 GitLab 與私人儲存庫 <SinceVersion v="1.115.0" />。管理員直接發佈 |
+| `POST /skill-hub/skills/{name}/refresh` | 具有存取權的可寫入使用者 | <SinceVersion v="1.115.0" /> 從已儲存的 Git 來源[重新整理 GitHub 技能][github-api] |
 | `GET /skill-hub/skills` | LiteLLM 金鑰 | 使用 `query`、`offset` 與 `limit`（1–100）搜尋可見技能 |
 | `GET /skill-hub/skills/{name}` | LiteLLM 金鑰 | 讀取可見技能中繼資料與下載 URL |
 | `GET /skill-hub/skills/{name}/content` | LiteLLM 金鑰，或符合條件的公開存取 | 讀取原始 `SKILL.md` |

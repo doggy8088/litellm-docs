@@ -159,10 +159,13 @@ curl -X POST "http://0.0.0.0:4000/model/new" \
 | 操作 | 路由 | 備註 |
 | --- | --- | --- |
 | 列出模型 | `GET /model/info` | 回傳完整模型清單，且 API 金鑰已遮罩 |
-| 更新模型 | `PATCH /model/{model_id}/update` | 變更既有模型的 `litellm_params` 或 `model_info`。較舊的 `POST /model/update` 僅變更 `litellm_params` |
+| 更新模型 | `PATCH /model/{model_id}/update` | 變更既有模型的 `litellm_params` 或 `model_info`。請優先使用此路由，而非較舊的 `POST /model/update` |
 | 刪除模型 | `POST /model/delete` | 本文 `{"id": "<model_id>"}`，僅管理員可用。這是 POST；沒有 DELETE 動詞路由 |
 
 您在建立或更新模型時可以附加任意 `model_info` 欄位，它們會連同對應的成本與內容資料一起直接傳遞給 `GET /model/info`。這是替模型加註您自己的中繼資料（例如所屬團隊、描述或版本），並以程式方式讀回的機制。
+
+<SinceVersion v="1.115.0" /> 較舊的 `POST /model/update` 會保留您省略的已儲存 `litellm_params`。若要移除額外參數（例如 `guardrails`），請將其傳送為 `null`。對於已宣告的參數（例如 `use_in_pass_through`），`null` 會還原非 null 的預設值，或在沒有非 null 預設值時保留已儲存的值。特別是，`null` 不會清除已儲存的憑證。若要依名稱移除參數，請在 PATCH 路由上使用 `litellm_params_to_remove`。
+
 ## 拒絕非聊天模型上的聊天呼叫 {#reject-chat-calls-on-non-chat-models}
 
 <SinceVersion v="1.109.0" />

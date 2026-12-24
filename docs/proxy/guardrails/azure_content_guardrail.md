@@ -39,6 +39,8 @@ guardrails:
 </TabItem>
 <TabItem value="entra-id" label="Microsoft Entra ID">
 
+<SinceVersion v="1.115.0" />
+
 省略 `api_key`，或將它留空。LiteLLM 會從 Azure 憑證鏈取得 token，並以 `Authorization: Bearer` 傳送它。當您的組織封鎖以金鑰為基礎的 Azure AI 資源存取時，請使用此方式
 
 ```yaml

@@ -22,7 +22,7 @@ import styles from './launch.module.css';
 LiteLLM 的 **Prompt Caching Alerts** 會在使用量頁面呈現模型快取命中率、每日趨勢與低快取警告。開啟被標示的模型，檢視其記錄的使用量與可用的虛擬金鑰，再確認您的提供者的快取需求。
 
 :::note 發布資訊
-自 [PR #55251](https://github.com/BerriAI/litellm/pull/55251) 起，可從 LiteLLM `main` 的原始碼取得。升級已打包的部署前，請先查看[版本說明](/release_notes)。
+儀表板首次隨 [LiteLLM 1.114.0 版本](/release_notes/v1.114.0/v1-114-0) 推出。<SinceVersion v="1.114.2" /> 在 proxy 上設定 `LITELLM_ENABLE_EXPERIMENTAL_PROMPT_CACHE_ALERTS=true`，即可看到 Prompt Caching 分頁與 Overview 上的低快取命中橫幅。旗標關閉時，即使設定了 `general_settings.prompt_cache_alerts: true`，proxy 也會略過註冊警示回呼。
 :::
 
 {/* truncate */}

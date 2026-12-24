@@ -564,6 +564,10 @@ router_settings:
 #### 選用欄位 {#optional-fields}
 - **metadata** (object):  
   包含有關此請求的其他中繼資料（例如，`user_id` 作為不透明識別碼）。
+- **resumption** (object):  
+  向 Anthropic 要求可恢復的回應（例如 `{"type": "enabled"}`）。LiteLLM 會將它傳遞下去，並在 `anthropic/` 部署上加上 `resumption-2026-10-08` beta 標頭。Bedrock、Vertex AI 與 Azure AI 部署都會丟棄此欄位，因此請求只會以一般請求方式執行。
+- **server_timeout_minutes** (integer):  
+  Anthropic 將持續處理此請求的時間（例如 `30`）。它會在與 `resumption` 相同的部署上被轉送或丟棄，並使用相同的 beta 標頭。
 - **stop_sequences** (array of strings):  
   自訂字串序列，當在生成的文字中遇到時，會使模型停止。
 - **stream** (boolean):  

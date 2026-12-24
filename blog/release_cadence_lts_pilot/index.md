@@ -25,10 +25,10 @@ LTS 版本線適合希望停留在同一個版本、持續取得修復，而不�
 
 我們選擇 LLM 翻譯與成本追蹤，是為了讓您無需升級到較新的版本，就能以準確的定價支援新模型。
 
-試行期間，為[最近四條穩定版本線](/docs/enterprise/version_support)提供修補的政策暫停。[LTS pilot](/docs/enterprise/lts_pilot) 頁面有詳細說明。
+試行期間，為[最近四條穩定版本線](/docs/enterprise/version_support)提供修補的政策暫停。[LTS](/docs/enterprise/lts_pilot) 頁面有詳細說明。
 
 **更新（11 月 6 日）：** `lts` 映像標籤現在永遠指向最新的 LTS 版本。拉取 `docker.litellm.ai/berriai/litellm:lts` 即可停留在最新的 LTS 修補版本，或鎖定特定版本，例如 `docker.litellm.ai/berriai/litellm:1.108.2`。
 
 **更新（11 月 30 日）：** LTS 試行計畫延長至年底，至 2026 年 12 月 31 日止。
 
-**更新（2026 年 12 月 22 日）：** LTS 現在正式上路。我們計畫支援 1.108 至 2027 年 2 月中旬左右。我們預計在 2027 年 1 月下旬選定下一條 LTS 版本線，之後會確認 1.108 的結束日期。請參閱[公告](/blog/lts-official)。
+**更新（2026 年 12 月 22 日）：** LTS 現在正式上路。每 12 週會推出一條新的 LTS 版本線。下一條是 1.120，計劃在 2027 年 1 月 26 日左右推出，我們計畫支援 1.108 至 2027 年 2 月 10 日左右。請參閱[公告](/blog/lts-official)。

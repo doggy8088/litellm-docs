@@ -65,6 +65,28 @@ LiteLLM 以前會把每則 `system` 訊息提升到最上層的 `system` 提示�
 
 如果您的應用程式無法保證這一點，請優先選擇 `prefix_mismatch_behavior: drop_block`，而不是 `error`：請求仍會成功，模型會在沒有先前推理內容的情況下回答，而 `thinking_dropped` 項目會告訴您受影響的是哪個區塊
 
+## 升級前儲存的對話 {#conversations-stored-before-an-upgrade}
+
+Claude 可以在單一回合中寫入一個 thinking 區塊、一些文字、另一個 thinking 區塊與更多文字。包含 [PR #60994](https://github.com/BerriAI/litellm/pull/60994) 的 LiteLLM 版本會在 Claude 寫入的位置回傳每個 thinking 區塊，並以該順序送回，因此新的回合可以在 `/v1/responses` 與 `/v1/chat/completions` 上乾淨地重播
+
+由 Open WebUI 等用戶端從舊版 LiteLLM 儲存的回合，其 thinking 區塊沒有位置資訊。當該回合含有兩個以上的 thinking 區塊時，LiteLLM 無法重建原始順序，該對話的後續請求會回傳 400 `Invalid signature in thinking block. The block is bound to a different conversation`，即使升級後也是如此。請在模型上設定 `drop_block`，讓 Claude 捨棄它無法驗證的區塊，並在沒有該先前推理的情況下作答
+
+```yaml
+model_list:
+  - model_name: claude-opus
+    litellm_params:
+      model: anthropic/{{anthropic_large}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      thinking:
+        type: adaptive
+        block_binding:
+          prefix_mismatch_behavior: drop_block
+      extra_headers:
+        anthropic-beta: thinking-binding-controls-2026-08-01
+```
+
+相同的 `thinking` 與 `extra_headers` 設定也適用於 Vertex AI 模型。只要用戶端還能重新開啟升級前儲存的對話，就請保持此設定開啟
+
 ## 僅追加式對話 {#append-only-conversations}
 
 維持區塊綁定的規則，就是絕不編輯已經送出的內容。請將每則助理訊息完全照 LiteLLM 回傳的樣子重放，包含 `thinking_blocks`，並在結尾新增 user、tool result，以及 reminder 訊息，同時讓 `system`、`tools` 與提示變數在整個對話中保持固定。LiteLLM 對對話中間 `system` 訊息的放置、其 PII 遮罩，以及虛擬工具結果，都遵循同一條規則，因此只做追加的用戶端會在每一輪送出完全相同的前綴

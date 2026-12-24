@@ -38,7 +38,7 @@ Fable 5 是 Anthropic 首個公開提供的 Mythos 級模型，定價為 Opus 4.
 
 Fable 5 在某些雲端上需要選擇加入資料分享；提示會與 Anthropic 共用，並保留最多 30 天。
 
-- **Bedrock**：將您帳戶的資料保留模式設為 `provider_data_share`，並透過推論設定檔（`us.`、`eu.` 或 `global.` 前綴）呼叫；不支援直接以模型 ID 呼叫。
+- **Bedrock**：將您帳戶的資料保留模式設為 `aws_review`（舊版 `provider_data_share` 模式也可使用；請參閱[較新 Claude 模型的資料保留模式](/docs/providers/bedrock#data-retention-mode-for-newer-claude-models)），並透過推論設定檔（`us.`、`eu.` 或 `global.` 前綴）呼叫；不支援直接以模型 ID 呼叫。
 - **Vertex AI**：為您的專案啟用 Anthropic 資料分享，並在 Model Garden 中接受 Fable 5 條款。
 - **Azure AI Foundry**：建立 `claude-fable-5` 部署；某些訂閱上的模型 TPM 配額計量器會從 0 開始，因此您可能需要先提出配額請求。
 

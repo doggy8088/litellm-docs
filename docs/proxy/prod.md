@@ -1,6 +1,6 @@
 ---
 title: Production Best Practices
-description: 生產環境執行 LiteLLM 的檢查清單；組態、容量規劃與 worker、Redis，以及資料庫與遷移。
+description: 生產環境執行 LiteLLM 的檢查清單；安全性要點、組態、容量規劃與 worker、Redis，以及資料庫與遷移。
 ---
 
 import Tabs from '@theme/Tabs';
@@ -10,7 +10,7 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # 生產環境最佳實務 {#production-best-practices}
 
-在正式上線前，請先完成本頁內容。此頁涵蓋生產環境組態、機器容量規劃與 worker 策略、Redis，以及資料庫與遷移；各段落彼此獨立，因此也可作為既有部署的檢視清單。關於 Postgres 與 Redis 執行個體本身要配置多大（包括 AWS、Azure 與 GCP 的執行個體建議），請參閱 [資料庫容量規劃](./db_sizing.md) 與 [Redis 容量規劃](./redis_sizing.md)。若要了解更深入的容器調校，例如替代伺服器、代理層的 TLS、keepalive，以及從物件儲存載入組態，請參閱 [伺服器調校](./server_tuning.md)。
+在正式上線前，請先完成本頁內容。此頁涵蓋安全性要點、生產環境組態、機器容量規劃與 worker 策略、Redis，以及資料庫與遷移；各段落彼此獨立，因此也可作為既有部署的檢視清單。關於完整的安全性強化檢查清單（RBAC、SSO/JWT、停用環境登入、Secure cookies 與上傳限制），請配合本頁一併完成 [安全性最佳實務](./security_best_practices.md)。關於 Postgres 與 Redis 執行個體本身要配置多大（包括 AWS、Azure 與 GCP 的執行個體建議），請參閱 [資料庫容量規劃](./db_sizing.md) 與 [Redis 容量規劃](./redis_sizing.md)。若要了解更深入的容器調校，例如替代伺服器、代理層的 TLS、keepalive，以及從物件儲存載入組態，請參閱 [伺服器調校](./server_tuning.md)。
 
 <GitHubSourceCard
   items={[
@@ -29,6 +29,17 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
   ]}
 />
 
+## 安全性 {#security}
+
+在傳送生產流量之前，請先完成這些基準控制措施。完整的強化指南請參閱 [安全性最佳實務](./security_best_practices.md)。
+
+- **讓閘道遠離公開網際網路。** 將 LiteLLM 部署在私有網路（VPC 或 VNet）上，位於內部負載平衡器、私有 ingress 或 VPN 後方，並將 PostgreSQL 與 Redis 放在沒有公開端點的私有子網路上。若外部用戶端必須連到它，請在前方放置帶有 IP 允許清單或 mTLS 的反向代理或 API 閘道，限制公開的路由，並讓 Admin UI 遠離公開邊緣。請參閱[限制網路存取](./security_best_practices.md#5-restrict-network-access)與[雲端部署](./deploy/cloud/overview.md)。
+- **為登入速率限制設定 `trusted_proxy_ranges`。** 將 `general_settings.trusted_proxy_ranges` 設定為您的負載平衡器或 ingress CIDR 範圍（若用戶端直接連線，則設為 `[]`），使依 IP 的 Admin UI 登入速率限制能運作。請參閱[限制 Admin UI 登入失敗次數](./security_best_practices.md#limit-failed-admin-ui-sign-in-attempts)。
+- **停用環境認證登入與公開 API 文件。** 建立個別的 `proxy_admin` 帳號（或連接 SSO），設定 `disable_env_credential_login: true`，並設定 `NO_DOCS="True"` 與 `NO_OPENAPI="True"`，使 `/` 與 `/openapi.json` 不會在未驗證的情況下公開。請參閱[停用 Admin UI 的環境認證登入](./security_best_practices.md#disable-environment-credential-login-to-the-admin-ui)與[在正式環境中停用 API 文件](./security_best_practices.md#9-disable-api-documentation-in-production)。
+- **將主金鑰與鹽值金鑰儲存在密鑰管理員中。** 透過您的密鑰儲存區設定 `LITELLM_MASTER_KEY` 與 `LITELLM_SALT_KEY`，而非 `config.yaml`；新增模型後不要變更鹽值金鑰。請參閱[設定主金鑰](#set-a-master-key)、[設定鹽值金鑰](#set-the-salt-key)與[保護密鑰並檢閱稽核記錄](./security_best_practices.md#6-protect-secrets-and-review-audit-logs)。
+- **固定並驗證發行版本。** 部署不可變的版本標籤或映像 digest，並在推出前驗證映像簽章。請參閱[執行受支援的穩定版本](./security_best_practices.md#2-run-a-supported-stable-release)、[映像驗證](./docker_image_security.md)與[升級指南](./upgrade_guide.md)。
+- **限制儲存與匯出的內容。** 對於敏感工作負載，請關閉 prompt 儲存與訊息記錄、遮罩回呼，並為支出記錄與備份設定保留期限。請參閱[回呼遮罩](./logging.md#redact-messages-response-content)、[支出記錄儲存](./ui_logs.md)與[為敏感工作負載加入防護欄](./security_best_practices.md#8-add-guardrails-for-sensitive-workloads-optional)。
+
 ## 組態 {#configuration}
 
 ### 設定主金鑰 {#set-a-master-key}
@@ -37,15 +48,6 @@ import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 ```bash
 export LITELLM_MASTER_KEY="sk-<long-random-value>"
-```
-
-### 設定受信任的代理範圍 {#set-trusted-proxy-ranges}
-
-Admin UI 登入失敗會依來源位址限制次數（請參閱 [安全性最佳實務](./security_best_practices.md#limit-failed-admin-ui-sign-in-attempts)）。只有在代理知道哪個位址是用戶端時，此限制才會生效，因此請將 `general_settings.trusted_proxy_ranges` 設為 LiteLLM 前方負載平衡器或 ingress 的 CIDR 範圍；若用戶端直接連線，則設為 `[]`。若未設定，代理會在啟動時發出警告，且只會套用較弱的每個使用者名稱限制。
-
-```yaml
-general_settings:
-  trusted_proxy_ranges: ["10.0.0.0/8"]   # or [] when clients connect directly
 ```
 
 ### 開啟警示 {#turn-on-alerting}
@@ -71,7 +73,7 @@ general_settings:
 
 ### 調整跨 pod 的組態重新載入 {#tune-config-reload-across-pods}
 
-使用 `store_model_in_db: true` 時，每個 pod 都會透過背景工作，輪詢資料庫以與執行階段新增的組態（模型、憑證、防護欄、一般設定等）保持同步。這裡沒有跨 pod 的推送；pod 會在變更後的一個輪詢間隔內收斂。該間隔預設為 30 秒且可調整，因此若需要更快收斂可將其降低；若您在繁忙資料庫上執行許多 pod，則可將其提高以減輕負載。
+使用 `store_model_in_db: true` 時，每個 pod 都會透過背景工作，輪詢資料庫以與執行階段新增的組態（模型、憑證、防護欄、一般設定等）保持同步。這裡沒有跨 pod 的推送；pod 會在變更後的一個輪詢間隔內收斂。該間隔預設為 30 秒且可調整，因此若需要更快收斂可將其降低；若您在繁忙資料庫上執行許多 pod，則可將其提高以減輕負載。相同間隔也決定 pod 重新讀取[儲存在儲存桶中的組態](./configs#bucket-config-changes-reload-without-a-restart)的頻率。
 
 ```yaml
 general_settings:
@@ -131,14 +133,6 @@ litellm_settings:
 ```bash
 export LITELLM_LOG="ERROR"
 ```
-
-### 限制儲存與匯出的內容 {#limit-stored-and-exported-content}
-
-對於敏感工作負載，請關閉訊息記錄與 prompt 儲存，只將營運中繼資料傳送到已核准的目的地，並分別檢查例外記錄、回呼、快取與備份。請為每個儲存區設定保留期限，並以合成標記測試匯出。請參閱[回呼遮罩](./logging.md#redact-messages-response-content)、[支出記錄儲存](./ui_logs.md)，以及[安全性最佳實務](./security_best_practices.md)。
-
-### 固定並驗證發行版本 {#pin-and-verify-releases}
-
-請驗證映像簽章、核准構件，並透過您的發行管線部署不可變的 digest。請將提供者 egress 與部署權限置於您的控制之下。請參閱[映像驗證](./docker_image_security.md)與[安全性最佳實務](./security_best_practices.md)。請依照[升級指南](./upgrade_guide.md)測試相容性、維持服務容量、排空請求並準備回復。
 
 ### 停用 load_dotenv {#disable-load_dotenv}
 
@@ -308,15 +302,19 @@ spec:
 
 ## Redis {#redis}
 
-只要您執行超過一個 proxy instance，就請執行 Redis（7.0 或更新版本）。映像會使用 `REDIS_HOST`、`REDIS_PORT` 與 `REDIS_PASSWORD` 來協調 pods。圖表的 `redis` 值會設定這些變數。`general_settings.coordination_redis` 設定會覆寫這些變數。回應快取請如下方所示另行啟用。請參閱[需要 Redis 的項目](./redis_requirements.md) 了解依賴它的功能。
+只要您執行超過一個 proxy instance，就請執行 Redis（7.0 或更新版本）。映像會使用 `REDIS_HOST`、`REDIS_PORT` 與 `REDIS_PASSWORD` 來協調 pods。圖表的 `redis` 值會設定這些變數。[`general_settings.coordination_redis`](./coordination_redis.md) 設定會覆寫這些變數。回應快取請如下方所示另行啟用。請參閱[需要 Redis 的項目](./redis_requirements.md) 了解依賴它的功能。
 
 ```yaml
+general_settings:
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
+
 router_settings:
   routing_strategy: simple-shuffle # (default) - recommended for best performance
-  redis_host: os.environ/REDIS_HOST
-  redis_port: os.environ/REDIS_PORT
-  redis_password: os.environ/REDIS_PASSWORD
 
+# Optional: LLM response cache
 litellm_settings:
   cache: True
   cache_params:
@@ -325,6 +323,8 @@ litellm_settings:
     port: os.environ/REDIS_PORT
     password: os.environ/REDIS_PASSWORD
 ```
+
+`general_settings.coordination_redis` 是每個 pod 共用的 Redis，用於金鑰、使用者與團隊速率限制、平行請求限制、支出交易緩衝區、pod lock 與共用健康檢查。路由器會自動採用它來存放自己的負載平衡狀態（冷卻、基於使用量的路由），因此只有當您想將路由狀態放在不同執行個體上時，才需要 `router_settings.redis_host`、`redis_port` 與 `redis_password`。LLM 回應快取仍分開放在 `litellm_settings.cache` 與 `cache_params` 之下，啟用它是選用的。
 
 高流量部署請維持預設的 `simple-shuffle` 路由策略；基於使用量的路由會在請求路徑中加入 Redis 查詢。若要了解應配置多少 Redis，以及在每個雲端應選擇哪種代管方案，請參閱 [Redis 容量規劃](./redis_sizing.md)。
 
@@ -337,7 +337,7 @@ general_settings:
   use_redis_transaction_buffer: true
 ```
 
-使用 `litellm_pod_lock_manager_size` Prometheus 指標（哪個 pod 持有 flush lock）以及 `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauge（在記憶體與 Redis 中等待的 spend 更新；`_daily_` 變體會追蹤每位 user 的每日彙總）來監控它。如果您在負載下看到 `Got exception from REDIS No connection available`，請提高您的 Redis `max_connections` 中的 `cache_params`。
+使用 `litellm_pod_lock_manager_size` Prometheus 指標（哪個 pod 持有 flush lock）以及 `litellm_in_memory_spend_update_queue_size` / `litellm_redis_spend_update_queue_size` gauge（在記憶體與 Redis 中等待的 spend 更新；`_daily_` 變體會追蹤每位 user 的每日彙總）來監控它。如果您在負載下看到 `Got exception from REDIS No connection available`，請提高[協調 Redis](./coordination_redis.md)上的 `max_connections`，緩衝區會獨立於回應快取使用它。
 
 ## 資料庫與 migrations {#database-and-migrations}
 

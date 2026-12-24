@@ -10,12 +10,12 @@
 
 ### 設定 {#configuration}
 
-#### JWT 權杖到期時間 {#jwt-token-expiration}
+#### 權杖到期時間 {#jwt-token-expiration}
 
 預設情況下，CLI 驗證權杖會在 **24 小時**後過期。您可以在啟動 LiteLLM Proxy 時，透過設定 `LITELLM_CLI_JWT_EXPIRATION_HOURS` 環境變數來自訂這個到期時間：
 
 ```bash
-# Set CLI JWT tokens to expire after 48 hours
+# Set CLI tokens to expire after 48 hours
 export LITELLM_CLI_JWT_EXPIRATION_HOURS=48
 litellm --config config.yaml
 ```
@@ -170,7 +170,7 @@ You can now use the CLI without specifying --api-key
 
 key 與 refresh token 都會存入您的作業系統 keychain，也就是 `lite login` 存放 key 的地方，而記錄的其餘部分會存入 `~/.litellm/token.json`（模式 `0600`）。除了 `base_url`、`user_id` 與 `user_role` 欄位以外，`lite login` 寫入的 `--pkce` 記錄也包含 `expires_at`、`client_id`、`token_endpoint`、`revocation_endpoint`、`resource` 與 `team_id`，這些都無法單獨讓任何人取得 key。在沒有可用 keychain 的機器上，key 與 refresh token 會退回到同一個檔案，而 `lite login` 也會說明這一點；只要是這種情況，請將 `~/.litellm/token.json` 視為敏感資訊，因為任何能讀取它的人都可以用 refresh token 交換出可用的 key。使用較早 `lite` 進行的 `--pkce` 登入，會讓其 refresh token 留在檔案中，直到下一次 `lite` 指令讀取它並將其移入 keychain 為止
 
-key 會在 `LITELLM_CLI_JWT_EXPIRATION_HOURS` 後到期（預設為 24 小時，請參閱 [JWT Token Expiration](#jwt-token-expiration)）。到期時您不需要再次登入：下一個需要該 key 的 `lite` 指令會使用 refresh token 進行更新並儲存新的配對。每次更新都會輪替 refresh token，而已使用過的 refresh token 會被拒絕
+key 會在 `LITELLM_CLI_JWT_EXPIRATION_HOURS` 後到期（預設為 24 小時，請參閱 [權杖到期時間](#jwt-token-expiration)）。到期時您不需要再次登入：下一個需要該 key 的 `lite` 指令會使用 refresh token 進行更新並儲存新的配對。每次更新都會輪替 refresh token，而已使用過的 refresh token 會被拒絕
 
 ### 從其他工具使用該憑證 {#use-the-credential-from-other-tools}
 

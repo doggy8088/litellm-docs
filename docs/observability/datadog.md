@@ -125,6 +125,24 @@ Datadog 上的預期輸出
 
 <Image img={require('../../img/dd_small1.png')} />
 
+### 工作階段 {#sessions}
+
+<SinceVersion v="1.117.0" /> 當請求帶有工作階段 id 時，例如在 `x-litellm-session-id` 標頭中，LiteLLM 會將它以 `session_id` 傳送到 LLM Observability span 上，因此 Datadog 會將同一段對話的呼叫分組。沒有工作階段 id 的請求傳送時不會帶此欄位。`x-litellm-trace-id` 的值不會用作工作階段。
+
+```shell
+curl --location 'http://0.0.0.0:4000/chat/completions' \
+    --header 'Content-Type: application/json' \
+    --header 'x-litellm-session-id: my-session-1' \
+    --data '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "what llm are you"}]
+}'
+```
+
+### 決策呼叫 {#decision-calls}
+
+<SinceVersion v="1.117.0" /> 對於[決策](../decisions)呼叫，span 輸出包含呼叫者收到的答案，span 中繼資料則帶有 `decision_confidence`，其中每個回傳 `confidence` 的問題有一個數字。鍵是問題名稱。若問題沒有名稱，或兩個問題共用一個名稱，鍵就是問題的位置（`"0"`、`"1"`）。開啟[遮罩](#redacting-messages-and-responses)時，span 不會帶答案，也不會帶 `decision_confidence`。
+
 ### 遮罩訊息與回應 {#redacting-messages-and-responses}
 
 本節說明如何在 Datadog LLM Observability 的已記錄負載中，從訊息與回應中遮罩敏感資料。

@@ -70,6 +70,29 @@ model_list:
 </TabItem>
 </Tabs>
 
+## 較新 Claude 模型的資料保留模式 {#data-retention-mode-for-newer-claude-models}
+
+Bedrock 上某些近期的 Anthropic 模型，必須先將您 AWS 帳戶的資料保留模式設定為 `aws_review` 才能執行。AWS 列出 Claude Fable 5、Claude Fable 5.1、Claude Fable 5.2 與 Claude Opus 5.6 為需要此設定的模型。Claude Fable 5 之前發佈的 Claude 模型不需要它。此設定位於 AWS，因此 LiteLLM 無法代您設定，LiteLLM 升級也不會變更它。
+
+在您設定該模式之前，Bedrock 會以 `ValidationException` 拒絕對這些模型的每個請求，LiteLLM 會將其回傳為 `400`：
+
+```text
+litellm.BadRequestError: BedrockException - {"message":"data retention mode 'default' is not available for this model"}
+```
+
+在 LiteLLM 傳送請求的每個區域（部署的 `aws_region_name`），使用獲准呼叫 `bedrock:PutAccountDataRetention` 的憑證，透過 AWS CLI 設定該模式：
+
+```bash
+aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+
+# check the current mode
+aws bedrock get-account-data-retention --region us-east-1
+```
+
+在 `aws_review` 之下，AWS 會將這些模型的輸入與輸出保留在 AWS 內最多 30 天，並可審查它們，因為 Anthropic 要求人工審查作為存取條件。AWS 不會將它們傳送給 Anthropic。不需要審查的模型維持其通常的處理方式。如果您已設定舊版的 `provider_data_share` 模式，它仍然有效，您不需要變更它。
+
+此設定依區域與端點適用。[`bedrock_mantle/` 路由](./bedrock_mantle.md) 使用的 bedrock-mantle 端點保留獨立的設定，而 Bedrock 專案可以覆寫帳戶模式，因此您可以將審查限制在單一專案。如果您的組織無法允許保留，請向您的 AWS 帳戶團隊詢問這些模型的零資料保留。完整的模型清單、mantle 與專案指令以及 IAM 控制，請參閱 AWS 文件中的 [Data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)。
+
 ## 用法 {#usage}
 
 <a target="_blank" href="https://colab.research.google.com/github/BerriAI/litellm/blob/89a6b5fbb26b632ef0faf633b0d3cf317d73deaa/cookbook/LiteLLM_Bedrock.ipynb">
@@ -1231,6 +1254,8 @@ LiteLLM 也支援 OpenAI 風格的 `service_tier` 參數，並會如以下表格
 
 此表格也適用於 `bedrock/invoke/` Nova 模型（LiteLLM 會在 `X-Amzn-Bedrock-Service-Tier` 標頭中傳送層級）。它也適用於 `bedrock/invoke/` Qwen 模型，以及 Ministral 3、Magistral、Devstral 2、Voxtral 與 Mistral Large 3 模型（層級會以字串形式放在請求本文中，首次出現在 `v1.114.0-rc.1`）。<SinceVersion v="1.114.0" /> `bedrock/invoke/` Kimi 模型會將 `service_tier` 原樣傳送給 Bedrock，不套用表格、不回傳 400，且 `drop_params` 不會預先將其移除（不過下述重試仍適用於這些模型）。其他 `bedrock/invoke/` 模型（包括 Claude 與較舊的 Mistral 模型，例如 `mistral.mistral-large-2407-v1:0`），以及 `bedrock/mantle/` 與 `bedrock/claude_platform/` 模型，在 `/v1/chat/completions` 上不接受 `service_tier`，因此它們只會收到一般的 unsupported-param 400，或在 `drop_params` 開啟時被移除。在 `/v1/messages` 上，LiteLLM 一律會為 Bedrock Invoke 上的 Claude 模型移除 `service_tier`（這也是沒有路由前綴的 `bedrock/` Claude 模型在該處採用的路由），而 `bedrock/mantle/` Claude 模型則會將其原樣傳送給 Bedrock。
 
+在[原生 Chat Completions 路由](#native-chat-completions-route)上，對於其[模型成本對照表](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json)項目具有 `input_cost_per_token_ultrafast` 的任何模型（例如 `us.openai.gpt-6.2-astra`），`"ultrafast"` 也會原樣傳送給 Bedrock，請求隨後會以 ultrafast 費率計費。該路由上的所有其他模型，以及 Converse 上的所有模型，仍將 `"ultrafast"` 視為「任何其他值」。
+
 對 Bedrock 原生 Responses 路由上 GPT 模型的 `/v1/responses` 呼叫，只會將 `service_tier` 原樣傳送給 Bedrock，因此在該情況下，表格、400 與下述重試都不適用。`bedrock/openai/` 匯入模型路由上的模型也會收到照原樣寫入的值（不套用表格、不回傳 400），不過下述重試仍適用於這些模型。
 
 透過 `/v1/files` 上傳的批次中的各列會在上傳時進行檢查 <SinceVersion v="1.111.0" />，在 1.108.x LTS 線上則為 `v1.108.26`。Nova 或 Claude 列不接受層級，而 OpenAI 格式模型（例如 gpt-oss）的列接受不區分大小寫的 `default`、`flex` 或 `priority`，其中 `standard` 與 `standard_only` 會以 `default` 傳送。`"auto"` 在每一列上都可通過，且不傳送層級；其他任何層級都會使上傳失敗並回傳 400，且會標明檔案行號，除非 `drop_params` 已開啟。
@@ -2214,7 +2239,7 @@ general_settings:
 
 `AWS_BEDROCK_RUNTIME_ENDPOINT` 環境變數在每種路由上的優先順序不同，而其相對於 `api_base` 的順序與 v1.112.0 之前相同。在 `/v1/responses` 上，部署自己的 `api_base` 優先於它。在原生 Chat Completions 上，它優先於不是完整 `/chat/completions` URL 的 `api_base`。在 Converse 上（包括原生模型在每次請求時回退到 Converse），它優先於任何 `api_base`。因此，若環境變數已設定，且您在 `api_base` 中有 `https://gateway.example.com` 這類裸主機，則您的 chat 呼叫會前往環境變數中的主機，而 Responses 呼叫則會前往 `api_base`。自 v1.112.0 與 v1.108.16 起，如上例在部署上設定 `aws_bedrock_runtime_endpoint`，將使原生 Chat Completions、Converse 與 `/v1/responses` 皆保留在該單一主機上。
 
-原生路徑上的不同之處：`background` 會被移除並記錄 proxy 警告，因為 bedrock-runtime 會拒絕它，而橋接層本來也不會轉送。<SinceVersion v="1.113.3" /> `web_search` 工具會連同其選項完整轉送至 bedrock-runtime；較早版本會將其移除並記錄警告。當呼叫者的 IAM 角色授予 `bedrock-websearch:InvokeSearch` 時，Bedrock 會執行 `web_search`。沒有該權限、且其用戶端預設傳送 `web_search` 的呼叫者（例如 Codex），會收到 Bedrock 的 403 錯誤，與 Bedrock Mantle 相同。`file_search` 會保留 LiteLLM 的模擬。遠端 `http(s)` 圖片 URL、在 `input_image` 區塊中、在 `function_call_output` 清單中，以及在 `computer_call_output` 截圖中的內容，會被下載並內嵌為 data URI，因為 bedrock-runtime 只接受 `data:` 和 `s3://` 圖片。串流運作方式與 OpenAI 相同。
+原生路徑上的不同之處：`background` 會被移除並記錄 proxy 警告，因為 bedrock-runtime 會拒絕它，而橋接層本來也不會轉送。<SinceVersion v="1.113.3" /> `web_search` 工具會連同其選項完整轉送至 bedrock-runtime；較早版本會將其移除並記錄警告。當呼叫者的 IAM 角色授予 `bedrock-websearch:InvokeSearch` 時，Bedrock 會執行 `web_search`。沒有該權限、且其用戶端預設傳送 `web_search` 的呼叫者（例如 Codex），會收到 Bedrock 的 403 錯誤，與 Bedrock Mantle 相同。<SinceVersion v="1.117.0" /> Bedrock 只在 `us-east-1`、`us-east-2`、`us-west-2` 與 `us-gov-west-1` 執行 `web_search`。在任何其他區域，請求會以 Bedrock 的 400 錯誤失敗，除非開啟 `drop_params`，在此情況下 LiteLLM 會移除 `web_search` 工具，模型會在不搜尋的情況下回答。`file_search` 會保留 LiteLLM 的模擬。遠端 `http(s)` 圖片 URL、在 `input_image` 區塊中、在 `function_call_output` 清單中，以及在 `computer_call_output` 截圖中的內容，會被下載並內嵌為 data URI，因為 bedrock-runtime 只接受 `data:` 和 `s3://` 圖片。串流運作方式與 OpenAI 相同。
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -2539,7 +2564,7 @@ response = embedding(
 
 ## 圖片生成 {#image-generation}
 
-請參閱 [Bedrock 圖像生成](./bedrock_image_gen)，以在 Bedrock 上使用 Stable Diffusion 與 Amazon Nova Canvas 模型。
+請參閱 [Bedrock 圖像生成](./bedrock_image_gen)，以在 Bedrock 上使用 Stability AI 模型。
 
 ## Rerank API {#rerank-api}
 

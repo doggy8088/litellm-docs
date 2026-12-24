@@ -84,6 +84,8 @@ model_list:
 | `x-litellm-model-id` | `7c9f2a1b3d8e4f0a2c6b5d9e1f3a7b8c` | 哪一列部署；與 `/v1/model/info?litellm_model_id=...` 搭配使用。 |
 | Response body `model` | often `my-chat-model` | 通常會重新標記以符合 client；上游 id 仍保留在設定中。 |
 
+若要在所有部署中回傳上游模型名稱而非所請求的別名，請設定 `general_settings.return_raw_model_name: true` <SinceVersion v="1.114.0" />。LiteLLM 只會移除它自己加上的提供者前綴，因此本身已包含斜線的上游模型名稱會保持不變。
+
 ### 自動路由的請求 {#auto-routed-requests}
 
 對於送往 [自動路由器](./auto_routing.md) 的請求，主體 `model` 是用戶端呼叫的路由別名，而上方標頭仍會標示實際回應的部署。無法讀取回應標頭的用戶端（包括串流消費者）可以在路由器上設定 `return_raw_model_name`，改為在主體 `model` 欄位中取得已選取的 tier；請參閱[從回應讀取已選取的模型](./auto_routing.md#reading-the-picked-model-from-the-response)。

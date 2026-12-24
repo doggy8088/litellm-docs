@@ -1224,7 +1224,7 @@ proxy 會針對每組不同的憑證快取一個 tracer provider，最多同時 
 | 環境變數 | `callback_settings.otel` 下的 YAML 鍵 | 控制什麼 |
 | --- | --- | --- |
 | `LITELLM_OTEL_EXCLUDED_SERVICES` | `excluded_services` | 要排除的資料儲存，包括請求內部的。環境變數使用 `redis,postgres`，或使用 YAML 清單。預設為空。 |
-| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | `tenant`（預設）：僅限金鑰/團隊目的地。`operator`：僅限 proxy 全域 exporter。`all`：兩者皆是。 |
+| `LITELLM_OTEL_EXCLUDED_SERVICES_SCOPE` | `excluded_services_scope` | <SinceVersion v="1.115.0" /> `tenant`（預設）：僅限金鑰/團隊目的地。`operator`：僅限 proxy 全域 exporter。`all`：兩者皆是。 |
 | `LITELLM_OTEL_EMIT_BACKGROUND_SERVICE_SPANS` | `emit_background_service_spans` | 獨立設為 `false`，以抑制獨立的服務與工作 span，包括回應後的根節點，對 operator 與 tenant 皆適用。預設為 `true`。 |
 
 例如，從兩個目的地都排除 Redis 與 Postgres：

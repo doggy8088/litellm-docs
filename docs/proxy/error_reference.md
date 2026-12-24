@@ -76,7 +76,7 @@
 | `type` | string | 永遠是 `"error"` |
 | `error.type` | string | 對應 HTTP 狀態的 Anthropic 錯誤類型，見下方表格 |
 | `error.message` | string | 與 OpenAI 形狀路由針對此錯誤回傳的訊息相同 |
-| `error.litellm_error_type` | string | 選用。僅在 Messages 處理器之前拋出的錯誤上設定，值為 OpenAI 形狀路由放在 `error.type` 中的 LiteLLM 錯誤類型，例如 `budget_exceeded`、`team_model_access_denied` 或 `token_not_found_in_db`。若只會重複 `error.type` 或該狀態的預設類型，則會省略 |
+| `error.litellm_error_type` | string | 選用。在 Messages 處理器之前拋出的錯誤，以及每次模型存取拒絕上設定，值為 OpenAI 形狀路由放在 `error.type` 中的 LiteLLM 錯誤類型（例如 `budget_exceeded`、`team_model_access_denied`、`token_not_found_in_db`）。若只會重複 `error.type` 或該狀態的預設類型，則會省略。 |
 | `request_id` | string | 選用。請求的 `x-request-id` 標頭值，僅在用戶端有送出時才會出現。當串流請求在閘道呼叫提供者之後失敗時，此欄位會缺失。`/anthropic/` 路由上的提供者錯誤則會改為帶有 Anthropic 自身的 `request_id`，如下所述 |
 | `error.provider_specific_fields` | object | 選用。與 OpenAI 形狀主體所帶有的提供者細節相同 |
 | `error.litellm_call_id` | string | 選用。當 `general_settings.include_call_id_in_error_body` 開啟時才設定。請參閱 [回報問題](#reporting-a-problem) |
@@ -111,9 +111,11 @@
 | 408，以及任何其他 5xx | `api_error` |
 | 任何其他 4xx，例如 422 預算拒絕 | `invalid_request_error` |
 
+模型存取拒絕在這些路由上會回傳 404 `not_found_error` <SinceVersion v="1.117.0" />（這是 Anthropic 自身 API 對其不提供的模型名稱所回傳的狀態）。這適用於未被允許使用所請求模型的金鑰、團隊、使用者、客戶、組織、專案或代理程式，以及團隊、角色或範圍不允許使用該模型的 JWT。`error.litellm_error_type` 仍會指出閘道類型（例如 `team_model_access_denied` 或 `customer_model_access_denied`）。自 1.117.0 起，團隊不允許使用該模型的 JWT 在每條路由上都會得到 `team_model_access_denied`，而角色或範圍不允許的則得到 `key_model_access_denied`（較舊版本給的是 `auth_error`）。Claude Code（已在 2.1.337 與 2.1.341 上測試）會將其 `apiKeyHelper` 金鑰上的 403 視為已到期的憑證，並重新執行 helper 數分鐘。在 404 時，它只會顯示自身提示一次（要求使用者用 `/model` 選擇另一個模型），然後不再重試。較舊版本原本會回傳 403（1.85.0 之前，金鑰、團隊、使用者、組織與專案拒絕為 401），因此任何捕捉 Anthropic SDK 的 `PermissionDeniedError` 來處理被拒模型的程式碼，自 1.117.0 起也必須捕捉 `NotFoundError`，而且只要其任一 proxy 仍在執行較舊版本，就應該同時捕捉兩者。OpenAI 形狀路由對於 proxy 本身拒絕的模型仍回傳 403。透過 Anthropic 路由將請求轉送到另一個 LiteLLM proxy 的 proxy，會在每條路由上回傳該 proxy 的 404。
+
 `/anthropic/` 路由沒有 Messages 處理器，因此閘道在這些路由上的自身錯誤（包括速率限制）都使用此表格，並帶有 `error.litellm_error_type`
 
-在 `/v1/messages`、count_tokens 與 `/claude_code_gateway` 路由上，處理器處理請求時拋出的錯誤（例如閘道速率限制、提供者拒絕、逾時或未知模型名稱），在 400、401、403、404、413、429、500 與 529 時帶有 Anthropic 的類型，而在任何其他狀態（包括 402、409 與 504）時則為 `api_error`。這些錯誤不帶有 `error.litellm_error_type`。提供者錯誤仍會在 `error.message` 中指出提供者，與 OpenAI 形狀路由上的做法相同；例外是串流請求中提供者逾時或中斷連線的情況，說明請參閱 [串流錯誤](#streaming-errors)：
+在 `/v1/messages`、count_tokens 與 `/claude_code_gateway` 路由上，處理器處理請求時拋出的錯誤（例如閘道速率限制、提供者拒絕、逾時或未知模型名稱），在 400、401、403、404、413、429、500 與 529 時帶有 Anthropic 的類型，而在任何其他狀態（包括 402、409 與 504）時則為 `api_error`。這些錯誤不帶有 `error.litellm_error_type`，上述模型存取拒絕除外。提供者錯誤仍會在 `error.message` 中指出提供者，與 OpenAI 形狀路由上的做法相同；例外是串流請求中提供者逾時或中斷連線的情況，說明請參閱 [串流錯誤](#streaming-errors)：
 
 ```json
 {
@@ -211,8 +213,8 @@ LiteLLM's normalized class              the provider that actually failed
 |---|---|---|---|
 | 400 | 兩者皆可 | 請求格式錯誤、未知模型名稱、超出 context window，或內容政策違規。閘道端的 400 會在 `error.param` 中標出缺少的參數 | 否，請修正請求 |
 | 401 | 兩者皆可 | 閘道：虛擬金鑰未知或已過期。提供者：為該 deployment 設定的憑證被拒絕 | 否 |
-| 403 | 閘道 | 該金鑰、團隊、使用者或組織未被允許使用所請求的模型、工具或 vector store | 否 |
-| 404 | 兩者皆可 | 所請求的模型或路由不存在 | 否 |
+| 403 | 閘道 | 存取限制會阻止呼叫者使用所請求的模型或工具，[閘道錯誤類型](#gateway-error-types)會指出是哪一項限制。自 1.117.0 起，[Anthropic Messages 路由](#errors-on-the-anthropic-messages-routes)上的模型拒絕會回傳 404。 | 否 |
+| 404 | 兩者皆可 | 所請求的模型或路由不存在。自 1.117.0 起，呼叫者未被允許使用該模型時，Anthropic Messages 路由也會回傳 404。 | 否 |
 | 408 | 兩者皆可 | 呼叫已超過目前生效的逾時時間。訊息會同時回報設定的逾時與已經過的時間 | 是，搭配 backoff |
 | 422 | 兩者皆可 | 閘道：金鑰、團隊、使用者或標籤的支出上限已達到（`budget_exceeded`）。提供者：提供者接受了請求的結構，但無法處理其內容 | 否 |
 | 429 | 兩者皆可 | 已超出速率限制。請參見下方的 [這是哪一種 429？](#which-429-is-this) | 是，並遵守 `retry-after` |
@@ -230,10 +232,10 @@ LiteLLM's normalized class              the provider that actually failed
 |---|---|---|---|
 | `token_not_found_in_db` | 401 | 虛擬金鑰不存在 | 以 `/key/generate` 發出金鑰 |
 | `expired_key` | 401 | 該金鑰的 `expires` 時間戳記已過 | 發出新金鑰，或使用 `/key/update` 延長這個金鑰 |
-| `auth_error` | 401 | 一般性驗證失敗，包括 JWT 驗證失敗 | 檢查憑證，以及 JWT 驗證時的 issuer 設定 |
+| `auth_error` | 401 或 403 | 一般性驗證失敗，包括 JWT 驗證失敗與 JWT 拒絕（例如沒有團隊的權杖） | 檢查憑證，以及 JWT 驗證時的 issuer 設定 |
 | `auth_provider_unavailable` | 503 | 驗證請求所需的身分提供者，例如其 JWKS 端點，不可連線 | 檢查至身分提供者的網路可達性 |
-| `key_model_access_denied` | 403 | 該金鑰的 `models` 清單未包含所請求的模型 | 將模型加入金鑰，或呼叫 `/v1/models` 以查看該金鑰可使用哪些項目 |
-| `team_model_access_denied`, `user_model_access_denied`, `org_model_access_denied`, `project_model_access_denied` | 403 | 同樣的限制套用在團隊、使用者、組織或專案層級 | 在該類型所命名的物件上授與存取權 |
+| `key_model_access_denied` | 403，或自 1.117.0 起在 [Anthropic Messages 路由](#errors-on-the-anthropic-messages-routes)上為 404 | 該金鑰的 `models` 清單未包含所請求的模型，或 JWT 的角色或範圍不允許它 | 將模型加入金鑰，或呼叫 `/v1/models` 以查看該金鑰可使用哪些項目 |
+| `team_model_access_denied`, `user_model_access_denied`, `customer_model_access_denied`, `org_model_access_denied`, `project_model_access_denied`, `agent_model_access_denied` | 403，或自 1.117.0 起在 Anthropic Messages 路由上為 404 | 同樣的限制套用在團隊（包括 JWT 的團隊）、使用者、客戶、組織、專案或代理程式層級 | 在該類型所命名的物件上授與存取權 |
 | `tool_access_denied` | 403 | 所請求的工具不在該金鑰或團隊的 allowed-tools 清單中 | 將工具加入允許清單 |
 | `key_vector_store_access_denied`, `team_vector_store_access_denied`, `user_vector_store_access_denied`, `org_vector_store_access_denied` | 401 | 呼叫者不得使用所請求的 vector store | 將該 store 加入該類型所命名物件上的 `object_permission.vector_stores` |
 | `team_member_permission_error` | 401 | 呼叫者缺少執行此管理動作所需的 team-member 權限 | 請 team admin 執行，或授與該權限 |

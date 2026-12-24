@@ -324,6 +324,10 @@ MCP 代理的 `/v1/mcp/server/oauth/<server_id>/authorize` 端點會驗證呼叫
 
 `PROXY_BASE_URL` 是入口部署的正確逃逸閥，因為營運者是透過帶外方式宣告代理程式的真實公開來源，而不是要求代理程式從攻擊者可能可設定的標頭推斷。此檢查本身不會放寬。
 
+### 對外 OAuth 端點驗證與重新導向 {#outbound-oauth-endpoint-validation-and-redirects}
+
+<SinceVersion v="1.112.9" /> 對已探索的 MCP OAuth 端點（權杖、註冊、授權、JWKS 與權杖交換 URL）發出的對外請求，會以 SSRF 防護進行驗證並釘選至其解析出的 IP 位址，並遵循 `user_url_validation` 與 `user_url_allowed_hosts`（請參閱 [config settings](./proxy/config_settings.md#litellm_settings---reference)）。MCP OAuth POST 請求的 HTTP 重新導向預設停用，僅在 `user_url_validation` 為 `false` 時才會跟隨；驗證探測僅在重新導向停留在伺服器的起始來源時才跟隨，JWKS 擷取僅在停留在核發者來源時才跟隨。由管理員明確設定的 OAuth 端點 URL（`config.yaml` 中或透過管理員 MCP 伺服器端點設定的 `token_url`、`registration_url`、`token_exchange_endpoint` 與 `id_jag_resource_token_endpoint`）會依設定受信任。
+
 ## 機器對機器（M2M）驗證 {#machine-to-machine-m2m-auth}
 
 LiteLLM 會使用 `client_credentials` 授權，自動擷取、快取並重新整理 OAuth2 權杖。無需手動管理權杖。

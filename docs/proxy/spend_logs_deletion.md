@@ -39,11 +39,14 @@ general_settings:
   maximum_spend_logs_cleanup_target_size: "20GB"   # Delete the oldest rows until they hold less than this
   maximum_spend_logs_size_check_interval: "1d"     # How often the size is checked (ignored when the cron above is set)
 
-litellm_settings:
-  cache: true
-  cache_params:
-    type: redis
+  # Optional: Redis for distributed locking across multiple proxy instances
+  coordination_redis:
+    host: os.environ/REDIS_HOST
+    port: os.environ/REDIS_PORT
+    password: os.environ/REDIS_PASSWORD
 ```
+
+請參閱 [Coordination Redis](./coordination_redis.md)，了解叢集、Sentinel 與環境變數選項。
 
 ### 作業執行時機 {#when-the-job-runs}
 

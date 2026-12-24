@@ -19,7 +19,7 @@ import TabItem from '@theme/TabItem';
 
 # AWS Bedrock `ValidationException` (400) {#aws-bedrock-validationexception-400}
 
-當請求超出模型的上下文視窗、包含目標 Bedrock 模型不支援的參數、對所選區域使用無效的模型識別字，或違反嚴格的訊息排序規則（例如 Claude `thinking` 區塊或 `tool_use` / `tool_result` 配對）時，AWS Bedrock 回傳 `ValidationException`（HTTP `400`）。
+當請求超出模型的上下文視窗、包含目標 Bedrock 模型不支援的參數、對所選區域使用無效的模型識別字、呼叫帳戶資料保留模式不允許的模型，或違反嚴格的訊息排序規則（例如 Claude `thinking` 區塊或 `tool_use` / `tool_result` 配對）時，AWS Bedrock 回傳 `ValidationException`（HTTP `400`）。
 
 ## 錯誤負載 {#error-payload}
 
@@ -109,6 +109,16 @@ except litellm.BadRequestError as e:
 
 </TabItem>
 </Tabs>
+
+## 修復：data retention mode 'default' is not available for this model {#fix-data-retention-mode-default-is-not-available-for-this-model}
+
+如果錯誤指出 `data retention mode 'default' is not available for this model`，表示該模型需要您的帳戶尚未設定的 AWS 資料保留模式。AWS 列出 Claude Fable 5、Fable 5.1、Fable 5.2 與 Opus 5.6 為需要此模式的模型。請在 LiteLLM 呼叫的每個區域，於 AWS 將模式設定為 `aws_review`；沒有任何 LiteLLM 設定能改變這一點。指令及其對您資料的意義，請參閱[較新 Claude 模型的資料保留模式](/docs/providers/bedrock#data-retention-mode-for-newer-claude-models)。
+
+```bash
+aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+```
+
+## 修復：on-demand throughput isn't supported {#fix-on-demand-throughput-isnt-supported}
 
 如果錯誤對較新的 Bedrock 模型提及 `on-demand throughput isn't supported`，請使用跨區域推論設定檔 ID（`bedrock/us.anthropic.<model>` 或 `bedrock/eu.anthropic.<model>`），而非裸的區域基礎模型 ID。
 

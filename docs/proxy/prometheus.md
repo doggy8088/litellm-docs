@@ -353,7 +353,7 @@ curl http://localhost:4000/health/backlog \
 
 | 指標名稱          | 說明                          |
 |----------------------|--------------------------------------|
-| `litellm_proxy_failed_requests_metric`             | proxy 回應失敗的總數 - 用戶端未從 litellm proxy 取得成功回應。標籤：`"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`          |
+| `litellm_proxy_failed_requests_metric`             | proxy 回應失敗的總數 - 用戶端未從 litellm proxy 取得成功回應。標籤：`"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "user_email", "exception_status", "exception_class", "route", "client_ip", "user_agent", "model_id", "api_provider"`。另包含 `service_tier` <SinceVersion v="1.115.0" />。 |
 | `litellm_proxy_total_requests_metric`             | 傳送至 proxy server 的請求總數 - 追蹤用戶端請求數量。標籤：`"end_user", "hashed_api_key", "api_key_alias", "requested_model", "team", "team_alias", "user", "status_code", "user_email", "route", "client_ip", "user_agent", "model_id", "api_provider"`。可選地包含 `"stream"` — 請參閱 [發出 Stream 標籤](#emit-stream-label)。          |
 
 ### 回呼記錄指標 {#callback-logging-metrics}
@@ -391,7 +391,7 @@ curl http://localhost:4000/health/backlog \
 | 指標名稱          | 描述                          |
 |----------------------|--------------------------------------|
 | `litellm_guardrail_requests_total` | 防護欄呼叫總次數。標籤：`"guardrail_name", "status", "hook_type"` |
-| `litellm_guardrail_actions_total` | 防護欄採取的動作總次數（`masked`、`blocked`、`passed`、`flagged`、`intervened` 或 `error`）。預設標籤：`"guardrail_name", "action", "team_alias", "hook_type"`。選用標籤：`"pattern_name"`、`"api_key_alias"`。 |
+| `litellm_guardrail_actions_total` | <SinceVersion v="1.115.0" /> 防護欄採取的動作總次數（`masked`、`blocked`、`passed`、`flagged`、`intervened` 或 `error`）。預設標籤：`"guardrail_name", "action", "team_alias", "hook_type"`。選用標籤：`"pattern_name"`、`"api_key_alias"`。 |
 | `litellm_guardrail_errors_total` | 防護欄執行期間遇到的錯誤總次數。標籤：`"guardrail_name", "error_type", "hook_type"` |
 | `litellm_guardrail_latency_seconds` | 防護欄執行延遲（秒）的直方圖。標籤：`"guardrail_name", "status", "error_type", "hook_type"` |
 
@@ -476,7 +476,7 @@ litellm_settings:
 
 | 指標名稱          | 描述                          |
 |----------------------|--------------------------------------|
-| `litellm_spend_capture_rate`       | LiteLLM 擷取為花費的提供者帳單占比，計算範圍為 [scheduled capture-rate check](spend_capture_rate) 的視窗（已擷取花費 / 提供者帳單）。當最後一次檢查未產生速率時，以及在已配置資料庫但未設定該檢查的每個 proxy 上，`NaN`。標籤：`"api_provider"` |
+| `litellm_spend_capture_rate`       | LiteLLM 擷取為花費的提供者帳單占比，計算範圍為 [scheduled capture-rate check](spend_capture_rate) 的視窗（已擷取花費 / 提供者帳單）。當最後一次檢查未產生速率時，以及在已配置資料庫但未設定該檢查、或未將 `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION` 設定為 `true` <SinceVersion v="1.114.2" /> 的每個 proxy 上，`NaN`。標籤：`"api_provider"` |
 
 ### 部署狀態  {#deployment-state}
 | 指標名稱          | 描述                          |

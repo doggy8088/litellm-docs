@@ -67,6 +67,8 @@ general_settings:
 
 如需主機比對與優先順序的詳細資訊，請參閱 [config settings](./proxy/config_settings.md#litellm_settings---reference)。
 
+<SinceVersion v="1.112.9" /> 啟用 `user_url_validation` 時，OpenAPI 工具的 HTTP 請求也會依相同的 SSRF 規則驗證目的地 URL，並且只跟隨停留在起始來源的重新導向。
+
 工具載入完成後，您會在工具設定區段看到它們：
 
 <Image

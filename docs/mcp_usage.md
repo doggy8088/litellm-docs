@@ -12,7 +12,7 @@ import Image from '@theme/IdealImage';
 
 ### 透過 `/mcp` 一次連接 {#connect-once-with-mcp}
 
-您不需要為每個 MCP 伺服器各設一個用戶端項目。只要讓任何 MCP 用戶端以 LiteLLM 金鑰指向 `/mcp`，就能取得該金鑰可存取之所有伺服器的工具，每個工具名稱都會加上其伺服器名稱作為前綴（例如 `github_mcp-search_issues`）。
+您不需要為每個 MCP 伺服器各設一個用戶端項目。只要讓任何 MCP 用戶端以 LiteLLM 金鑰指向 `/mcp`，就能取得該金鑰可存取之所有伺服器的工具，每個工具名稱都會加上其伺服器名稱作為前綴（例如 `github_mcp-search_issues`）。若您的用戶端連線到單一伺服器且需要原始名稱，請參閱[從工具名稱中移除伺服器名稱](./mcp_config_reference#remove-the-server-name-from-tool-names)。
 
 ```json title="One entry for every MCP server the key can access" showLineNumbers
 {

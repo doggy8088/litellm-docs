@@ -15,7 +15,7 @@ LiteLLM 使用 HTTPX 進行網路請求，除非另有指定。
 
 ## 1. 自訂 CA Bundle {#1-custom-ca-bundle}
 
-您可以使用 `SSL_CERT_FILE` 環境變數，或將字串傳遞給 ssl_verify 設定，來設定自訂 CA bundle 檔案路徑。
+您可以使用 `SSL_CERT_FILE` 環境變數，或將檔案路徑傳遞給 `ssl_verify` 設定，來設定自訂 CA bundle 檔案路徑。
 
 <Tabs>
 <TabItem value="sdk" label="SDK">
@@ -38,6 +38,73 @@ litellm_settings:
 ```bash
 export SSL_CERT_FILE="client.pem"
 ```
+</TabItem>
+</Tabs>
+
+### 同時信任公開與內部 CA {#trusting-both-public-and-internal-cas}
+
+將 `SSL_CERT_FILE` 或 `ssl_verify` 設定為檔案路徑，會取代預設的 `certifi` CA bundle，而不是附加到它後面。如果您的 bundle 只包含內部 CA，對公開端點的對外 HTTPS 呼叫（例如 LLM 提供者與啟動時的模型成本對照表擷取）將以 `CERTIFICATE_VERIFY_FAILED` 失敗。若要同時信任公開與內部 CA，請將您的內部 CA 憑證附加到公開 CA bundle，建置一個合併的 PEM 檔案：
+
+```bash
+docker run --rm --entrypoint python docker.litellm.ai/berriai/litellm:main-latest \
+  -c "import certifi; print(open(certifi.where()).read())" > combined-ca-bundle.pem
+cat internal-issuing-ca.pem internal-root-ca.pem >> combined-ca-bundle.pem
+```
+
+### 在 Docker 或 Kubernetes 中掛載 bundle {#mounting-the-bundle-in-docker-or-kubernetes}
+
+將合併後的 PEM 檔案以唯讀方式掛載到容器中，並讓 `SSL_CERT_FILE` 指向該路徑。
+
+<Tabs>
+<TabItem value="docker" label="Docker">
+
+將這些旗標加入您的 `docker run` 指令：
+
+```bash
+-v "$PWD/combined-ca-bundle.pem:/etc/litellm/certs/ca-bundle.pem:ro" \
+-e SSL_CERT_FILE=/etc/litellm/certs/ca-bundle.pem
+```
+
+</TabItem>
+<TabItem value="helm" label="Kubernetes (Helm)">
+
+在您的 LiteLLM 命名空間中建立 ConfigMap：
+
+```bash
+kubectl create configmap litellm-ca-bundle -n <namespace> \
+  --from-file=ca-bundle.pem=combined-ca-bundle.pem
+```
+
+在 `values.yaml` 的 `gateway:` 與 `backend:` 底下都加入 volume、掛載與 `SSL_CERT_FILE` 環境變數（當 `monolith.enabled: true` 時只加在 `gateway:` 底下即可）。完整的 values 參考請參閱 [Helm 部署指南](../proxy/deploy/helm.md)。
+
+```yaml
+gateway:
+  volumes:
+    - name: ca-bundle
+      configMap:
+        name: litellm-ca-bundle
+  volumeMounts:
+    - name: ca-bundle
+      mountPath: /etc/litellm/certs
+      readOnly: true
+  extraEnv:
+    - name: SSL_CERT_FILE
+      value: /etc/litellm/certs/ca-bundle.pem
+
+backend:
+  volumes:
+    - name: ca-bundle
+      configMap:
+        name: litellm-ca-bundle
+  volumeMounts:
+    - name: ca-bundle
+      mountPath: /etc/litellm/certs
+      readOnly: true
+  extraEnv:
+    - name: SSL_CERT_FILE
+      value: /etc/litellm/certs/ca-bundle.pem
+```
+
 </TabItem>
 </Tabs>
 

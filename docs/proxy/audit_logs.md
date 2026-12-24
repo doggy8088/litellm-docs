@@ -13,6 +13,8 @@ import Image from '@theme/IdealImage';
 
 身為 Proxy Admin，您可以查看某個實體（金鑰、團隊、使用者、模型、防護欄）是否以及何時被建立、更新、刪除或重新產生，以及由誰執行該動作。這對稽核與合規很有用。
 
+透過 `/audit` 端點讀取稽核記錄需要 `proxy_admin` 或 `proxy_admin_viewer` 角色；其他呼叫者會收到 `403` <SinceVersion v="1.114.0" />（亦已回溯移植至 `v1.108.32`、`v1.112.8` 與 `v1.113.6`）。{/* keep-version-note */}
+
 LiteLLM 會追蹤以下實體與動作的變更：
 
 - **實體：** Keys、Teams、Users、Models、Guardrails

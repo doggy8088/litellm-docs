@@ -26,7 +26,7 @@ Slack、Microsoft Teams 與 webhook 目的地會收到一個事件，其 `event_
 | 範圍 | 警示內容 |
 | --- | --- |
 | 整個 proxy | `litellm_settings.max_budget` 在剩餘 15% 時與花完時，透過 Slack、Teams 與 webhook |
-| 組織 | 當請求因超過 `max_budget` 被拒絕時，透過 Slack、Teams 與 webhook。組織的 `soft_budget` 不會傳送任何警示 |
+| 組織 | [在 `max_budget` 的百分比時傳送電子郵件](./email.md#organization-budget-thresholds-and-recipients) <SinceVersion v="1.115.0" />，以及當請求因超過 `max_budget` 被拒絕時透過 Slack、Teams 與 webhook。組織的 `soft_budget` 不會傳送任何警示 |
 | 團隊 | 在 `max_budget` 的百分比時傳送電子郵件 <SinceVersion v="1.112.0" />、舊版 [團隊軟性預算](#team-soft-budget-alerts)（它也會在剩餘 15% 時傳送 `threshold_crossed`），以及當請求因超過 `max_budget` 被拒絕時透過 Slack、Teams 與 webhook |
 | 團隊成員 | 在成員預算的百分比時傳送電子郵件 <SinceVersion v="1.105.0" />。花費達到最低百分比後，也會在剩餘 15% 時與花完時透過 Slack、Teams 與 webhook 警示 |
 | 專案 | `soft_budget` 透過 Slack、Teams、webhook 與電子郵件，以及當請求因超過 `max_budget` 被拒絕時透過 Slack、Teams 與 webhook |
@@ -46,7 +46,7 @@ Slack、Microsoft Teams 與 webhook 目的地會收到一個事件，其 `event_
 | `alert_to_webhook_url` | `general_settings` | 將 `budget_alerts` 對應到它自己的 Slack 頻道。請參閱 [警示](./alerting.md#map-slack-channels-to-alert-type) |
 | `alerting_args.budget_alert_ttl` | `general_settings` | 同一則 Slack、Teams、webhook 或 SMTP 警示可重複傳送前的秒數，預設為 86400 |
 | `soft_budget` | `/key/generate`、`/key/update`、`/project/new`、`/project/update`、`/tag/new`、`/tag/update`、`PUT /access_group/{access_group}/budget`，以及用於 [團隊軟性預算](#team-soft-budget-alerts) 的 `/team/new` 或 `/team/update` | 觸發軟性預算警示的花費（美元） |
-| `metadata.max_budget_alert_emails` | 金鑰或團隊。在 Admin UI 中，金鑰表單的 **Budget Alert Thresholds** 與團隊設定中的 **Team Budget Alerts** | 將 `max_budget` 的整數百分比對應到收件者 |
+| `metadata.max_budget_alert_emails` | 金鑰、團隊或組織。在 Admin UI 中，金鑰表單的 **Budget Alert Thresholds** 與團隊設定中的 **Team Budget Alerts** | 將 `max_budget` 的整數百分比對應到收件者 |
 | `metadata.team_member_max_budget_alert_emails` | 團隊 | 將團隊中每位成員預算的百分比對應到額外收件者 |
 | `default_key_max_budget_alert_emails` | `litellm_settings` | 每把金鑰都會繼承的百分比對應表 |
 | `EMAIL_BUDGET_ALERT_MAX_SPEND_ALERT_PERCENTAGE` | 環境 | 未被任何百分比對應表涵蓋的金鑰，其唯一的電子郵件門檻，預設為 0.8 |

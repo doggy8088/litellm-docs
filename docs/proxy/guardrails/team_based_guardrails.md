@@ -117,6 +117,12 @@ curl -X POST "http://localhost:4000/guardrails/register" \
 
 核准會觸發與透過設定或管理員 guardrail API 新增 guardrail 相同的初始化；拒絕只會更新狀態，並不會載入 guardrail。
 
+### 安全性與範圍預設值 {#security-and-scoping-defaults}
+
+<SinceVersion v="1.114.0" />
+
+團隊提交的 guardrail 預設與 proxy 的其餘部分隔離。核准的 guardrail 只會在金鑰屬於提交團隊的請求上執行；在 `config.yaml` 中設定 `general_settings.team_guardrails_apply_to_all_teams: true`，可讓團隊提交的 guardrail 在每個團隊的請求上執行（變更會在下一次資料庫同步時套用到已載入的 guardrail）。`api_key` 或 `api_base` 中的任何 `os.environ/` 參照都會保持提交時的字面值，除非設定了 `general_settings.team_guardrails_resolve_os_environ: true`。`api_base` URL 也會在註冊時與每次回呼請求時對照 `user_url_validation` 檢查，且不跟隨重新導向；如果 guardrail 在私人網路上執行，請將受信任的內部主機加入 `user_url_allowed_hosts`。
+
 {/* Optional: screenshot of Approve/Reject actions or confirmation dialog */}
 
 ### 等效 API（僅限管理員） {#api-equivalent-admin-only}

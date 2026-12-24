@@ -427,6 +427,20 @@ proxy pod 的 IRSA role 會作為 AssumeRole 呼叫的來源身分；assumed rol
 
 請注意，`litellm_params` 所處理的 SigV4 / Bearer auth 與上方的 agent-level 標頭轉送是**分開**的。auth headers 會由 AWS signer 逐次請求計算；使用者透傳標頭則會在簽章後併入請求。
 
+### 已驗證呼叫者權杖轉送 {#verified-caller-token-forwarding}
+
+<SinceVersion v="1.114.0" />
+
+若要將 `custom_auth` hook 中已驗證的呼叫者 bearer 權杖轉送到特定的 AgentCore 執行環境，請在 `config.yaml` 的 `general_settings.agentcore_caller_token_runtime_arns` 底下列出核准的執行環境 ARN，並在 `custom_auth` 中使用 `litellm.a2a_protocol.providers.bedrock_agentcore.caller_token` 的 `set_agentcore_caller_token(request, SecretStr(token))` 附加權杖：
+
+```yaml
+general_settings:
+  agentcore_caller_token_runtime_arns:
+    - "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/my_agent_runtime"
+```
+
+每個項目都必須是完整的 AgentCore 執行環境 ARN，且此設定僅限 YAML（透過設定 API 更新會回傳 `400`）。當目標執行環境 ARN 符合允許清單時，LiteLLM 會將權杖拆成 4,000 個字元的區塊（總計最多 32,000 個字元），分散到 `X-Amzn-Bedrock-AgentCore-Runtime-Custom-Gateway-Token-0`、`-1` 等標頭中，讓權杖不進入 A2A 記錄 hook，並在自訂驗證拒絕時捨棄它。
+
 ### RBAC 與 trace IDs {#rbac-and-trace-ids}
 
 適用所有標準 A2A 控制：

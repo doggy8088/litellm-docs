@@ -51,10 +51,11 @@ guardrails:
       mode: [pre_call, post_call]
       api_base: os.environ/REALMLABS_API_BASE
       api_key: os.environ/REALMLABS_API_KEY
+      default_on: true
       extra_headers: [x-realm-appid]
 ```
 
-設定檔中設定的 `realm_app_id` 優先於隨請求傳送的 `realm_app_id`。在請求的 `extra_body` 中傳送 `realm_app_id` 需要 LiteLLM Enterprise 授權。
+設定檔中設定的 `realm_app_id` 優先於在請求 `extra_body` 中傳送的 `realm_app_id`，而在該處傳送它需要 LiteLLM Enterprise 授權。LiteLLM 不會丟棄轉送的 `x-realm-appid` 標頭，因此當設定檔也設定了 `realm_app_id` 時，Realm Labs 會收到兩者。
 
 預設情況下，防護欄會以 fail closed 方式運作：當無法連上 Realm Labs、Realm Labs 回傳錯誤、未收到應用程式 ID，或所指名的應用程式在 RealmGuard 中沒有任何政策時，請求會被封鎖。
 
@@ -139,7 +140,7 @@ curl -sSLX POST 'http://0.0.0.0:4000/v1/chat/completions' \
 |---|---|---|
 | `streaming_transform_mode` | `incremental_diff` | 遮蔽如何抵達串流回覆。`incremental_diff` 會扣留原始區塊，改為串流遮蔽後的文字，僅適用於 `/v1/chat/completions`。Realm Labs 在任何其他路由上遮蔽的串流回覆，或在 `block_only` 之下遮蔽的串流回覆，都會被封鎖。 |
 | `streaming_buffer_until_moderated` | `true` | 扣留串流回覆的文字，直到 Realm Labs 檢查完為止，因此它封鎖或遮蔽的內容不會抵達用戶端。第一個 token 會等待該檢查。 |
-| `streaming_end_of_stream_only` | 未設定 | 為 `true` 時，會在串流結束時檢查組裝好的回覆一次，而不是每 `streaming_sampling_rate` 個區塊檢查一次。 |
+| `streaming_end_of_stream_only` | `false` | 為 `true` 時，會在串流結束時檢查組裝好的回覆一次，而不是每 `streaming_sampling_rate` 個區塊檢查一次。 |
 | `streaming_sampling_rate` | `5` | 當 `streaming_end_of_stream_only` 不為 `true` 時，每第 N 個區塊檢查一次串流回覆。 |
 
 串流工具呼叫會被扣留，直到 Realm Labs 檢查完為止；若 Realm Labs 遮蔽其引數，它就會被封鎖。

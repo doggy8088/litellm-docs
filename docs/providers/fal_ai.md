@@ -20,6 +20,10 @@ Fal AI 提供快速、可擴充的頂尖影像生成模型存取，包括 FLUX�
 | 提供者文件 | [Fal AI 文件 ↗](https://fal.ai/models) |
 | 支援的操作 | [`/images/generations`](#image-generation) |
 
+:::info Pass-through 路由存取
+<SinceVersion v="1.114.0" /> 非管理員虛擬金鑰呼叫 `/fal_ai` pass-through 路由時，該金鑰或其團隊的 `allowed_passthrough_routes` 必須列出 `/fal_ai`，否則 proxy 會回傳 `403`。請參閱[將金鑰與團隊限制到路由](../proxy/pass_through.md#restricting-keys-and-teams-to-routes)。
+:::
+
 ## 設定 {#setup}
 
 ### API 金鑰 {#api-key}

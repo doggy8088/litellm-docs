@@ -443,6 +443,8 @@ curl -L -X GET 'http://localhost:4000/user/daily/activity?start_date=2025-03-20&
 
 與備援標籤相同的字面模型名稱會共用那些 model bucket。`unattributed` key bucket 沒有可點擊的金鑰詳細資訊。
 
+未使用虛擬金鑰登入的使用者（也就是 JWT、未回傳金鑰的自訂驗證，或受信任的登入標頭）會記錄在金鑰 `jwt-session-<user_id>` 之下，因此支出記錄、每日活動與 Usage 頁面都會為每位使用者顯示一組金鑰。先前版本的系統會為這些請求記錄空金鑰，這代表整個團隊的使用者最後都進了 `unattributed`（升級前的資料列仍帶有空金鑰）。工作階段金鑰只是用量標籤，並不是虛擬金鑰。沒有使用者 id 的請求仍會產生空金鑰。`lite login` 工作階段會以相同方式記錄在 `cli-session-<user_id>` 之下。
+
 將報告身分傳給 `api_key` 查詢參數。例如，若要篩選字面儲存金鑰 `unattributed`，請使用 `raw:unattributed`。若字面儲存金鑰為 `raw:example`，請使用 `raw:raw:example`。若要改選缺少的金鑰，請使用 `unattributed`。
 
 ```bash title="Filter an escaped API key identity"

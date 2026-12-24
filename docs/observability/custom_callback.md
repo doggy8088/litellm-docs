@@ -73,6 +73,8 @@ asyncio.run(completion())
 - `async_post_call_success_hook` - 存取使用者資料 + 修改回應
 - `async_pre_call_hook` - 在送出前修改請求
 
+Proxy hooks 以 `user_api_key_dict` 接收呼叫者。對於透過 Claude Code 閘道或 `lite login` 登入的開發者，[在自訂回呼中識別開發者](../tutorials/claude_code_gateway_reference.md#identify-the-developer-in-a-custom-callback) 會列出指名他們的欄位。
+
 ### 每次嘗試的部署回呼 {#per-attempt-deployment-hooks}
 
 `async_log_success_event` 和 `async_log_failure_event` 被文件說明為請求層級回呼：每個都 նախատես是每個邏輯用戶端請求觸發一次。下面的每次嘗試部署回呼則是完全不同的契約：每一個都保證會針對每一次實際的部署呼叫觸發一次，包括原始嘗試、每次重試，以及每個備援步驟，且不涉及任何去重邏輯。當您需要的是每次部署嘗試的訊號，而不是每個邏輯請求的訊號時，請使用這些，而不是請求層級回呼；以每個部署的 Prometheus 風格計數器，或是以個別嘗試失敗為鍵的 circuit breaker，正是它們的用途。

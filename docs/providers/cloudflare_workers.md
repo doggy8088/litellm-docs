@@ -84,3 +84,25 @@ for chunk in response:
 ## Clairic 擷取 {#clairic-extraction}
 
 [Clairic](https://developers.cloudflare.com/workers-ai/models/clairic/) 是 Cloudflare 的具型別擷取模型。使用相同的 `CLOUDFLARE_API_KEY` 與 `CLOUDFLARE_ACCOUNT_ID`，透過 proxy 的 `/v1/extraction` 路由或 `litellm.extraction`，以 `cloudflare/@cf/cloudflare/clairic` 或 `cloudflare/clairic` 呼叫。請求與回應格式、錯誤與定價請參閱 [/v1/extraction](../extraction.md)。 <SinceVersion v="1.108.0" />
+
+## 圖像生成 {#image-generation}
+
+<SinceVersion v="1.114.0" />
+
+LiteLLM 透過 `litellm.image_generation()` 與 proxy 的 `/v1/images/generations` 端點，使用 `CLOUDFLARE_API_KEY` 與 `CLOUDFLARE_ACCOUNT_ID` 支援 Cloudflare Workers AI 文字轉圖像模型（路由至 `/ai/run/{model}`）。
+
+```python
+import os
+import litellm
+
+os.environ["CLOUDFLARE_API_KEY"] = "your-cloudflare-api-key"
+os.environ["CLOUDFLARE_ACCOUNT_ID"] = "your-cloudflare-account-id"
+
+response = litellm.image_generation(
+    model="cloudflare/@cf/black-forest-labs/flux-1-schnell",
+    prompt="A red fox in a snowy forest",
+    size="1024x1024",
+)
+```
+
+支援的 OpenAI 參數為 `n` 與 `size`（格式為 `<width>x<height>`，映射至 Workers AI 的 `width` 與 `height`），回應會回傳 base64 編碼的圖像資料（`b64_json`）。模型專屬的 Workers AI 欄位（例如 `steps`、`seed` 或 `guidance`）請透過 `extra_body` 傳入。

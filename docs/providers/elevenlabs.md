@@ -404,6 +404,122 @@ async def main():
 asyncio.run(main())
 ```
 
+## 即時語音（Eleven v4 Turbo） {#realtime-speech-eleven-v4-turbo}
+
+<SinceVersion v="1.117.0" />
+
+LiteLLM 透過 proxy 的 `/v1/realtime` WebSocket 路由 `eleven_v4_turbo`，讓應用程式能在文字產生過程中傳送文字，並在傳送完成前播放音訊。用戶端使用 OpenAI Realtime 協定，LiteLLM 會開啟 [ElevenLabs Text to Dialogue WebSocket](https://elevenlabs.io/docs/api-reference/text-to-dialogue/ttd-websocket)，並將音訊對應回 OpenAI 事件。同一端點上的 Scribe 部署仍會轉錄音訊。
+
+### 1. 把模型加入設定 {#1-add-the-model-to-your-config-1}
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: narrator
+    litellm_params:
+      model: elevenlabs/eleven_v4_turbo
+      api_key: os.environ/ELEVENLABS_API_KEY
+      voice: os.environ/ELEVENLABS_VOICE_ID
+      output_format: pcm_24000
+    model_info:
+      mode: realtime
+```
+
+ElevenLabs 金鑰需要 Text to Speech 權限。`voice` 是 ElevenLabs 聲音 ID 或 LiteLLM 聲音名稱（例如 `alloy`），預設為 `alloy` 對應（ElevenLabs 聲音 Rachel）。`session.created` 會回報正在使用的聲音 ID。此部署也會接受 `language_code`、`seed`、`apply_text_normalization` 與 `enable_logging`，而 `api_base` 可使用區域性的 HTTPS 或 WSS 主機。可設定 `drop_params: true`，讓 ElevenLabs 無法套用的設定以警告方式被移除，而不是直接拒絕。
+
+### 2. 連線 {#2-connect-1}
+
+```
+ws://localhost:4000/v1/realtime?model=narrator
+```
+
+將 LiteLLM 金鑰以 `Authorization: Bearer $LITELLM_API_KEY` 傳送。連線建立後，proxy 會回傳 `session.created`。帶有 `intent=transcription` 的連線會被拒絕並回傳 `invalid_request_error`，因為該模型是朗讀文字，而不是轉錄音訊。
+
+### 3. 選擇聲音（選用） {#3-pick-a-voice-optional}
+
+若要從用戶端選擇聲音，請在第一段文字之前傳送以下內容。
+
+```json
+{"type": "session.update", "session": {"audio": {"output": {"voice": "<VOICE_ID>"}}}}
+```
+
+proxy 每條連線只註冊一個聲音，並對每個保留該聲音的 `session.update` 回應 `session.updated`。更換聲音需要建立新連線。ElevenLabs 接受聲音時不會回傳任何內容，因此 `session.updated` 確認的是 LiteLLM 自身的設定，未知的聲音 ID 稍後會以帶有 `voice_not_found` 的 `error` 事件回傳。任何 ElevenLabs 無法套用的設定（例如 `instructions` 或不同的輸出格式）都會收到 `error` 事件，除非設定了 `drop_params`；`response.create` 上的選項也是如此。
+
+### 4. 傳送文字 {#4-send-text}
+
+將每個片段以帶有 `input_text` 內容的使用者訊息傳送，包括字詞之間的空格。
+
+```json
+{"type": "conversation.item.create", "item": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Welcome to the show. "}]}}
+```
+
+ElevenLabs 在緩衝了足夠文字後開始朗讀。傳送 `response.create` 可立即朗讀該回合的其餘部分，下一段文字將開始新回合。傳送 `session.close` 可朗讀剩餘內容並結束連線，請持續讀取直到 socket 關閉，以取得最後的音訊。傳送 `response.create` 後無法停止回合，因為 ElevenLabs socket 沒有取消訊息，因此只需關閉連線即可停止朗讀。
+
+用戶端安靜時，LiteLLM 會保持 ElevenLabs socket 存活；用戶端 5 分鐘沒有訊息後，它會向 ElevenLabs 傳送與 `session.close` 相同的關閉訊息，讓仍在產生的回合先完成。當用戶端安靜時，傳送 `{"keep_alive":true}` 可讓連線維持更久。一旦 ElevenLabs 開始朗讀某回合，若該回合新增的文字在沒有 `response.create` 或 `flush` 的情況下停留約一分鐘，它會捨棄那些文字。因此之後的關閉，無論由用戶端或閒置上限觸發，都會以 `something_went_wrong` 錯誤結束該回合，該文字不會被朗讀，也不會計費。
+
+### 5. 讀取音訊 {#5-read-audio}
+
+| 事件 | 內容 |
+|-------|----------|
+| `response.output_audio.delta` | `delta` 是部署 `output_format` 的 base64 音訊 |
+| `response.output_audio.done` | ElevenLabs 已完成該回合的音訊 |
+| `response.done` | `response.usage.input_characters` 是該回合的字元數 |
+| `error` | `error.type` 與 `error.message`，例如 `voice_not_found` 或 `rate_limit_exceeded` |
+
+### 防護欄 {#guardrails}
+
+如果防護欄正在篩選工作階段的輸入文字，LiteLLM 會保留該回合的文字，直到用戶端以 `response.create`、`session.close`、`{"flush":true}` 或 `{"close_socket":true}` 之一結束回合，並將其作為單一訊息篩選。期間傳送的 `{"keep_alive":true}`，或被錯誤拒絕的 `response.create`，都會讓文字繼續保留。跨訊息拆分的封鎖詞組會被偵測到，遮罩型防護欄會遮罩整個回合，不過該回合的音訊只會在該事件之後開始。被封鎖的回合會收到帶有 `guardrail_violation` 的 `error` 事件，其中任何內容都不會被朗讀或計費。保留的回合上限為 10 MB，任何超過上限的文字項目都會收到 `held_text_too_large` 錯誤且不會被加入。沒有此類防護欄的工作階段仍會在回合結束前串流音訊。Eleven v4 會將方括號內的文字演繹為音訊標籤，因此遮罩型防護欄的括號佔位符（例如 `[EMAIL]`）會發出聲音，而不是被朗讀出來。
+
+### 健康檢查 {#health-checks-1}
+
+設定 `model_info.mode: realtime` 時，健康檢查會開啟 ElevenLabs socket、註冊聲音並在不朗讀任何文字的情況下關閉，因此是免費的。沒有此設定的部署會使用 HTTP 語音健康檢查。
+
+### 計價與用量 {#pricing-and-usage-1}
+
+Eleven v4 Turbo 以字元計價（模型成本對應中的 `input_cost_per_character`）。LiteLLM 計算它轉送的字元數（包括空格），因為它沒有 socket 的計費收據可依據，因此支出為估計值，可能與 ElevenLabs 自身用量相差幾個字元。如果用戶端在回合中途斷線，估計值將包含已以 `response.create` 或 `session.close` 傳送的文字，以及 ElevenLabs 已開始朗讀或已達約 40 個字元與 8 個字詞的未 flush 文字（ElevenLabs 在此時開始產生音訊）。尚未產生任何音訊的較短未 flush 文字不包含在內。字元數不計入金鑰的每分鐘 token 上限，金鑰預算在工作階段開啟時檢查。
+
+### Python 用戶端範例 {#example-python-client-1}
+
+傳送兩個片段、關閉工作階段，並將音訊寫入單聲道 24 kHz WAV 檔。
+
+```python showLineNumbers title="Eleven v4 Turbo realtime client"
+import asyncio
+import base64
+import json
+import os
+import wave
+
+import websockets
+
+URL = "ws://localhost:4000/v1/realtime?model=narrator"
+HEADERS = {"Authorization": f'Bearer {os.environ["LITELLM_API_KEY"]}'}
+
+
+async def main():
+    async with websockets.connect(URL, additional_headers=HEADERS) as ws:
+        async def send_text():
+            for text in ("Welcome to the show. ", "Here is today's first story."):
+                item = {"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]}
+                await ws.send(json.dumps({"type": "conversation.item.create", "item": item}))
+            await ws.send(json.dumps({"type": "session.close"}))
+
+        with wave.open("speech.wav", "wb") as audio:
+            audio.setparams((1, 2, 24000, 0, "NONE", "NONE"))
+            async for raw in ws:
+                event = json.loads(raw)
+                if event["type"] == "session.created":
+                    await send_text()
+                elif event["type"] == "response.output_audio.delta":
+                    audio.writeframesraw(base64.b64decode(event["delta"]))
+                elif event["type"] == "response.done":
+                    print(event["response"]["usage"])
+                elif event["type"] == "error":
+                    print(event["error"])
+                    break
+
+
+asyncio.run(main())
+```
+
 ---
 
 ## 文字轉語音（TTS） {#text-to-speech-tts}

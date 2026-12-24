@@ -78,6 +78,7 @@ sequenceDiagram
 - 伺服器的 `auth_type` 不是其他任何值。
 - 請求同時指向多個伺服器（`x-mcp-servers: a,b`），且其中任何一個不是 `true_passthrough`。
 - 無法從 URL 路徑或 `x-mcp-servers` 標頭解析出目標伺服器。
+- 伺服器使用 `stdio` 傳輸方式，除非 `general_settings.mcp_stdio_true_passthrough_key_sign_in` 設為 `false` <SinceVersion v="1.114.0" />。本機 stdio 程序沒有上游 HTTP 驗證邊界，因此預設仍使用一般的 LiteLLM 金鑰登入。
 
 ### 安全權衡 {#security-trade-offs}
 
@@ -252,6 +253,8 @@ mcp_servers:
 當伺服器設定了檢查時，LiteLLM 會以 HTTP `401` 拒絕缺失、格式錯誤、已過期或受眾錯誤的 token，並以 HTTP `403` 拒絕缺少必要或可接受範圍的 token（包含 `WWW-Authenticate: Bearer error="insufficient_scope"``），且不呼叫上游伺服器。省略 `accepted_audiences` 的伺服器會保留既有的不透明 token 透傳行為。
 
 ## 透傳伺服器上的團隊歸屬 {#team-attribution-on-passthrough-servers}
+
+<SinceVersion v="1.115.0" />
 
 設定 `general_settings.mcp_passthrough_trust_team_header: true`，即可在 `true_passthrough` 與 `oauth_delegate` MCP 請求的花費記錄中，記錄呼叫者提供的 `x-litellm-team-id` 標頭。
 

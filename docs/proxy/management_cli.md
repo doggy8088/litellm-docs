@@ -16,7 +16,7 @@ Codex、OpenCode），讓其 LLM 流量經由 proxy 路由。
 
 | 功能 | 您可以做什麼 | 試試看 |
 |---|---|---|
-| [程式碼代理程式](#run-coding-agents-through-the-proxy) | 透過 proxy 執行 Claude Code、Codex 或 OpenCode | `lite claude` |
+| [程式碼代理程式](#run-coding-agents-through-the-proxy) | 透過 proxy 執行 Claude Code、Codex、OpenCode 或 Copilot CLI | `lite claude` |
 | [登入](#authentication-using-cli) | 使用 SSO 登入，或使用虛擬金鑰 | `lite login` |
 | [模型管理](#models-management) | 列出、新增、更新與刪除模型 | `lite models list` |
 | [憑證管理](#credentials-management) | 管理提供者憑證 | `lite credentials list` |
@@ -155,6 +155,7 @@ EXPERIMENTAL_UI_LOGIN="True" litellm --config config.yaml
 lite claude
 lite codex
 lite opencode
+lite copilot
 ```
 
 代理程式名稱之後的任何內容都會原封不動地傳遞給代理程式，因此它自己的旗標仍可正常運作：
@@ -168,19 +169,21 @@ lite codex exec "summarize the repo"
 
 這些變數會依代理程式而定。Claude Code 會取得 `ANTHROPIC_BASE_URL`（proxy 根位址，因此會附加 `/v1/messages`）與 `ANTHROPIC_AUTH_TOKEN`，並清除任何殘留的 `ANTHROPIC_API_KEY`，讓 proxy 權杖優先。Codex 和 OpenCode 會取得 `OPENAI_BASE_URL`（proxy 加上 `/v1`）與 `OPENAI_API_KEY`。Codex 不會理會 `OPENAI_BASE_URL`，因此還會透過傳入 `-c` 設定覆寫的自訂提供者，另外指向 proxy（HTTP/SSE Responses 傳輸，因為 proxy 不支援 Responses WebSocket 協定）。
 
+GitHub Copilot CLI 會取得 proxy 作為其自訂模型提供者，因此不需要任何 GitHub 登入：`COPILOT_PROVIDER_TYPE=openai`、`COPILOT_PROVIDER_BASE_URL`（proxy 加上 `/v1`），以及您的金鑰同時作為 `COPILOT_PROVIDER_API_KEY` 與 `COPILOT_PROVIDER_BEARER_TOKEN`。若要讓 Copilot CLI 在 `/v1/messages` 上執行，您需要在啟動前匯出 `COPILOT_PROVIDER_TYPE=anthropic`（在此情況下，基底 URL 為 proxy 根位址）。您環境中已有的 `COPILOT_PROVIDER_API_KEY_COMMAND` 或 `COPILOT_PROVIDERS_CONFIG` 會在啟動時被捨棄，因為 Copilot CLI 會用其中任一者取代 proxy。Copilot CLI 在沒有模型的情況下無法以自訂提供者啟動，因此除非您已匯出 `COPILOT_MODEL`，否則 `lite copilot` 會將它設定為您的金鑰在 `/v1/models` 上能看到的第一個聊天模型。使用 `--skip-verify` 時，該查找也會被略過，因此您需要自行設定 `COPILOT_MODEL` 或傳入 `--model`。
+
 `--skip-verify` 會略過啟動前的金鑰檢查，這在離線或使用非標準驗證時很有幫助。它屬於 wrapper，因此請把它放在代理程式自己的旗標之前：
 
 ```bash
 lite claude --skip-verify --resume
 ```
 
-若要固定模型，請傳入代理程式自己的模型旗標（`lite claude --model my-proxy-model` 或 `lite codex -m my-proxy-model`），或匯出代理程式會讀取的變數（Claude Code 為 `ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL`）；wrapper 會保留您已設定的任何內容。代理程式所要求的模型必須存在於 proxy 上，因為請求會送到 proxy 的 `/v1/messages`（Anthropic）或 `/v1/chat/completions` 與 `/v1/responses`（OpenAI）端點。
+若要固定模型，請傳入代理程式自己的模型旗標（`lite claude --model my-proxy-model`、`lite codex -m my-proxy-model` 或 `lite copilot --model my-proxy-model`），或匯出代理程式會讀取的變數（Claude Code 為 `ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL`，Copilot CLI 為 `COPILOT_MODEL`）；wrapper 會保留您已設定的任何內容。代理程式所要求的模型必須存在於 proxy 上，因為請求會送到 proxy 的 `/v1/messages`（Anthropic）或 `/v1/chat/completions` 與 `/v1/responses`（OpenAI）端點。
 
 ### `lite login` 憑證 {#the-lite-login-credential}
 
 由 `lite login` 發行的權杖是一個短效、每個工作階段各自獨立的代理程式憑證，而不是受管理的虛擬金鑰。它的範圍限定於您驗證時使用的使用者與團隊，會繼承該使用者與團隊的模型和預算，並且在 proxy 上的強制方式與同一團隊上的虛擬金鑰完全相同（防護欄、路由、記錄、支出）。支出會計入共用的團隊與使用者預算，因此執行多個代理程式（或多次登入）不會讓每個工作階段都有自己的預算；它們都會從同一份團隊與使用者額度中扣除，而且沒有獨立的每工作階段上限。
 
-此憑證刻意設計為短效（預設 24 小時，可透過 `LITELLM_CLI_JWT_EXPIRATION_HOURS` 設定）；再次執行 `lite login` 即可重新整理，且也會重新讀取您最新的團隊與使用者設定。它不會出現在 Keys UI 中，也無法在工作階段中途輪替或撤銷，而 `lite claude`、`lite codex` 與 `lite opencode` 可在預設部署上與它搭配使用。若您需要一個會顯示在 Keys UI 中、可輪替且長效的金鑰，請在儀表板中建立專用的虛擬金鑰，並改用 `--api-key` 或 `LITELLM_PROXY_API_KEY` 傳入。
+此憑證刻意設計為短效（預設 24 小時，可透過 `LITELLM_CLI_JWT_EXPIRATION_HOURS` 設定）；再次執行 `lite login` 即可重新整理，且也會重新讀取您最新的團隊與使用者設定。它不會出現在 Keys UI 中，也無法在工作階段中途輪替或撤銷，而 `lite claude`、`lite codex`、`lite opencode` 與 `lite copilot` 可在預設部署上與它搭配使用。若您需要一個會顯示在 Keys UI 中、可輪替且長效的金鑰，請在儀表板中建立專用的虛擬金鑰，並改用 `--api-key` 或 `LITELLM_PROXY_API_KEY` 傳入。
 
 `lite login` 會將憑證保存在您的作業系統金鑰圈中（macOS Keychain、Windows Credential Manager，或 Linux Secret Service），其服務為 `litellm-cli`，帳戶為 `credential`。只有非機密部分會寫入 `~/.litellm/token.json`：gateway URL、您的 user id、電子郵件與角色、auth 標頭名稱，以及登入時間戳記。該檔案會在 `0600` 內的 `0700` 目錄中建立。存取 keychain 需要 `keyring` 套件，而它隨 `cli` 額外安裝包一同提供，因此若您想使用 keychain 儲存，請以 `pip install 'litellm[cli]'` 安裝，而不要只用單純的 `pip install litellm` 或 `pip install 'litellm[proxy]'`。透過 `litellm.get_litellm_gateway_api_key()` 讀回憑證的程式碼也需要 `keyring`，原因相同：沒有它，呼叫將無法看到 keychain 項目並會回傳 `None`，即使 `lite login` 已儲存了一份
 

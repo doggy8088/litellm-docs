@@ -13,6 +13,8 @@ LiteLLM 提供了一個符合 [OpenAI 的 `/responses` API](https://platform.ope
 
 反向情況也會發生：提供者本身沒有 Responses API 設定的部署（`custom_openai/`、`baseten/`、`openai_like/` 與多數其他 OpenAI 相容提供者）會透過 `/v1/chat/completions` 橋接 `/v1/responses`。當伺服器本身提供 `/responses` 時，請在部署的 `model_info` 下加入 `supported_endpoints: ["/v1/responses"]`，讓請求不經轉換直接轉送。請參閱 [原生 /v1/responses 直通](./response_api_native_passthrough.md)
 
+<SinceVersion v="1.115.0" /> 在 xAI、Fireworks AI、Perplexity 與 GitHub Copilot 的原生 Responses 路由上，LiteLLM 會對不支援的 `reasoning.mode` 或 `reasoning.context` 回傳 HTTP 400，包括在 `extra_body` 中傳送時。請省略不支援的欄位，或啟用 `drop_params` 讓 LiteLLM 移除它。此驗證不會拒絕 OpenAI 的這些欄位：預設情況下 LiteLLM 會將它們轉送到上游，包括在具有自訂非 OpenAI `api_base` 的 `openai/` 部署上。
+
 | 功能 | 支援 | 備註 |
 |---------|-----------|--------|
 | 成本追蹤 | ✅ | 適用於所有受支援的模型 |
@@ -193,7 +195,7 @@ for item in response.output:
 | Google AI Studio | `gemini/gemini-2.5-flash-image` | ❌ 否 |
 | Vertex AI | `vertex_ai/gemini-2.5-flash-image-preview` | ❌ 否 |
 | OpenAI | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano`, `o3` | ✅ 是 |
-| AWS Bedrock | Stability AI、Amazon Nova Canvas models | 依模型而定 |
+| AWS Bedrock | Stability AI 模型 | 依模型而定 |
 | Fal AI | Various image generation models | 檢查模型文件 |
 
 **注意：** `result` 欄位包含純 base64 編碼的影像資料，不含 `data:image/png;base64,` 前綴。您必須先使用 `base64.b64decode()` 解碼後再儲存。

@@ -1,115 +1,100 @@
 ---
-title: "透過 LiteLLM 使用 W&B Inference API：設定"
-sidebar_label: "Weights & Biases 推論"
-description: "在 Weights & Biases Inference 上執行 Qwen3 與其他模型，支援串流、JSON 回應與固定 seed，並在 LiteLLM 中解決 401、403 與 429 錯誤。"
+title: "使用 wandb 前綴的 CoreWeave Serverless Inference"
+sidebar_label: "CoreWeave (wandb)"
+description: "使用現有的 WANDB_API_KEY 搭配 CoreWeave Serverless Inference。列出可用模型，並以 wandb 前綴傳送聊天請求。"
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Weights & Biases 推論 {#weights--biases-inference}
-https://weave-docs.wandb.ai/quickstart-inference
+# 使用 `wandb/` 前綴的 CoreWeave Serverless Inference {#coreweave-serverless-inference-with-the-wandb-prefix}
 
-:::tip
-
-LiteLLM 支援 W&B Inference 服務的所有模型。若要使用模型，請將 `model=wandb/<any-model-on-wandb-inference-dashboard>` 設為 litellm 請求的前綴。支援模型的完整清單請見 https://docs.wandb.ai/guides/inference/models/
-
-:::
+保留您現有的 `wandb/` 模型 ID 與 `WANDB_API_KEY`。若要使用新的 [CoreWeave Serverless Inference 整合](./coreweave.md)，請使用 `coreweave/` 與 `FORGE_API_KEY`。
 
 ## API 金鑰 {#api-key}
 
-您可以在 https://wandb.ai/authorize 取得 W&B Inference 的 API 金鑰
+在 LiteLLM 執行環境中設定 `WANDB_API_KEY`。預設 API base 為 `https://api.inference.wandb.ai/v1`。
+
+## 列出可用模型 {#list-available-models}
+
+<SinceVersion v="1.116.0" />
+
+使用以下呼叫向 CoreWeave 查詢[可用模型](https://docs.coreweave.com/products/inference/serverless/models)。LiteLLM 會快取結果，並在每個 ID 中包含 `wandb/` 前綴。
 
 ```python
-import os
-# env variable
-os.environ['WANDB_API_KEY']
+from litellm import get_valid_models
+
+models = get_valid_models(custom_llm_provider="wandb", check_provider_endpoint=True)
+print(*models, sep="\n")
 ```
 
-## 範例用法：文字生成 {#sample-usage-text-generation}
+## 文字生成 {#text-generation}
+
 ```python
 from litellm import completion
-import os
 
-os.environ['WANDB_API_KEY'] = "insert-your-wandb-api-key"
 response = completion(
-    model="wandb/Qwen/Qwen3-235B-A22B-Instruct-2507",
+    model="wandb/Qwen/Qwen4-35B-A3B",
     messages=[
         {
             "role": "user",
-            "content": "What character was Wall-e in love with?",
+            "content": "Name a planet in our solar system.",
         }
     ],
-    max_tokens=10,
-    response_format={ "type": "json_object" },
-    seed=123,
-    temperature=0.6,  # either set temperature or `top_p`
-    top_p=0.01,  # to get as deterministic results as possible
 )
 print(response)
 ```
 
-## 範例用法 - 串流 {#sample-usage---streaming}
+## 串流 {#streaming}
+
 ```python
 from litellm import completion
-import os
 
-os.environ['WANDB_API_KEY'] = ""
 response = completion(
-    model="wandb/Qwen/Qwen3-235B-A22B-Instruct-2507",
+    model="wandb/Qwen/Qwen4-35B-A3B",
     messages=[
         {
             "role": "user",
-            "content": "What character was Wall-e in love with?",
+            "content": "Name a planet in our solar system.",
         }
     ],
     stream=True,
-    max_tokens=10,
-    response_format={ "type": "json_object" },
-    seed=123,
-    temperature=0.6,  # either set temperature or `top_p`
-    top_p=0.01,  # to get as deterministic results as possible
 )
 
 for chunk in response:
     print(chunk)
 ```
 
-:::tip
+## LiteLLM Proxy {#litellm-proxy}
 
-如果模型已離線，上述範例可能無法運作。請在 https://docs.wandb.ai/guides/inference/models/. 查看可用模型的完整清單
+若要使用[即時模型探索](./coreweave.md#discover-models-through-the-proxy)，請在兩個模型欄位都使用 `wandb/*`，並以 `os.environ/WANDB_API_KEY` 作為金鑰。若要提供單一模型，請設定別名。
 
-:::
-
-## 搭配 LiteLLM Proxy Server 使用 {#usage-with-litellm-proxy-server}
-
-以下說明如何透過 LiteLLM Proxy Server 呼叫 W&B Inference 模型
-
-1. 修改 config.yaml 
+1. 儲存 proxy 設定。
 
   ```yaml
   model_list:
     - model_name: my-model
       litellm_params:
-        model: wandb/<your-model-name>  # add wandb/ prefix to use W&B Inference as provider
-        api_key: api-key                 # api key to send your model
+        model: wandb/Qwen/Qwen4-35B-A3B
+        api_key: os.environ/WANDB_API_KEY
   ```
-2. 啟動 proxy 
+2. 啟動 proxy。
   ```bash
-  $ litellm --config /path/to/config.yaml
+  litellm --config config.yaml --host 127.0.0.1
   ```
 
-3. 向 LiteLLM Proxy Server 發送請求
+3. 將 `LITELLM_API_KEY` 設定為您的 proxy 金鑰並傳送請求。
 
   <Tabs>
 
   <TabItem value="openai" label="OpenAI Python v1.0.0+">
 
   ```python
+  import os
   import openai
   client = openai.OpenAI(
-      api_key="litellm-proxy-key",             # pass litellm proxy key, if you're using virtual keys
-      base_url="http://0.0.0.0:4000" # litellm-proxy-base url
+      api_key=os.environ["LITELLM_API_KEY"],
+      base_url="http://127.0.0.1:4000/v1"
   )
 
   response = client.chat.completions.create(
@@ -117,7 +102,7 @@ for chunk in response:
       messages = [
           {
               "role": "user",
-              "content": "What character was Wall-e in love with?"
+              "content": "Name a planet in our solar system."
           }
       ],
   )
@@ -129,17 +114,17 @@ for chunk in response:
   <TabItem value="curl" label="curl">
 
   ```shell
-  curl --location 'http://0.0.0.0:4000/chat/completions' \
-      --header 'Authorization: litellm-proxy-key' \
+  curl --location 'http://127.0.0.1:4000/v1/chat/completions' \
+      --header "Authorization: Bearer $LITELLM_API_KEY" \
       --header 'Content-Type: application/json' \
       --data '{
       "model": "my-model",
       "messages": [
           {
           "role": "user",
-          "content": "What character was Wall-e in love with?"
+          "content": "Name a planet in our solar system."
           }
-      ],
+      ]
   }'
   ```
   </TabItem>
@@ -148,7 +133,7 @@ for chunk in response:
 
 ## 支援的參數 {#supported-parameters}
 
-W&B Inference 提供者支援以下參數：
+參數支援取決於您選擇的 CoreWeave 模型。
 
 ### 聊天完成參數 {#chat-completion-parameters}
 
@@ -170,7 +155,7 @@ W&B Inference 提供者支援以下參數：
 
 ## 錯誤處理 {#error-handling}
 
-此整合使用標準的 LiteLLM 錯誤處理。此外，以下是 W&B Inference API 常見錯誤清單 - 
+CoreWeave 會透過 LiteLLM 回傳以下錯誤。
 
 | Error Code | Message | Cause | Solution |
 | ---------- | ------- | ----- | -------- |
@@ -178,19 +163,19 @@ W&B Inference 提供者支援以下參數：
 | 403 | 不支援的國家、地區或領土 | 從不支援的位置存取 API。 | 請參閱[地理限制](https://docs.wandb.ai/guides/inference/usage-limits/#geographic-restrictions) |
 | 429 | 已達請求的並行限制 | 同時請求過多。 | 減少並行請求數量或提高限制。更多資訊請參閱[使用資訊與限制](https://docs.wandb.ai/guides/inference/usage-limits/)。 |
 | 429 | 您已超出目前配額，請檢查您的方案與帳單詳細資料 | 點數不足或已達每月支出上限。 | 取得更多點數或提高限制。更多資訊請參閱[使用資訊與限制](https://docs.wandb.ai/guides/inference/usage-limits/)。 |
-| 429 | W&B Inference 不適用於個人帳戶。 | 切換至非個人帳戶。  | 請依照[下方指示](#error-429-personal-entities-unsupported)進行變通處理。 |
+| 429 | 不支援個人帳戶 | 切換至非個人帳戶。  | 請依照[下方指示](#error-429-personal-entities-unsupported)進行變通處理。 |
 | 500 | 伺服器在處理您的請求時發生錯誤 | 內部伺服器錯誤。 | 稍候後重試，若問題持續請聯絡支援。 |
 | 503 | 引擎目前負載過高，請稍後再試 | 伺服器正面臨高流量。 | 稍後再重試您的請求。 |
 
 ### 錯誤 429：不支援個人 entity {#error-429-personal-entities-unsupported}
 
-使用者使用的是個人帳戶，無法存取 W&B Inference。如果沒有可用的帳戶，請建立 Team 以建立非個人帳戶。 
+如果您的 W&B 金鑰屬於個人帳戶，請為推論選擇一個團隊專案。
 
-完成後，請如下所示在您的請求中加入 `openai-project` 標頭：
+將 `openai-project` 標頭設定為您的團隊與專案。
 
 ```python
 response = completion(
-    model="...",
+    model="wandb/Qwen/Qwen4-35B-A3B",
     extra_headers={"openai-project": "team_name/project_name"},
     # ...
 )

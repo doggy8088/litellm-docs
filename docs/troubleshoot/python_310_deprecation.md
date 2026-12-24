@@ -25,7 +25,7 @@ python --version
 
 ## 2027 年 2 月 1 日之後會發生什麼事 {#what-happens-after-february-1-2027}
 
-既有的安裝會繼續運作。在 Python 3.10 上，`pip install --upgrade litellm` 與 `uv add litellm` 完全不會失敗，它們只會解析到最後一個仍支援 Python 3.10 的版本並停留在那裡（不會出現錯誤）。這代表在您升級 Python 之前，不會有新模型、新功能，也不會有安全性修復，除非您釘選 1.108 LTS 發行線。1.108 LTS 發行線將持續支援 Python 3.10，直到其支援期間結束為止，除非安全性問題要求提早放棄支援。{/* keep-python-version */}
+既有的安裝會繼續運作。安裝程式只能選擇與您的 Python 版本及相依性限制相容的版本。若沒有版本同時滿足兩者，安裝就會失敗。在 Python 3.10 上，這代表在您升級 Python 之前，不會有新模型、新功能，也不會有安全性修復，除非您釘選 1.108 LTS 發行線。1.108 LTS 發行線將持續支援 Python 3.10，直到其支援期間在 2027 年 2 月 10 日左右結束為止，除非安全性問題要求提早放棄支援。{/* keep-python-version */}
 
 ## 如何遷移 {#how-to-migrate}
 
@@ -58,4 +58,4 @@ pip install 'litellm[proxy]'
 
 ## 若您還無法升級 Python {#if-you-cannot-upgrade-python-yet}
 
-將 LiteLLM 釘選到 2027 年 2 月 1 日之前的版本，並規劃 Python 升級。請將這視為暫時措施，因為該版本將不會再收到任何修復。若您目前需要 Python 3.10，請在規劃 Python 升級的同時，持續更新到最新的 1.108.x 修補版本。{/* keep-python-version */}
+在規劃 Python 升級的同時，持續更新到最新的 1.108.x 修補版本。請將這視為暫時措施，因為我們計畫只支援 1.108 至 2027 年 2 月 10 日左右，之後它將不會再收到修復。{/* keep-python-version */}

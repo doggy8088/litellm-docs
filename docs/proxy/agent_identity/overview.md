@@ -10,7 +10,7 @@ description: 在 LiteLLM 中為每個 AI 代理程式賦予各自的 Okta 或 Mi
 
 當閘道呼叫者需要自己的身分提供者憑證，以及模型與工具權限時，請使用 Agent Identity。代理程式使用 Okta 或 Microsoft Entra 的短期權杖進行驗證，不再共用 LiteLLM Virtual Key。
 
-<EnterpriseFeature feature="Agent Identity">需要 PostgreSQL 資料庫與 JWT 驗證（`general_settings.enable_jwt_auth: true`）。Microsoft Entra 支援已於 v1.105.0（以及 v1.108.28 LTS）推出；Okta 支援在 v1.114.0（包含 dev 版本）。</EnterpriseFeature> {/* keep-version-note */}
+<EnterpriseFeature feature="Agent Identity">需要 PostgreSQL 資料庫與 JWT 驗證（`general_settings.enable_jwt_auth: true`）。Microsoft Entra 支援已於 v1.105.0（以及 v1.108.28 LTS）推出；Okta 支援已於 v1.114.0 推出。</EnterpriseFeature> {/* keep-version-note */}
 
 ## 運作方式 {#how-it-works}
 
@@ -42,8 +42,8 @@ description: 在 LiteLLM 中為每個 AI 代理程式賦予各自的 Okta 或 Mi
 | 提供者或主題 | 可用版本 | 您將設定的內容 | 指南 |
 | --- | --- | --- | --- |
 | Microsoft Entra | v1.105.0（v1.108.28 LTS） | Entra API 應用程式（v2 權杖）、代理程式應用程式、`service_principal_id`、Microsoft SSO、`config.yaml` 與測試呼叫 | [Microsoft Entra 設定](./entra_setup.md) |
-| Okta | v1.114.0（dev 版本） | Okta 自訂授權伺服器、代理程式應用程式、`config.yaml`、註冊與測試呼叫 | [Okta 設定](./okta_setup.md) |
-| 子代理程式與 MCP | v1.114.0（Okta 鏈／ID-JAG） | 多代理程式鏈（Okta `act` 權杖）、MCP 伺服器憑證模式，以及傳入的 Okta ID-JAG | [子代理程式與 MCP](./subagents_and_mcp.md) |
+| Okta | v1.114.0 | Okta 自訂授權伺服器、代理程式應用程式、`config.yaml`、註冊與測試呼叫 | [Okta 設定](./okta_setup.md) |
+| 子代理程式與 MCP | Entra 每位使用者 MCP OAuth v1.105.0+；Okta 鏈／ID-JAG v1.114.0+ | 多代理程式鏈（Okta `act` 權杖）、MCP 伺服器憑證模式，以及傳入的 Okta ID-JAG | [子代理程式與 MCP](./subagents_and_mcp.md) |
 | 正式環境與錯誤 | Microsoft Entra v1.105.0+；Okta v1.114.0+ | 安全性檢查清單、封鎖受管理代理程式的新呼叫、常見陷阱與確切的錯誤修正方式 | [最佳做法與疑難排解](./best_practices.md) |
 
 ## 追蹤代理程式支出 {#track-agent-spend}

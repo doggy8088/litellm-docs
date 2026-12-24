@@ -14,9 +14,9 @@ LiteLLM 支援 Gnani 的 Prisma REST 語音轉文字 API，可處理單一最長
 |-------|-------|
 | 說明 | Gnani 的 Prisma 模型可轉錄印度語系與英語語音，包括混合語言音訊。 |
 | LiteLLM 上的提供者路由 | `gnani/` |
-| 支援的模型 | `gnani/prisma-v3.0`、`gnani/prisma-v2.5` |
+| 支援的模型 | `gnani/prisma-v3.0`、`gnani/prisma-v2.5`、`gnani/timbre-v3.0`、`gnani/timbre-v2.5` |
 | 提供者文件 | [Gnani REST 參考 ↗](https://docs.gnani.ai/api/STT/speech-to-text) |
-| 支援的 OpenAI 端點 | `/audio/transcriptions`、`/realtime`（僅轉錄，Proxy） |
+| 支援的 OpenAI 端點 | `/audio/transcriptions`、`/audio/speech` <SinceVersion v="1.114.0" />、`/realtime`（僅轉錄，Proxy） |
 
 Gnani 接受 WAV、MP3、OGG、FLAC、AAC 與 M4A。上傳時請保留正確的副檔名，因為 Gnani 會依檔名選擇解碼器。對於記憶體中的壓縮音訊，請傳入例如 `("clip.mp3", audio_bytes)` 的元組。
 
@@ -296,3 +296,38 @@ model_list:
 `gnani-prisma` 上的工作階段在沒有任何語音的情況下最多可保持開啟 5 分鐘。
 
 在 Python 3.13 及以上版本，重新取樣器需要 `audioop-lts` 套件，執行 `pip install 'litellm[proxy]'` 即可安裝。{/* keep-python-version */}
+
+## 文字轉語音（Timbre） {#text-to-speech-timbre}
+
+<SinceVersion v="1.114.0" />
+
+LiteLLM 透過 `litellm.speech()`、`litellm.aspeech()` 與 proxy 的 `/v1/audio/speech` 端點，使用相同的 `GNANI_API_KEY`（以及選用的 `GNANI_API_BASE`）支援 Gnani 的 Timbre 文字轉語音模型（`gnani/timbre-v3.0` 與 `gnani/timbre-v2.5`）。
+
+```python
+import os
+import litellm
+
+os.environ["GNANI_API_KEY"] = "your-gnani-api-key"
+
+response = litellm.speech(
+    model="gnani/timbre-v3.0",
+    voice="Shivani",
+    input="Hello from LiteLLM.",
+    response_format="mp3",
+)
+response.stream_to_file("speech.mp3")
+```
+
+若要在 proxy 上公開 Timbre，請設定一個 `mode: audio_speech` 的部署：
+
+```yaml
+model_list:
+  - model_name: gnani-timbre-v3
+    litellm_params:
+      model: gnani/timbre-v3.0
+      api_key: os.environ/GNANI_API_KEY
+    model_info:
+      mode: audio_speech
+```
+
+OpenAI 的 `response_format` 值 `mp3`（預設）、`wav`、`pcm`（24 kHz 線性 PCM，以 `audio/pcm` 回傳）與 `opus`（OGG 容器）會映射至 Gnani 的 `audio_config`。`alloy` 等 OpenAI 語音名稱也會映射至所選 Timbre 模型的預設語音，您也可以直接傳入 Gnani 語音名稱。Gnani 專屬的 `language` 或 `audio_config` 覆寫值請透過 `extra_body` 傳入（或在 Python 中以關鍵字引數傳入）。超出模型支援範圍的速度值（`timbre-v3.0` 為 0.8 至 1.2）會引發 `400`，除非設定了 `drop_params`。

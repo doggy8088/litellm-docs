@@ -179,7 +179,7 @@ curl -X POST 'http://localhost:4000/project/new' \
 
 ## 多實例部署 {#multi-instance-deployment}
 
-使用 Redis 在 proxy 複本之間共享計數器：
+ITPM/OTPM 是部署層級的限制，因此其計數器與路由器負載平衡狀態的其餘部分放在一起；金鑰、使用者與團隊的限制則改用[協調 Redis](./coordination_redis)。使用路由器的 Redis 在 proxy 複本之間共享計數器：
 
 ```yaml showLineNumbers title="config.yaml"
 router_settings:

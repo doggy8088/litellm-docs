@@ -71,7 +71,7 @@ PostgreSQL 保存共用的金鑰、團隊、使用者、設定與支出記錄。
 
 請在各區域使用相同的版本與設定來源。請為每個區域設定網路端點與提供者存取。請將共用密鑰儲存在您的密鑰管理器中，並提供給每個區域部署。
 
-請為每個區域的 Redis 設定其本機副本，包括 `router_settings` 與任何 Redis 支援的快取設定。請參閱[生產環境 Redis 設定](./prod.md#redis)。
+請使用 [`general_settings.coordination_redis`](./coordination_redis.md) 為每個區域的 Redis 設定其本機副本，或為每個區域設定 `REDIS_HOST`、`REDIS_PORT` 與 `REDIS_PASSWORD`；當沒有明確的設定區塊時，proxy 會從這些變數建立協調 Redis 用戶端。也請將 `router_settings` 與任何 Redis 支援的快取設定指向區域 Redis。請參閱[生產環境 Redis 設定](./prod.md#redis)。
 
 :::important 區域限制
 

@@ -255,7 +255,7 @@ litellm_settings:
 
 ## 限制客戶可使用的模型 {#restricting-which-models-a-customer-can-use}
 
-在 customer 上設定 `models`，以限制以其名義送出的請求可呼叫哪些模型。攜帶此 customer ID 的請求，無論是透過 `user` 欄位或 `x-litellm-customer-id` 標頭，只要請求的模型不在清單中，就會回傳 403 拒絕，即使 virtual key 與 team 允許也一樣。空白或缺少的清單表示該 customer 不加任何模型限制。customer 清單只會縮小存取範圍：key 與 team 本身的模型限制仍會疊加生效，因此在 customer 上列出某個模型，絕不會賦予 key 對它的存取權。
+在 customer 上設定 `models`，以限制代表該 customer 送出的請求可呼叫哪些模型。攜帶該 customer ID 的請求（無論是在 `user` 欄位或 `x-litellm-customer-id` 標頭中），只要所請求的模型不在清單中，就會回傳 403 拒絕（自 1.117.0 起，[Anthropic Messages 路由](./error_reference.md#errors-on-the-anthropic-messages-routes) 回傳 404），即使 virtual key 與 team 原本允許也一樣。空白或缺少的清單表示該 customer 不加任何模型限制。customer 清單只用於限制存取範圍：key 與 team 本身的模型限制仍會疊加生效，因此在 customer 清單中列出某個模型，絕不會賦予 key 對該模型的存取權。
 
 項目遵循與 key 和 team `models` 相同的規則，因此像 `anthropic/*` 這類萬用字元或 model access group 名稱在此也同樣有效。
 

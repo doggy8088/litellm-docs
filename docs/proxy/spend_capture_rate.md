@@ -5,8 +5,8 @@ description: 比較 LiteLLM 為 OpenAI、Anthropic、Amazon Bedrock、Azure 與 
 
 # 提供者成本對帳 {#provider-cost-reconciliation}
 
-:::info[Beta]
-提供者成本對帳目前為 beta 版，因此其設定、端點與儀表板分頁在正式推出前可能會變更。它會在即將推出的版本中提供，因此目前尚未包含在現行穩定版中
+:::info[實驗性]
+<SinceVersion v="1.114.2" /> 提供者成本對帳是實驗性功能，預設停用。在 proxy 上設定 `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` 以開啟它。沒有此旗標時，`GET /spend/capture_rate` 會回傳 `404`，排程的 `spend_capture_rate_check` 工作會略過其執行並將 `litellm_spend_capture_rate` 清除為 `NaN`，Admin UI 也會隱藏 Provider Cost Reconciliation 分頁。旗標關閉時，已儲存的組態與已儲存的帳單會保留。
 :::
 
 提供者成本對帳會比較 LiteLLM 為某個提供者追蹤的支出，與該提供者針對相同 UTC 日期所開立帳單的金額。它回報的數字是擷取率，也就是帳單中透過 LiteLLM 的占比：
@@ -25,6 +25,14 @@ capture_rate = captured_spend / provider_spend
 Admin UI 中沒有計費來源的表單。您可以在 proxy 設定中開啟一個提供者，並透過其環境或雲端身分，給予 proxy 讀取該提供者帳單的權限，如以下各節所述。LiteLLM 絕不會將計費憑證寫入其資料庫
 
 ## 設定 {#setup}
+
+<SinceVersion v="1.114.2" /> 在 proxy 上開啟實驗性功能旗標：
+
+```bash
+export LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true
+```
+
+此旗標會從處理程序環境或已設定的託管密鑰管理員讀取（最多每分鐘輪詢一次），且無法從 Admin UI 切換，因此大多數部署在變更後需要重新啟動 proxy。
 
 請在
 [platform.openai.com/settings/organization/admin-keys](https://platform.openai.com/settings/organization/admin-keys)
@@ -196,7 +204,7 @@ general_settings:
 
 只有排程檢查會設定這個 gauge。下面的按需端點不會碰它。產生過但沒有比率的檢查（提供者沒有開立帳單、其計費憑證未設定，或其帳單無法讀取）會將其設為 `NaN`，而不是保留最後一個正常值，因此過期的比率不會被視為目前值。`NaN` 在 PromQL 中會比對為 false，因此下面的規則不會對它觸發；缺少金鑰與無法讀取帳單的情況則會透過 proxy 自身的警示送達您
 
-只要有資料庫與 Prometheus callback，gauge 就會存在於每個 proxy 上，即使未設定 `spend_capture_rate_check` 也是如此：此時工作會針對每個支援的提供者將其設為 `NaN`，因此以該 metric name 為鍵的儀表板或規則，會在檢查啟用前就找到該序列。設定 `prometheus_metrics_config` 時，必須在群組下列出 `litellm_spend_capture_rate`，否則不會發出。透過 `prometheus_exclude_labels` 排除 `api_provider` 後，gauge 就沒有標籤
+只要有資料庫與 Prometheus callback，gauge 就會存在於每個 proxy 上，即使未設定 `spend_capture_rate_check` 或未將 `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION` 設為 `true` 也是如此：此時工作會針對每個支援的提供者將其設為 `NaN`，因此以該 metric name 為鍵的儀表板或規則，會在檢查啟用前就找到該序列。設定 `prometheus_metrics_config` 時，必須在群組下列出 `litellm_spend_capture_rate`，否則不會發出。透過 `prometheus_exclude_labels` 排除 `api_provider` 後，gauge 就沒有標籤
 
 當比率持續低於 0.9 滿一小時時觸發的 Prometheus 警示規則：
 
@@ -259,6 +267,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 | --- | --- |
 | `400` | `end_date` 早於 `start_date`，或範圍超過 180 天 |
 | `401` | 該金鑰不是 proxy admin |
+| `404` | `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION` 未設為 `true` <SinceVersion v="1.114.2" /> |
 | `422` | 某個查詢參數驗證失敗，例如格式錯誤的日期或落在 (0, 1] 之外的 `threshold` |
 | `500` | proxy 沒有資料庫 |
 | `502` | 無法讀取提供者的帳單。detail 會帶有提供者的狀態與訊息 |
@@ -266,7 +275,7 @@ curl "http://localhost:4000/spend/capture_rate?provider=openai&start_date=2026-0
 
 ## Admin UI {#admin-ui}
 
-Proxy 管理員可以在儀表板的 Usage 下，於 Errors 旁邊的 Provider Cost Reconciliation 分頁中看到相同的比較，該分頁帶有 Beta 徽章。它會一次讀取每個提供者，預設為結束於今天的 30 個 UTC 日期。比結算天數欄位（預設為 3）更新的日期會以淡色顯示，且不計入總計，因為其帳單尚未定案。三張卡片分別顯示已開立帳單的美元金額、LiteLLM 追蹤到的美元金額與差額，各自按提供者拆分；帳單無法讀取的提供者會標示為未連接，且其在表格中的資料列會顯示 proxy 的錯誤。圖表會將每日追蹤到的支出與帳單對照繪製，下方附上每日差額，而每個提供者的資料列可以展開為逐日資料列，標示低於或高於界限。下限與上限預設為 0.9 與 1.1。此檢視會對每個提供者呼叫一次 `GET /spend/capture_rate`，因此它會重用[已儲存的帳單](#stored-bills)，且每個提供者在 proxy 上都需要其計費憑證，以供未儲存的日期使用。沒有憑證或必要設定的提供者會列為未連接，並說明缺少什麼
+當 proxy 上設定了 `LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION=true` 時（<SinceVersion v="1.114.2" />；透過 `GET /get/ui_settings` 以 `enable_spend_reconciliation` 唯讀公開），proxy 管理員可以在儀表板的 Usage 下，於 Errors 旁邊的 Provider Cost Reconciliation 分頁中看到相同的比較，該分頁帶有 Beta 徽章。旗標關閉時，該分頁會隱藏，`?tab=reconciliation` 會退回預設分頁。它會一次讀取每個提供者，預設為結束於今天的 30 個 UTC 日期。比結算天數欄位（預設為 3）更新的日期會以淡色顯示，且不計入總計，因為其帳單尚未定案。三張卡片分別顯示已開立帳單的美元金額、LiteLLM 追蹤到的美元金額與差額，各自按提供者拆分；帳單無法讀取的提供者會標示為未連接，且其在表格中的資料列會顯示 proxy 的錯誤。圖表會將每日追蹤到的支出與帳單對照繪製，下方附上每日差額，而每個提供者的資料列可以展開為逐日資料列，標示低於或高於界限。下限與上限預設為 0.9 與 1.1。此檢視會對每個提供者呼叫一次 `GET /spend/capture_rate`，因此它會重用[已儲存的帳單](#stored-bills)，且每個提供者在 proxy 上都需要其計費憑證，以供未儲存的日期使用。沒有憑證或必要設定的提供者會列為未連接，並說明缺少什麼
 
 ## 讀取數值 {#reading-the-number}
 

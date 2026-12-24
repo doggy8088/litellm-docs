@@ -161,6 +161,8 @@ proxy 會在回應 `model` 欄位中回傳您設定的 `model_name`，例如 `au
 
 <SinceVersion v="1.113.2" /> chat completions、`/v1/messages` 與 `/v1/responses` 上成功的 FireRouter 呼叫，會把 Fireworks `x-firerouter-served-model` 回應標頭中的實際提供服務模型記錄在 `SpendLogs` 與 `StandardLoggingPayload`（`model`）中，而 `model_group` 保留您設定的路由器別名，例如 `auto`。記錄的值是標頭的原始字串，例如 `glm-5p3-flash`；相較之下，直接呼叫同一個模型時記錄的是完整 `fireworks_ai/accounts/fireworks/models/...` 路徑，因此同時使用兩種路由時，依模型檢視支出會看到兩個名稱。`/v1/completions`（文字 completions）、失敗或遭封鎖的請求，以及 Prometheus 支出指標，仍保留路由器名稱。直接 FireRouter 呼叫的依模型預算（`model_max_budget`）仍以所請求的路由器模型名稱計算。
 
+<SinceVersion v="1.112.9" /> 透過 `/v1/messages`、`generateContent`、`streamGenerateContent` 與 `/v1beta/interactions` 的 FireRouter 呼叫，會在串流與非串流請求上都回傳 `llm_provider-x-firerouter-served-model` 與 `llm_provider-x-firerouter-trace-id` 回應標頭，與 `/v1/chat/completions` 及 `/v1/responses` 一致。
+
 ### 關閉模型憑證 {#closed-model-credentials}
 
 Fireworks 不會轉售關閉模型。當 `firerouter` 路由包含 Claude 或 GPT 時，Fireworks 會使用您自己的帳戶代表您呼叫該提供者，並使用儲存在您 Fireworks 帳戶上的 [Provider Keys](https://docs.fireworks.ai/nexus/provider-keys) 或請求上的 `x-anthropic-api-key` 或 `x-openai-api-key` 標頭。標頭的優先順序高於已儲存的 Provider Key

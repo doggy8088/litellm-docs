@@ -69,6 +69,8 @@ curl 'http://0.0.0.0:4000/key/generate' \
 
 ## 依用戶端 IP 限制金鑰 {#restrict-a-key-by-client-ip}
 
+<SinceVersion v="1.115.0" />
+
 設定 `allowed_ips` 以限制虛擬金鑰可在何處使用。每個條目是一個確切的 IPv4 或 IPv6 位址，或 CIDR 範圍。IPv4 對應的 IPv6 位址會視為 IPv4。若清單非空，當用戶端 IP 與任何條目都不相符，或用戶端 IP 缺失或無效時，LiteLLM 會回傳 HTTP 403。
 
 建立受限制的金鑰：
@@ -934,6 +936,27 @@ class LitellmUserRoles(str, enum.Enum):
     CUSTOMER = "customer"
 ```
 
+
+### 為團隊成員大量產生金鑰 {#bulk-generate-keys-for-team-members}
+
+<SinceVersion v="1.114.0" />
+
+呼叫 `POST /team/key/bulk_generate`，為團隊的每位成員建立一組虛擬金鑰，由各成員擁有。傳入 `team_id`，並搭配明確的 `user_ids` 清單或 `all_members_without_key: true`。選用的 `key_fields` 會套用到每組產生的金鑰，且只接受 `duration`、`models`、`max_budget`、`budget_duration`、`tpm_limit`、`rpm_limit`、`max_parallel_requests`、`tags` 與 `metadata`（其他欄位如 `guardrails` 會被拒絕）。`key_alias_template` 會為每組金鑰命名（必須包含 `{user_id}`，且可包含 `{team_id}`），`send_invite_email: true` 則會將金鑰寄給每位成員，並回報每位成員的 `email_status`。
+
+```bash
+curl --location 'http://0.0.0.0:4000/team/key/bulk_generate' \
+  --header "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "team_id": "my-team",
+    "all_members_without_key": true,
+    "key_fields": {"duration": "90d", "rpm_limit": 100},
+    "key_alias_template": "my-team-{user_id}",
+    "send_invite_email": true
+  }'
+```
+
+每位成員都會經過與 `/key/generate` 相同的檢查，一位成員失敗不會停止其餘成員。無論您傳入 `all_members_without_key: true` 或 `user_ids`，已在團隊中擁有一組有效（未封鎖、未過期）金鑰的成員都會被略過。每次呼叫最多處理 500 位成員：傳入超過 500 個 `user_ids` 會回傳 `400` 且不帶 `members_remaining`，而 `all_members_without_key: true` 每次呼叫最多處理 500 位，並回傳 `members_remaining`，讓您可以重複呼叫。Proxy 管理員可以直接呼叫此端點；當 proxy 管理員將 `create_member_keys` 加入 `team_admin_editable_team_fields` 時，團隊管理員也可以呼叫它。
 
 ## **後續步驟 - 設定預算、每個虛擬金鑰的速率限制** {#next-steps---set-budgets-rate-limits-per-virtual-key}
 

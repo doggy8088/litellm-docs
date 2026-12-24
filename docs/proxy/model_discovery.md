@@ -16,6 +16,7 @@
 - Eden AI
 - Bedrock
 - OpenRouter
+- [CoreWeave Serverless Inference](../providers/coreweave.md#discover-models-through-the-proxy)（`coreweave/*` 與 `wandb/*`）
 
 ### 使用方式 {#usage}
 
@@ -149,6 +150,33 @@ litellm_settings:
 ```
 
 此清單會以部署的 AWS 憑證簽署（金鑰、`aws_role_name`、`aws_profile_name`、web identity 或預設鏈），或以 Bedrock API 金鑰（`api_key` 或 `AWS_BEARER_TOKEN_BEDROCK`）簽署，且需要呼叫路徑不需要的兩項 IAM 權限：`bedrock:ListInferenceProfiles` 與 `bedrock:ListFoundationModels`。它呼叫的是 Bedrock 控制平面（`bedrock.<region>.amazonaws.com`），而非執行階段端點，因此僅公開 `bedrock-runtime` 的 VPC 也需要 `bedrock` 介面端點。當權限缺失或控制平面未回應時，該部署不會新增任何內容到 `/v1/models`，且 proxy 會在每次清單呼叫時記錄 `Error getting valid models`
+
+### 私有或 FIPS 控制平面端點 {#private-or-fips-control-plane-endpoint}
+
+<SinceVersion v="1.117.0" />
+
+在部署上設定 `aws_bedrock_control_plane_endpoint`，即可透過 VPC 介面端點或 FIPS 端點列出模型，而不是 `bedrock.<region>.amazonaws.com`。如果該端點失敗、未回傳任何模型，或不是絕對的 `http(s)` URL，探索會記錄警告並備援至區域主機。因此端點打錯字絕不會導致 `/v1/models` 被清空。
+
+當任何 Bedrock 呼叫都不得前往區域主機時（例如在僅限 FIPS 的網路上），請設定 `aws_bedrock_control_plane_regional_fallback: false`。探索屆時僅會透過設定的端點列出，失敗或格式錯誤的端點不會新增任何內容到 `/v1/models`（proxy 會記錄 `Error getting valid models`）。
+
+```yaml
+model_list:
+  - model_name: bedrock/*
+    litellm_params:
+      model: bedrock/*
+      aws_region_name: us-east-1
+      aws_bedrock_control_plane_endpoint: https://bedrock-fips.us-east-1.amazonaws.com
+      aws_bedrock_control_plane_regional_fallback: false
+
+litellm_settings:
+  check_provider_endpoint: true
+```
+
+以 Bedrock API 金鑰簽署的部署僅會透過區域主機列出。設定了端點且 `aws_bedrock_control_plane_regional_fallback: false` 時，它不會列出任何內容。沒有端點時，此設定完全沒有差別。
+
+此設定涵蓋設定它的部署的模型清單。透過該部署的聊天仍會前往 `bedrock-runtime.<region>.amazonaws.com`，除非 `aws_bedrock_runtime_endpoint` 也將它指向您的 FIPS 或 VPC 執行階段端點；而被允許 `bedrock/*`、但與該名稱的任何部署都不相符的金鑰或團隊，會使用 proxy 自身的 AWS 憑證透過區域主機列出。
+
+請等到提供該部署的每個 proxy 都執行包含此設定的版本後，再新增此設定。舊版 proxy 不認識這個鍵，會將它傳送給 Bedrock，Bedrock 屆時會以 400 拒絕該部署的所有請求。
 
 ## OpenRouter {#openrouter}
 

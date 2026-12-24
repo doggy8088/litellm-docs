@@ -407,27 +407,25 @@ Bedrock guardrails 也會使用協調快取來[記住先前在各 worker 間已�
 
 當 proxy 驗證 **virtual key**（客戶 API 金鑰）時，結果會被快取，因此不會在每次請求時都查詢資料庫。預設情況下，該快取**只存在於每個 worker process** 中，因此在部署後，新 pod 或額外的 Uvicorn worker 會各自暖機自己的快取，在快取暖機前可能觸發更多 DB 讀取。
 
-設定 `litellm_settings.enable_redis_auth_cache: true`，即可將 virtual key 驗證資料鏡像到與 `litellm_settings.cache` / `cache_params` 下所設定的**相同 Redis 實例**。如此一來，workers 與 replicas 就能在整個叢集中共用已快取的驗證項目。
+設定 `litellm_settings.enable_redis_auth_cache: true`，即可將 virtual key 驗證資料鏡像到 proxy 的 Redis。如此一來，workers 與 replicas 就能在整個叢集中共用已快取的驗證項目。
 
 **需求**
 
-- `litellm_settings.cache` 必須是 **`true`**（proxy 的 Redis 會在快取設定期間初始化）。請參閱 [所有設定](./config_settings)。
-- `cache_params.type` 必須是 **`redis`**（或依您的快取設定使用 Redis Cluster）；驗證快取會附加到該 Redis 用戶端。請參閱 [支援的 `cache_params`](./caching_settings.md#supported-cache_params-on-proxy-configyaml)。
+- proxy 必須有 Redis 用戶端。請使用 [`general_settings.coordination_redis`](./coordination_redis.md) 設定一個，或讓驗證快取附加到純 Redis 回應快取（`litellm_settings.cache: true` 且 `cache_params.type: redis`，或 Redis Cluster；請參閱 [支援的 `cache_params`](./caching_settings.md#supported-cache_params-on-proxy-configyaml)）。語意回應快取不會提供 Redis 用戶端；請參閱 [coordination Redis 的解析方式](./coordination_redis.md#how-the-coordination-redis-is-resolved)。
 - 可選擇設定 **`general_settings.user_api_key_cache_ttl`**（秒）：啟用 Redis 驗證快取時，TTL 會同時套用到記憶體層與 Redis 層，因此過期的金鑰會一致地逾時。
 
 範例：
 
 ```yaml
-litellm_settings:
-  cache: true
-  enable_redis_auth_cache: true
-  cache_params:
-    type: redis
+general_settings:
+  coordination_redis:
     host: os.environ/REDIS_HOST
     port: 6379
-
-general_settings:
+    password: os.environ/REDIS_PASSWORD
   user_api_key_cache_ttl: 300 # optional; seconds
+
+litellm_settings:
+  enable_redis_auth_cache: true
 ```
 
 :::tip

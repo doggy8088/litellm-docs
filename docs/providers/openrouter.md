@@ -100,6 +100,24 @@ response = embedding(
 print(response)
 ```
 
+## 文字轉語音 {#text-to-speech}
+
+<SinceVersion v="1.115.0" />
+
+透過 SDK 或 proxy 的 [`POST /v1/audio/speech`](../text_to_speech.md) 路由，使用帶有 `openrouter/` 前綴的語音模型。請在環境中設定 `OPENROUTER_API_KEY`。`input` 傳入單一字串，`voice` 傳入模型支援的語音 ID 字串。在上游模型支援的情況下，您也可以傳入 `response_format`、`speed` 與 `instructions`。
+
+```python
+from litellm import speech
+
+audio = speech(
+    model="openrouter/google/gemini-3.1-flash-tts-preview",
+    input="Hello from LiteLLM.",
+    voice="Kore",
+    response_format="mp3",
+)
+audio.stream_to_file("speech.mp3")
+```
+
 ## 圖片生成 {#image-generation}
 
 OpenRouter 透過 Google Gemini 圖片生成模型等特定模型支援圖片生成。LiteLLM 會將標準圖片生成請求轉換為 OpenRouter 的聊天補全格式。

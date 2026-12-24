@@ -392,6 +392,22 @@ curl -s http://localhost:4000/v1/mcp/server \
 
 如果已啟用 `LITELLM_USE_SHORT_MCP_TOOL_PREFIX`，變更 id 也會變更伺服器的工具前綴。透過 UI 或 `/v1/mcp/server` 新增的伺服器已具有穩定的 id。
 
+### 轉送用戶端 `_meta` {#forwarding-client-_meta}
+
+<SinceVersion v="1.114.0" />
+
+預設情況下，LiteLLM 不會將用戶端提供的 `params._meta` 欄位轉送給上游 MCP 伺服器。在 `config.yaml` 中為某個伺服器設定 `forward_client_meta: true`（或透過 `/v1/mcp/server`），即可在 `tools/call` 請求上轉送用戶端的 `_meta` 鍵：
+
+```yaml
+mcp_servers:
+  internal_docs:
+    url: "https://docs.internal.example/mcp"
+    transport: "http"
+    forward_client_meta: true
+```
+
+LiteLLM 一律會移除 `progressToken`、W3C 追蹤標頭（`traceparent`、`tracestate`、`baggage`），以及以 `io.modelcontextprotocol/` 開頭的鍵，以免 proxy 自身的封套被覆寫。無法序列化為 JSON 或超過 16 KiB 的 `_meta` 物件會整體捨棄。
+
 ### 跳過工具輸出驗證 {#skipping-tool-output-validation}
 
 <SinceVersion v="1.110.0" />

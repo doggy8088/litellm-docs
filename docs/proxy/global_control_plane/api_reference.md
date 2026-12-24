@@ -50,8 +50,8 @@ JWT 憑證使用 [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html) 定義�
 | 範圍 | 授予權限 | 預設角色 |
 | --- | --- | --- |
 | `dataplanes:read` | 讀取登錄項目、檢查資料平面健康狀態，並檢視有效身分。 | `admin`, `editor`, `viewer` |
-| `fleet:read` | 列出跨資料平面的模型與團隊，並讀取已採用團隊的狀態。 | `admin`, `editor`, `viewer` |
-| `fleet:write` | 採用現有團隊並設定其預期預算。 | `admin` |
+| `fleet:read` | 列出跨資料平面的模型與團隊、讀取已採用團隊的狀態，並回報機隊漂移。 | `admin`, `editor`, `viewer` |
+| `fleet:write` | 採用現有團隊、設定其預期預算，並刪除或釋放受管理的機隊資源。 | `admin` |
 | `usage:read` | 讀取用量摘要、每日用量與最高花費者。 | `admin`, `editor`, `viewer`, `usage_viewer` |
 | `proxy:read` | 將 `GET` 與 `HEAD` 請求轉送至支援的資料平面管理路由。 | `admin`, `editor`, `viewer` |
 | `proxy:write` | 將 `POST`、`PUT`、`PATCH` 與 `DELETE` 請求轉送至支援的資料平面管理路由。 | `admin`, `editor` |
@@ -218,9 +218,23 @@ Authorization: Bearer REPLACE_WITH_ADMIN_CREDENTIAL
 
 省略預算欄位可使其不受管理。使用 `null` 可清除欄位；`max_budget: 0` 為零預算。協調器會讀取每個團隊，且只更新有差異的欄位。保持相同的 `budget_duration` 可保留現有的重置排程。區域預算驗證仍然適用。
 
-狀態在修訂版本套用前會回報 `pending`；若資料平面無法讀取，回報 `unreachable`；受管理值相符時回報 `applied`；若套用後本機編輯變更了受管理值，回報 `drifted`。漂移僅供回報。請提交新的 PUT 以重新套用預期值。此處沒有機隊團隊的建立、刪除或花費協調。
+狀態在修訂版本套用前會回報 `pending`；若資料平面無法讀取，回報 `unreachable`；受管理值相符時回報 `applied`；若套用後本機編輯變更了受管理值，回報 `drifted`。<SinceVersion v="1.115.0" /> 協調會覆寫對受管理團隊預算的區域編輯。若要保留變更，請在控制平面上更新預算，而不是在資料平面上。
 
 若控制平面在區域更新提交後、記錄進度前停止，它會在重試時再次讀取團隊，並在值相符時略過寫入。在該期間進行的本機編輯可能會在重試時被覆寫一次。
+
+### 釋放、刪除或檢視漂移 {#release-delete-or-inspect-drift}
+
+<SinceVersion v="1.115.0" />
+
+這些操作適用於受管理的團隊、模型與虛擬金鑰。在以下路徑中，請將 `{resource}` 替換為 `teams`、`models` 或 `keys`。
+
+| 方法 | 路徑 | 所需範圍 | 行為 |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/fleet/{resource}/{fleet_id}/release` | `fleet:write` | 停止管理區域資源，但不刪除它們。傳送 `dataplanes` 清單以釋放選定的目標，或傳送空清單以釋放全部目標。 |
+| `DELETE` | `/api/v1/fleet/{resource}/{fleet_id}` | `fleet:write` | 回傳 `202`，並在每個目標上排入刪除佇列。刪除團隊也會刪除其在資料平面上的金鑰。 |
+| `GET` | `/api/v1/fleet/drift` | `fleet:read` | 回報可見資料平面上缺少的資源、已變更的欄位與協調狀態。只有具有 `fleet:write` 的呼叫者也會看到未受管理的資源。回應包含 `items`、`partial` 與 `unreachable`。 |
+
+若要停止管理某個目標上的模型或金鑰，但保留區域資源，請使用 release。將該目標從資源的預期狀態中移除，則會改為排入刪除佇列。
 
 ### 用量 {#usage}
 

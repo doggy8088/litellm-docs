@@ -24,7 +24,7 @@ Gateway 與上游驗證是分開設定的。請將它們的憑證分開保存。
 | 端點 | 協定 | 適用情況 | 必要標頭 | 伺服器範圍 | 預期回應 |
 |----------|----------|----------|------------------|--------------|-------------------|
 | `/mcp` | MCP JSON-RPC（可串流 HTTP） | 直接的 MCP 用戶端（Claude Desktop/Code、Cursor、MCP Inspector、FastMCP）應該看到該金鑰可存取的每一台伺服器 | `x-litellm-api-key: Bearer sk-...`；可選 `x-mcp-servers: <name1>,<group1>` 以縮小集合 | 該金鑰/團隊被允許使用的所有伺服器，可選擇以 `x-mcp-servers` 縮小範圍 | MCP `initialize` / `tools/list` / `tools/call` JSON-RPC 回應；工具名稱會以前綴加上伺服器別名（例如 `github_mcp-search_issues`） |
-| `/{server_name}/mcp` 或 `/mcp/{server_name}` | MCP JSON-RPC（可串流 HTTP） | 直接的 MCP 用戶端應該剛好看到一台伺服器（或以逗號分隔的清單 `/{name1,name2}/mcp`）。兩種 URL 形式的作用相同 | `x-litellm-api-key: Bearer sk-...` | 僅限所命名的伺服器、toolset，或存取群組 | 相同的 JSON-RPC 回應，但僅限於該伺服器 |
+| `/{server_name}/mcp` 或 `/mcp/{server_name}` | MCP JSON-RPC（可串流 HTTP） | 直接的 MCP 用戶端應該剛好看到一台伺服器（或以逗號分隔的清單 `/{name1,name2}/mcp`）。兩種 URL 形式的作用相同 | `x-litellm-api-key: Bearer sk-...` | 僅限所命名的伺服器、toolset，或存取群組 | 相同的 JSON-RPC 回應，但僅限於該伺服器。對於單一伺服器，您可以[從工具名稱移除伺服器名稱](#remove-the-server-name-from-tool-names) |
 | `/toolset/{toolset_name}/mcp` | MCP JSON-RPC（可串流 HTTP） | 直接的 MCP 用戶端應該只看到 [toolset](./mcp_toolsets) 中的工具 | `x-litellm-api-key: Bearer sk-...` | 所命名的 toolset | 相同的 JSON-RPC 回應，但僅限於該 toolset |
 | 位於 `tools` 內的 `server_url: "litellm_proxy"` | LLM API（`/v1/responses` 或 `/v1/chat/completions`） | LLM 應在完成請求期間探索並執行 MCP 工具。`litellm_proxy` 是字面上的 sentinel，絕不是 URL | LLM 請求上的 `Authorization: Bearer sk-...`；每台伺服器的上游憑證則透過 `x-mcp-...` 標頭或工具的 `headers` 物件提供 | 所有允許的伺服器，或使用 `litellm_proxy/mcp/<server_alias>` 指定伺服器或 toolset | 回應 / Chat Completions 輸出；`require_approval: "never"` 會啟用模型所選工具的執行 |
 | `GET /v1/mcp/server` | REST | 列出已設定的伺服器並擷取真實的 `server_id` / `server_name` | `Authorization: Bearer sk-...` 或 `x-litellm-api-key: sk-...` | 該金鑰可見的所有伺服器 | 伺服器物件的 JSON 陣列 |
@@ -46,6 +46,52 @@ curl -s -X POST http://localhost:4000/mcp \
 ```
 
 預期：一個 JSON-RPC `result`，其 `tools` 陣列包含該金鑰可存取之可達伺服器的加前綴工具名稱。當上游沒有回傳工具時，請在 `result._meta` 中檢查各伺服器結果。`401` 表示 gateway 憑證錯誤；`/{server_name}/mcp` 上的 `404` 表示伺服器名稱、toolset 或存取群組不存在。
+
+## 從工具名稱移除伺服器名稱 {#remove-the-server-name-from-tool-names}
+
+<SinceVersion v="1.117.0" />
+
+LiteLLM 會在每個工具名稱前面加上伺服器名稱，因此名為 `deepwiki_mcp` 的伺服器上的 `ask_wiki_question` 會顯示為 `deepwiki_mcp-ask_wiki_question`。當用戶端同時使用多台伺服器時，這能區分各工具。如果您的用戶端連接到單一伺服器且需要工具的原始名稱，請在 `config.yaml` 中開啟 `mcp_remove_single_server_prefix` 並重新啟動 proxy：
+
+```yaml title="config.yaml"
+general_settings:
+  mcp_remove_single_server_prefix: true
+```
+
+此設定預設為關閉。它適用於 gateway 上的每一台 MCP 伺服器，但僅在用戶端連接到單一伺服器的 URL 時。下表顯示用戶端看到的 `ask_wiki_question` 名稱：
+
+| 用戶端連接到 | 設定關閉 | 設定開啟 |
+|--------------------|-------------|------------|
+| `/mcp/deepwiki_mcp` 或 `/deepwiki_mcp/mcp` | `deepwiki_mcp-ask_wiki_question` | `ask_wiki_question` |
+| `/mcp`（無論是否帶 `x-mcp-servers`） | `deepwiki_mcp-ask_wiki_question` | `deepwiki_mcp-ask_wiki_question` |
+| `/deepwiki_mcp,github_mcp/mcp` | `deepwiki_mcp-ask_wiki_question` | `deepwiki_mcp-ask_wiki_question` |
+
+提示詞（prompts）、資源與資源範本遵循相同規則。Toolset 與存取群組會保留伺服器名稱。
+
+若要檢查您的用戶端取得的名稱，請列出該伺服器 URL 上的工具：
+
+```bash
+curl -s -X POST http://localhost:4000/mcp/deepwiki_mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "x-litellm-api-key: Bearer $LITELLM_API_KEY" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+`tools` 陣列包含 `"name":"ask_wiki_question"`。
+
+### 更新已儲存舊名稱的用戶端 {#update-clients-that-saved-the-old-names}
+
+當設定開啟時，`deepwiki_mcp-ask_wiki_question` 在該伺服器的 URL 上將停止運作，呼叫它會回傳 `Unknown tool`。如果用戶端在提示詞或允許清單中儲存了舊名稱，請將其改為 `ask_wiki_question`。您不需要變更金鑰或團隊上的工具權限，因為 LiteLLM 仍以相同名稱檢查權限。
+
+### 工具何時保留伺服器名稱 {#when-a-tool-keeps-the-server-name}
+
+當短名稱可能代表其他意義時，LiteLLM 會保留伺服器名稱：
+
+- 短名稱屬於 LiteLLM 新增的工具（例如 `mcp_tool_search`），或與另一個工具的顯示名稱相符。
+- URL 中的名稱也屬於另一台伺服器，或屬於包含其他伺服器的存取群組。
+
+[MCP Tool Search](./mcp_tool_search) 的結果也會保留伺服器名稱。請以 `mcp_tool_call` 執行那些工具。
 
 ## 傳輸矩陣 {#transport-matrix}
 

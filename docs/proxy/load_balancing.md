@@ -115,6 +115,8 @@ router_settings:
 
 `rpm` 和 `tpm` 可以設定在部署的最上層、`litellm_params` 內，或 `model_info` 內。`rpd`、`tpd` 和 `daily_reset_time` 則放在 `litellm_params` 內。
 
+<SinceVersion v="1.115.0" /> 部署 TPM 預設會計入快取的輸入 token。在部署的 `litellm_params` 之下設定 `tpm_counts_cached_tokens: false`，可將提示快取讀取排除在其 TPM 使用量之外。快取寫入與輸出 token 仍會計入。此設定不會變更 proxy 的[呼叫者速率限制](./rate_limits.md)。
+
 ### 運作方式 {#how-it-works}
 
 | 限制類型 | 強制方式 | 準確性 |
@@ -156,6 +158,8 @@ router_settings:
   redis_port: 6379
   redis_password: your-password
 ```
+
+`router_settings` Redis 保存路由器自身的負載平衡狀態，包括模型層級的速率限制、冷卻，以及以使用量為基礎的路由計數器；金鑰、使用者與團隊的速率限制改用[協調 Redis](./coordination_redis)，當路由器沒有自己的 Redis 時也會備援至它。
 
 
 :::info
@@ -244,6 +248,8 @@ curl -X POST 'http://0.0.0.0:4000/chat/completions' \
 ## 使用多個 litellm 執行個體進行負載平衡（Kubernetes、自動擴縮） {#load-balancing-using-multiple-litellm-instances-kubernetes-auto-scaling}
 
 LiteLLM Proxy 支援在多個 litellm 執行個體之間共享 rpm/tpm，請傳入 `redis_host`、`redis_password` 和 `redis_port` 以啟用此功能。（LiteLLM 會使用 Redis 追蹤 rpm/tpm 使用量）
+
+這涵蓋路由器部署層級的狀態。虛擬金鑰、使用者與團隊的速率限制會在[協調 Redis](./coordination_redis) 上追蹤，其設定位於 `general_settings.coordination_redis` 之下。
 
 範例設定
 

@@ -103,9 +103,19 @@ general_settings:
 
 [低預算與預算警示](./budget_alerts.md#settings)列出警示可重複寄送間隔，以及預設 80% 門檻的設定。
 
+#### 組織預算門檻與收件者 {#organization-budget-thresholds-and-recipients}
+
+<SinceVersion v="1.115.0" />
+
+當您建立或更新具有正數 `max_budget` 的組織時，請設定 `metadata.max_budget_alert_emails`。例如，`{"max_budget_alert_emails": {"50": ["finance@example.com"], "90": ["ops@example.com"]}}` 會在不同門檻寄送給 finance 與 ops。請使用 1 到 100 的整數百分比。
+
+在 `general_settings.alerting` 中啟用 `email` 且已設定電子郵件整合時，LiteLLM 會在記錄到的組織支出跨越門檻時將每則警示排入佇列，即使之後沒有請求抵達也一樣。每位收件者在每個預算期間、每個門檻只會收到一次通知；若預算不會重設，則在該預算的存續期間只通知一次。只有設定的收件者會收到這些警示。
+
 #### 每個金鑰的門檻與收件者 {#per-key-thresholds-and-recipients}
 
 預設情況下，最高預算警示會在單一門檻觸發，且只會寄送給擁有該金鑰的使用者電子郵件，因此沒有擁有者電子郵件的金鑰不會寄送任何通知。若要自行選擇門檻並通知其他人，請在金鑰的 metadata 中設定 `max_budget_alert_emails`。每個項目會將該金鑰的 `max_budget` 百分比對應到當支出超過該門檻時收到通知的收件者。
+
+<SinceVersion v="1.115.0" /> 金鑰預算電子郵件會以金鑰別名識別該金鑰；若未設定別名，則以其金鑰雜湊的前 12 個字元識別。
 
 ```shell showLineNumbers
 curl -X POST 'http://0.0.0.0:4000/key/generate' \
@@ -333,7 +343,7 @@ LiteLLM 可讓您自訂電子郵件通知的各個面向。以下是所有可自
 | 包含 API 金鑰 | `EMAIL_INCLUDE_API_KEY` | boolean | true | `"false"` | 是否在電子郵件中包含實際的 API 金鑰（設為 false 可提升安全性） |
 | Proxy 基礎 URL | `PROXY_BASE_URL` | string | http://0.0.0.0:4000 | `"https://proxy.your-company.com"` | LiteLLM Proxy 的基礎 URL（用於電子郵件連結） |
 
-請針對每項事件分別設定訊息與說明。未設定、空白或僅含空白字元的值會使用內建文案。自訂說明會取代既有的指南與文件連結。邀請按鈕、金鑰可見性設定與輪換警告仍會套用。
+請針對每項事件分別設定訊息與說明 <SinceVersion v="1.114.0" />。未設定、空白或僅含空白字元的值會使用內建文案。自訂說明會取代既有的指南與文件連結。邀請按鈕、金鑰可見性設定與輪換警告仍會套用。
 
 舉例來說，proxy 管理員可以這樣設定金鑰建立電子郵件：
 

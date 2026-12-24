@@ -18,7 +18,7 @@ import Image from '@theme/IdealImage';
 
 ## 運作方式 {#how-it-works}
 
-Claude Code 從受管理設定檔讀取閘道 URL，取得閘道的 OAuth 探索文件，並要求開發者信任該閘道一次。接著它啟動 [OAuth 裝置授權](https://www.rfc-editor.org/rfc/rfc8628)流程：終端機顯示一組短代碼，並在 LiteLLM 的登入頁面開啟瀏覽器。開發者透過其身分提供者或 Admin UI 登入表單 <SinceVersion v="1.114.0" /> 登入，若屬於多個團隊且未設定[預設團隊](#set-a-default-team-for-gateway-sign-in)，則選取一個團隊 <SinceVersion v="1.109.0" />，並確認代碼，而一直在輪詢權杖端點的 Claude Code 會收到 LiteLLM CLI 權杖與刷新權杖。CLI 權杖是範圍限定於開發者的使用者與團隊的 JWT，預設有效 24 小時，Claude Code 會在它過期前以刷新權杖更新它，因此持續使用 Claude Code 的開發者不會被送回瀏覽器（請參閱[工作階段存續時間與登出](#session-lifetime-and-sign-out)）。Claude Code 儲存這兩個權杖，以 CLI 權杖取得受管理設定，並將每個推論請求以它作為 bearer token 傳送到 `/claude_code_gateway/v1/messages`。在底層，閘道重複使用 proxy 既有的 [CLI SSO 裝置流程](../proxy/cli_sso)，因此適用於 `lite login` 的一切（SSO 提供者、團隊成員資格、模型存取權、預算）在此都適用
+Claude Code 從受管理設定檔讀取閘道 URL，取得閘道的 OAuth 探索文件，並要求開發者信任該閘道一次。接著它啟動 [OAuth 裝置授權](https://www.rfc-editor.org/rfc/rfc8628)流程：終端機顯示一組短代碼，並在 LiteLLM 的登入頁面開啟瀏覽器。開發者透過其身分提供者或 Admin UI 登入表單 <SinceVersion v="1.114.0" /> 登入，若屬於多個團隊且未設定[預設團隊](#set-a-default-team-for-gateway-sign-in)，則選取一個團隊 <SinceVersion v="1.109.0" />，並確認代碼，而一直在輪詢權杖端點的 Claude Code 會收到 LiteLLM CLI 權杖與刷新權杖。CLI 權杖是 proxy 加密的 LiteLLM 憑證，範圍限定於開發者的使用者與團隊，預設有效 24 小時。它不含身分提供者的宣告，[自訂回呼會改從 proxy 填入的欄位讀取開發者](#identify-the-developer-in-a-custom-callback)。Claude Code 會在它過期前以刷新權杖更新它，因此持續使用 Claude Code 的開發者不會被送回瀏覽器（請參閱[工作階段存續時間與登出](#session-lifetime-and-sign-out)）。Claude Code 儲存這兩個權杖，以 CLI 權杖取得受管理設定，並將每個推論請求以它作為 bearer token 傳送到 `/claude_code_gateway/v1/messages`。在底層，閘道重複使用 proxy 既有的 [CLI SSO 裝置流程](../proxy/cli_sso)，因此適用於 `lite login` 的一切（SSO 提供者、團隊成員資格、模型存取權、預算）在此都適用
 
 ## 1. 開啟閘道 {#1-turn-the-gateway-on}
 
@@ -61,6 +61,8 @@ litellm --config config.yaml
 若有多個 worker 或 replica，瀏覽器這一端與終端機的輪詢可能落在不同的處理程序上，而登入狀態存放在 proxy 的 CLI SSO 快取中。哪些刷新權杖已被使用或撤銷的記錄也存放在 proxy 的快取中，從未看過該記錄的處理程序會接受另一個處理程序已經輪替或撤銷的刷新權杖。請設定 Redis（環境中的 `REDIS_HOST`、`REDIS_PORT` 與 `REDIS_PASSWORD`，或 `general_settings.coordination_redis`）讓該快取共用，或只執行單一 worker。Redis 無法連接時，更新或登出會回應 `503 temporarily_unavailable` 而不是猜測，Claude Code 會繼續使用它持有的工作階段權杖，稍後再更新
 
 ### 為閘道登入設定預設團隊 {#set-a-default-team-for-gateway-sign-in}
+
+<SinceVersion v="1.115.0" />
 
 將 `general_settings.claude_code_gateway.default_team_id` 設定為既有 LiteLLM 團隊的 ID。下次透過閘道裝置代碼登入時，瀏覽器會顯示團隊名稱，而不是團隊下拉選單。使用者仍須確認驗證碼。LiteLLM 會將工作階段綁定到該團隊，並將支出歸因於它。省略 `default_team_id` 可保留既有的團隊選取行為
 
@@ -299,6 +301,62 @@ Claude Code 會在開發者下次登入或啟動工作階段時套用它，`/mod
 ## 5. 遙測 {#5-telemetry}
 
 在透過 `/login` 登入的工作階段中，Claude Code 會將其 OpenTelemetry 匯出（透過 HTTP 的 OTLP；閘道工作階段不支援 gRPC）傳送到閘道，而不是本機設定的 `OTEL_EXPORTER_OTLP_ENDPOINT`，除非受管理設定指名了另一個收集器。上方的 `env` 區塊開啟匯出器並將它們指向 proxy，proxy 提供 `POST /claude_code_gateway/v1/metrics`、`/v1/logs` 與 `/v1/traces`，以相同的權杖驗證，並回應 `200`。目前 proxy 接受這些匯出並將它們丟棄；每個請求的使用量、支出與記錄來自 proxy 在 `/claude_code_gateway/v1/messages` 上自己的記錄，而不是 OTLP 串流。若您已經在收集 Claude Code 遙測，請改在受管理設定中將 `OTEL_EXPORTER_OTLP_ENDPOINT` 設為您的收集器
+
+## 在自訂回呼中識別開發者 {#identify-the-developer-in-a-custom-callback}
+
+在每個閘道請求上，proxy 會將工作階段權杖轉換成虛擬金鑰會取得的同一個 `UserAPIKeyAuth` 物件。該 `UserAPIKeyAuth` 隨後會為登入的開發者填入資料。[自訂回呼](../observability/custom_callback.md) 會從該物件讀取開發者，`async_pre_call_hook` 等 proxy hooks 會以 `user_api_key_dict` 接收它。
+
+| 欄位 | 閘道工作階段上的值 |
+|---|---|
+| `user_id` | 開發者的 LiteLLM 使用者 ID |
+| `user_email` | 該使用者上的電子郵件，或 `None` |
+| `user_role` | 該使用者目前的角色 |
+| `team_id` | 工作階段核發所屬的團隊，或 `None` |
+| `team_alias` | 該團隊的別名，或 `None` |
+| `is_session_token` | `True` |
+| `key_alias` | `cli-session-<user_id>` |
+| `request_route` | `/claude_code_gateway/v1/messages` |
+| `jwt_claims` | `None` |
+
+`user_email` 與 `user_role` 會在每個請求上取自開發者的使用者記錄，因此電子郵件或角色的變更無需新的 `/login` 即可反映。單一 worker 的 proxy 會在下一個請求上看到變更。有多個 worker 或 pod 時，每個都會從自己快取的副本讀取使用者，該副本預設會在 60 秒內從資料庫重新載入（`general_settings.user_api_key_cache_ttl`）。如果 proxy 有協調 Redis（無論是設定在 `general_settings.coordination_redis`、取自 Redis 回應快取，或由 `REDIS_*` 環境變數建立），透過 `/user/update` 的變更會被所有 worker 在其下一個請求上看到 <SinceVersion v="1.108.0" />。`team_id` 與 `team_alias` 會在工作階段續期的整個期間保留在登入時選取的團隊上，對於不屬於任何團隊的開發者則為 `None`。
+
+在使用者沒有電子郵件、1.112.0 之前版本的 proxy admin，以及 proxy 無法從資料庫讀取使用者（此時 `user_role` 也會保留其登入時的值）的情況下，`user_email` 為 `None`。`user_id` 一律會設定，因此請備援至它。`end_user_id` 不是開發者，因為在 Claude Code 請求上它會是 Claude Code 傳送的 `metadata.user_id`。
+
+`is_session_token` 是回呼區分工作階段權杖（例如 Claude Code 工作階段的權杖）與 API 金鑰的方式。`False` 適用於虛擬金鑰、master key，以及來自 Admin UI playground 的請求。`lite login` 工作階段是同類憑證，也會讀為 `True`，proxy 為登入使用者鑄造的其他憑證亦然。因此單憑 `is_session_token` 無法告訴您請求是否經由閘道而來，請改檢查 `request_route`。工作階段不會記錄開發者如何登入（例如透過身分提供者或 Admin UI 登入表單）。
+
+如果 `general_settings.user_header_mappings` 將某個標頭映射至 `internal_user`，帶有該標頭的請求會在 `user_id` 與記錄的 `user_api_key_user_id` 中帶有該標頭的使用者。`user_email`、`user_role`、`key_alias` 與團隊欄位仍會是登入開發者的。無論標頭怎麼說都需要該開發者的回呼，會讀取 `authenticated_user_id` <SinceVersion v="1.116.0" />（即該開發者的使用者 ID）。請以屬性方式讀取它，因為 `model_dump()` 會省略它。在 1.116.0 之前，對於 `is_session_token` 為 `True` 且 `key_alias` 讀為 `cli-session-<user_id>` 的請求，該使用者 ID 會是登入的開發者。
+
+此回呼會列印登入工作階段上每個請求的傳送者。
+
+```python title="gateway_identity.py"
+from litellm.integrations.custom_logger import CustomLogger
+
+
+class GatewayIdentity(CustomLogger):
+    async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
+        if user_api_key_dict.is_session_token:
+            print(
+                f"{user_api_key_dict.user_email} ({user_api_key_dict.user_id}) "
+                f"on team {user_api_key_dict.team_alias} via {user_api_key_dict.request_route}"
+            )
+        return data
+
+
+proxy_handler_instance = GatewayIdentity()
+```
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: gateway_identity.proxy_handler_instance
+```
+
+來自以 `ana@example.com` 登入 Claude Code、屬於 `platform-dev` 團隊的開發者的每個請求，都會列印這一行。單一提示詞實際上可以產生多個請求。有標頭映射時，括號中的 ID 是標頭的使用者。
+
+```text
+ana@example.com (dev-ana) on team platform-dev via /claude_code_gateway/v1/messages
+```
+
+`async_log_success_event` 等記錄回呼會在 `kwargs["standard_logging_object"]["metadata"]` 中以 `user_api_key_user_id`、`user_api_key_user_email`、`user_api_key_team_id`、`user_api_key_team_alias` 與 `user_api_key_request_route` 取得同一個開發者。該 metadata 沒有 `is_session_token` 欄位。`user_api_key_alias` 在工作階段上讀為 `cli-session-<user_id>`，但虛擬金鑰也可以被給予相同的別名，因此必須區分工作階段與金鑰的回呼，會在 `async_pre_call_hook` 等 proxy hook 中讀取 `is_session_token`。
 
 ## 部署拓撲 {#deployment-topologies}
 

@@ -63,6 +63,7 @@ curl -X POST http://localhost:4000/chat/completions \
 | `custom_code` | string | ✅ | 具有 `apply_guardrail` 函式的類 Python 程式碼 |
 | `default_on` | bool | ❌ | 在所有請求上執行（預設：`false`） |
 | `timeout` | float | ❌ | 單次 `apply_guardrail` 執行的牆鐘時間上限（秒），包含模組層級程式碼（預設：`30`）。超過上限的執行會使請求失敗，而不是讓閘道停滯。請參閱 [執行逾時](#execution-timeout) |
+| `full_request_metadata` | bool | ❌ | <SinceVersion v="1.112.9" /> 為 `true` 時，`apply_guardrail` 會收到 proxy 建置的合併請求中繼資料，而不是純資料副本（預設：`false`）。仍會排除 `user_api_key_auth`。 |
 
 ## 撰寫自訂程式碼 {#writing-custom-code}
 
@@ -107,6 +108,8 @@ async def apply_guardrail(inputs, request_data, input_type):
 | `team_id` | `str` | 來自 API 金鑰的團隊 ID |
 | `end_user_id` | `str` | 終端使用者 ID |
 | `metadata` | `dict` | 請求中繼資料 |
+
+<SinceVersion v="1.112.9" /> `request_data["metadata"]` 不再包含 `user_api_key_auth` 金鑰記錄物件；如果防護欄程式碼參照 `user_api_key_auth`，proxy 會在編譯防護欄時記錄警告。請改為讀取 `request_data["user_id"]`、`request_data["team_id"]`、`request_data["end_user_id"]`，或扁平的 `request_data["metadata"]["user_api_key_*"]` 金鑰。預設情況下（`full_request_metadata: false`），`inputs` 與 `request_data["metadata"]` 會以純資料副本傳遞（字串、數字、布林值、`None`、`datetime`、enum 值、dict 與 list），非純資料物件會被移除。在 `litellm_params` 底下設定 `full_request_metadata: true`，即可傳遞合併的請求中繼資料而不剝除非純資料物件（`user_api_key_auth` 仍會省略）。
 
 ### 回傳值 {#return-values}
 

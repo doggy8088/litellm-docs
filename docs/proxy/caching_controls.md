@@ -574,3 +574,19 @@ litellm_settings:
     type: "redis"
   enable_caching_on_provider_specific_optional_params: True  # Include provider-specific params in cache keys
 ```
+
+## 精確回應快取分割 {#exact-response-cache-partitioning}
+
+<SinceVersion v="1.114.0" />（也已回移植到 `v1.108.32`、`v1.112.8` 與 `v1.113.6`）{/* keep-version-note */}
+
+精確回應快取項目會依呼叫者身分分割，因此一把虛擬金鑰無法讀取另一位呼叫者的快取回應。預設情況下，項目以每把虛擬金鑰為範圍（`exact_cache_scope: "key"`）。由於金鑰預設不再共用快取回應，如果先前有多把金鑰互相命中彼此的快取項目，升級後預期快取命中會減少。請在 `cache_params` 底下設定 `exact_cache_scope: "team"`（或透過快取設定 API），以在同一團隊的金鑰之間共用快取回應：
+
+```yaml
+litellm_settings:
+  cache: true
+  cache_params:
+    type: "redis"
+    exact_cache_scope: "team"  # "key" (default) or "team"
+```
+
+當請求在 `exact_cache_scope: "team"` 下沒有團隊時，會回退到以每把金鑰分割。未驗證的呼叫者，或沒有金鑰或使用者身分的呼叫者，不會共用全域快取分割。

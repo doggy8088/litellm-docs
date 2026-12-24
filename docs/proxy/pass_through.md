@@ -308,7 +308,7 @@ LiteLLM 仍會依上表從它自己的主體副本讀取那些鍵。[端點上�
 
 ### 將金鑰與團隊限制於特定路由 {#restricting-keys-and-teams-to-routes}
 
-設定了 `auth: true` 的端點會以 403 拒絕非管理員金鑰，除非該金鑰或其團隊在 `allowed_passthrough_routes` 中列出了該路由。金鑰有自己的清單時，使用金鑰的清單；否則套用團隊的清單。若要從範圍較廣的授權中再排除某條路由，請將它加入 `denied_passthrough_routes`。金鑰或其團隊上的拒絕永遠優先於允許，因此團隊可以授權 `/custom-api`，同時封鎖某把金鑰或整個團隊存取 `/custom-api/admin`
+設定了 `auth: true` 的端點會以 403 拒絕非管理員金鑰，除非該金鑰或其團隊在 `allowed_passthrough_routes` 中列出了該路由。`/fal_ai` 透傳路由對非管理員金鑰也會執行相同的 `allowed_passthrough_routes` 檢查 <SinceVersion v="1.114.0" />。金鑰有自己的清單時，使用金鑰的清單；否則套用團隊的清單。若要從範圍較廣的授權中再排除某條路由，請將它加入 `denied_passthrough_routes`。金鑰或其團隊上的拒絕永遠優先於允許，因此團隊可以授權 `/custom-api`，同時封鎖某把金鑰或整個團隊存取 `/custom-api/admin`
 
 ```bash
 curl -X POST http://localhost:4000/key/generate \

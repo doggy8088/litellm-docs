@@ -89,7 +89,21 @@ LiteLLM 會處理提交至 `POST /scim/v2/Users` 和 `PUT /scim/v2/Users/{id}` �
 
 `displayName` 不會由 `POST` 或 `PUT` 處理。針對 `displayName` 的 `PATCH` 操作會更新 `user_alias`，因此最終別名取決於最近一次適用的請求。
 
-SCIM 的讀取與寫入表示不同。`GET /scim/v2/Users` 會從 `user_email` 建立 `userName` 和 `displayName`，而寫入操作則將 `userName` 儲存為 `user_id`。`externalId` 值不會包含在讀取回應中。為支援身分提供者查找工作流程，`userName eq` 篩選器會同時比對 `user_email` 與 `user_id`，讓像 Okta 之類的提供者能在套用生命週期更新之前，找到先前已配置的使用者。
+SCIM 的讀取與寫入表示預設不同。`GET /scim/v2/Users` 會從 `user_email` 建立 `userName` 和 `displayName`，而寫入操作則將 `userName` 儲存為 `user_id`。`externalId` 值不會包含在讀取回應中。為支援身分提供者查找工作流程，`userName eq` 篩選器會同時比對 `user_email` 與 `user_id`，讓像 Okta 之類的提供者能在套用生命週期更新之前，找到先前已配置的使用者。
+
+### 將 SCIM `userName` 對映到 `user_id`（Microsoft Entra ID） {#map-scim-username-to-user_id-microsoft-entra-id}
+
+<SinceVersion v="1.114.2" /> 當 `objectId` 對映到 `userName` 時，Microsoft Entra ID 可能會以 `DuplicateTargetEntries` 略過更新，因為篩選查找比對的是 `user_id`，而直接讀取回傳的 `userName` 卻是 `user_email`。請在 `config.yaml` 中加入選擇加入的 `scim_settings` 對映，以一致地回傳 `user_id`：
+
+```yaml title="config.yaml"
+scim_settings:
+  attribute_mapping:
+    userName: user_id
+```
+
+啟用此設定不會遷移既有帳戶。如果既有的 LiteLLM `user_id` 與 Entra 物件 ID 不同，使用相同電子郵件進行配置會以 `409 Conflict` 失敗，因此請在開啟之前先調和不一致的使用者 ID。
+
+啟用 `userName: user_id` 後，`GET /scim/v2/Users` 與直接讀取會回傳 `user_id` 作為 `userName`（而 `displayName` 仍使用 `user_email`），`userName eq` 篩選器只比對 `user_id`，且 SCIM User 結構描述會將 `userName` 標記為 `immutable` 而非 `readWrite`。`POST /scim/v2/Users` 需要非空的 `userName`（省略或空白時為 `400`），且當 `emails[0].value` 與不同的 `user_id` 相符時，會回傳 `409 Conflict` 而非重新指派金鑰。`PUT` 與 `PATCH` 會以 `400`（`scimType: "mutability"`）拒絕變更或移除 `userName` 的嘗試。
 
 ## 配置已存在的使用者 {#provisioning-a-user-who-already-exists}
 
