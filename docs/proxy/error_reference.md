@@ -55,7 +55,7 @@
 
 <SinceVersion v="1.110.0" />
 
-提供 Anthropic Messages API 的路由會以 [Anthropic 的錯誤形狀](https://docs.claude.com/en/api/errors)回應閘道自身的錯誤，因此 Anthropic SDK 與 Claude Code 讀取這些錯誤的方式，與讀取來自 Anthropic 的錯誤相同。這些路由是 `/v1/messages`、`/v1/messages/count_tokens`、`/claude_code_gateway` 下相同的兩條路由，以及 `/anthropic/` 下的每一條路由。模型清單路由（`/v1/models`、`/models` 與 `/claude_code_gateway/v1/models`）只有在請求送出 `anthropic-version` 標頭時才使用這種形狀；若無此標頭，則維持 OpenAI 主體。其他所有路由都維持上述 OpenAI 主體。[串流錯誤](#streaming-errors)會說明這些路由上的串流請求如何失敗
+提供 Anthropic Messages API 的路由會以 [Anthropic 的錯誤形狀](https://docs.claude.com/en/api/errors)回應閘道自身的錯誤，因此 Anthropic SDK 與 Claude Code 讀取這些錯誤的方式，與讀取來自 Anthropic 的錯誤相同。這些路由是 `/v1/messages`、`/v1/messages/count_tokens`、`/claude_code_gateway` 下相同的兩條路由，以及 `/anthropic/` 下的每一條路由。模型清單路由（`/v1/models`、`/models` 與 `/claude_code_gateway/v1/models`）只有在請求送出 `anthropic-version` 標頭時才使用這種形狀；若無此標頭，則維持 OpenAI 主體。自 v1.117.0 起，相同標頭也會在這些根路徑下的單一模型查詢（例如 `/v1/models/{model_id}`），以及 `/v1/skills` 與其下路由上選擇這種形狀，因此 Anthropic SDK 的 `models.retrieve()` 與 skills 呼叫能讀取錯誤類型。這些路由上的請求驗證錯誤屆時會是 422 `invalid_request_error`，其訊息會串連無效欄位，取代 FastAPI 的 `detail` 清單。`/v1/models` 下的 Gemini 路由（`generateContent`、`streamGenerateContent` 與 `countTokens`）以及 `/v1/skills/{skill_id}/archive` 下載，無論有無該標頭，都維持自身的主體。其他所有路由都維持上述 OpenAI 主體。[串流錯誤](#streaming-errors)會說明這些路由上的串流請求如何失敗
 
 一把預算為零的金鑰以 `x-request-id: req-docs-check-1` 標頭呼叫 `/v1/messages` 時，會得到以下主體，且狀態與在 `/v1/chat/completions` 上得到的 422 相同：
 
@@ -111,7 +111,7 @@
 | 408，以及任何其他 5xx | `api_error` |
 | 任何其他 4xx，例如 422 預算拒絕 | `invalid_request_error` |
 
-模型存取拒絕在這些路由上會回傳 404 `not_found_error` <SinceVersion v="1.117.0" />（這是 Anthropic 自身 API 對其不提供的模型名稱所回傳的狀態）。這適用於未被允許使用所請求模型的金鑰、團隊、使用者、客戶、組織、專案或代理程式，以及團隊、角色或範圍不允許使用該模型的 JWT。`error.litellm_error_type` 仍會指出閘道類型（例如 `team_model_access_denied` 或 `customer_model_access_denied`）。自 1.117.0 起，團隊不允許使用該模型的 JWT 在每條路由上都會得到 `team_model_access_denied`，而角色或範圍不允許的則得到 `key_model_access_denied`（較舊版本給的是 `auth_error`）。Claude Code（已在 2.1.337 與 2.1.341 上測試）會將其 `apiKeyHelper` 金鑰上的 403 視為已到期的憑證，並重新執行 helper 數分鐘。在 404 時，它只會顯示自身提示一次（要求使用者用 `/model` 選擇另一個模型），然後不再重試。較舊版本原本會回傳 403（1.85.0 之前，金鑰、團隊、使用者、組織與專案拒絕為 401），因此任何捕捉 Anthropic SDK 的 `PermissionDeniedError` 來處理被拒模型的程式碼，自 1.117.0 起也必須捕捉 `NotFoundError`，而且只要其任一 proxy 仍在執行較舊版本，就應該同時捕捉兩者。OpenAI 形狀路由對於 proxy 本身拒絕的模型仍回傳 403。透過 Anthropic 路由將請求轉送到另一個 LiteLLM proxy 的 proxy，會在每條路由上回傳該 proxy 的 404。
+模型存取拒絕在這些路由上會回傳 404 `not_found_error` <SinceVersion v="1.117.0" />（這是 Anthropic 自身 API 對其不提供的模型名稱所回傳的狀態）。這適用於未被允許使用所請求模型的金鑰、團隊、使用者、客戶、組織、專案或代理程式，以及團隊、角色或範圍不允許使用該模型的 JWT。`error.litellm_error_type` 仍會指出閘道類型（例如 `team_model_access_denied` 或 `customer_model_access_denied`）。自 1.117.0 起，團隊不允許使用該模型的 JWT 在每條路由上都會得到 `team_model_access_denied`，而角色或範圍不允許的則得到 `key_model_access_denied`（較舊版本給的是 `auth_error`）。Claude Code（已在 2.1.337 與 2.1.341 上測試）會將其 `apiKeyHelper` 金鑰上的 403 視為已到期的憑證，並重新執行 helper 數分鐘。在 404 時，它只會顯示自身提示一次（要求使用者用 `/model` 選擇另一個模型），然後不再重試。較舊版本原本會回傳 403（1.85.0 之前，金鑰、團隊、使用者、組織與專案拒絕為 401），因此任何捕捉 Anthropic SDK 的 `PermissionDeniedError` 來處理被拒模型的程式碼，自 1.117.0 起也必須捕捉 `NotFoundError`，而且只要其任一 proxy 仍在執行較舊版本，就應該同時捕捉兩者。OpenAI 形狀路由對於 proxy 本身拒絕的模型仍回傳 403。skills 路由與單一模型查詢在拒絕時也維持其無 `anthropic-version` 標頭時回傳的狀態，該標頭只改變主體。透過 Anthropic 路由將請求轉送到另一個 LiteLLM proxy 的 proxy，會在每條路由上回傳該 proxy 的 404。
 
 `/anthropic/` 路由沒有 Messages 處理器，因此閘道在這些路由上的自身錯誤（包括速率限制）都使用此表格，並帶有 `error.litellm_error_type`
 

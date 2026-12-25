@@ -281,7 +281,7 @@ print(followup.output_text)
 </TabItem>
 </Tabs>
 
-透過將用戶端提供的 `session_id` 與 proxy 代為建立的 `user_api_key_hash` 組合成快取金鑰（`{hash}:{session_id}`），來強制執行跨租戶隔離，因此送出相同 `session_id` 的兩個 API 金鑰絕不會共用 sandbox。每個 API 金鑰最多可有 10 個存活的工作階段範圍 sandbox；當新的工作階段將超過上限時，該金鑰最近最少使用的工作階段會被逐出，其 sandbox 也會被刪除。由於 TTL 會在每次存取時重設，作用中的工作階段不會在對話中途過期。若省略 `session_id`，則會維持原本每個請求皆為短暫存在的行為。
+跨租戶隔離是透過將用戶端提供的 `session_id` 與呼叫者的身分組合成快取金鑰來達成。兩個送出相同 `session_id` 的呼叫者絕不會得到同一個 sandbox <SinceVersion v="1.117.0" />。若請求帶有虛擬金鑰，身分即為該虛擬金鑰。沒有虛擬金鑰的請求（亦即 JWT、OAuth2 權杖或自訂驗證）會以已登入使用者的範圍為準（使用者 ID、電子郵件、團隊、組織，以及權杖的 `sub` 與 `iss`）。登入工作階段權杖則以該次登入為範圍。完全沒有身分的 proxy 請求會忽略 `session_id`，每個請求都取得全新的 sandbox。每個 proxy worker 在所有呼叫者之間最多維持 10 個存活的工作階段範圍 sandbox。若新的工作階段會使該上限被超過，LiteLLM 會逐出擁有最多 sandbox 的呼叫者其最近最少使用的工作階段，並刪除該 sandbox（若可以，會挑選一個未在執行程式碼的）。由於 TTL 會在每次存取時重設，作用中的工作階段不會在對話中途過期。若省略 `session_id`，則會維持原本每個請求皆為短暫存在的行為。
 
 ### 注意事項 {#notes}
 

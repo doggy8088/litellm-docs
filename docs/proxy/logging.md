@@ -168,6 +168,10 @@ litellm_settings:
   redact_user_api_key_info: true
 ```
 
+### MCP 工具呼叫 {#mcp-tool-calls}
+
+<SinceVersion v="1.117.0" /> 訊息遮罩也涵蓋 [MCP 工具呼叫](../mcp)。LiteLLM 會將工具的引數與結果排除在記錄的工具呼叫之外，並以 `The MCP tool returned an error` 取代失敗工具回傳的文字來記錄。工具名稱、伺服器、狀態、時間與成本仍會記錄，MCP 伺服器與用戶端取得的資料與之前相同。從 `mcp_tool_call_metadata` 讀取 `arguments` 的自訂回呼必須處理該鍵不存在的情況。
+
 ### 停用訊息遮罩 {#disable-message-redaction}
 
 如果您已啟用 `litellm.turn_off_message_logging`，可透過

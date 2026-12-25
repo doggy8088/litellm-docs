@@ -110,7 +110,7 @@ output_cost_per_token: 0
 
 將完整的 JSON 文件託管起來，並在匯入 LiteLLM 之前設定 `LITELLM_MODEL_COST_MAP_URL`。例如，將它指向 `https://example.com/model_prices_and_context_window.json`。若啟動時的擷取失敗，會備援回內附的對照表，因此若您的規則未生效，請檢查啟動警告。
 
-`LITELLM_LOCAL_MODEL_COST_MAP=True` 會選用已安裝套件的 `litellm/model_prices_and_context_window_backup.json`，而不是擷取遠端對照表。若要在該模式下使用自訂規則，請將您編輯好的完整對照表打包到該位置。這個旗標不是路徑設定，URL 載入器也不接受本機檔案路徑或 `file://` URL。部署特定的載入行為請參閱 [模型成本對照表載入](./proxy/model_cost_map.md)。
+`LITELLM_LOCAL_MODEL_COST_MAP=True` 會選用已安裝套件的 `litellm/model_prices_and_context_window_backup.json`，而不是擷取遠端對照表。若要在該模式下使用您的自訂規則，您需要將編輯好的完整對照表打包到該位置。這個旗標不是路徑。若要改從磁碟載入編輯好的完整對照表，請將 `LITELLM_MODEL_COST_MAP_URL` 設為 `file://` URL <SinceVersion v="1.117.0" />（例如[從本機檔案讀取對照表](./proxy/keep_prices_up_to_date.md#reading-the-map-from-a-local-file)）。每個部署的載入行為詳情請參閱[模型成本對照表載入](./proxy/model_cost_map.md)。
 
 `litellm.register_model` 註冊的是個別模型條目，而不是作用中的泛化規則。它的 URL 註冊路徑會明確移除 `fallback_generalizations` 區塊。目前沒有專用的 proxy `config.yaml` 規則設定。Proxy 部署的 `model_info` 與自訂定價描述的是部署，而不是 regex 規則。請透過載入的成本對照表文件提供規則。
 

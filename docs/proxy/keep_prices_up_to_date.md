@@ -97,7 +97,7 @@ curl -s http://localhost:4000/model/cost_map/source \
 
 對照表位於 LiteLLM repo 中的 [model_prices_and_context_window.json](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json)，我們會例行以新模型與價格更新它。proxy 在啟動時、在 `POST /reload/model_cost_map` 時，以及在您設定的重新載入排程（例如 `POST /schedule/model_cost_map_reload?hours=6`，請參閱[排程重新載入](#the-recommended-setup)）時，從 `raw.githubusercontent.com` 下載它。在氣隙部署中該下載會失敗，LiteLLM 會備援到隨您安裝版本附帶的對照表。該副本凍結在發佈當下，因此之後發佈的模型會在提供者清單與 Admin UI 的模型選擇器中缺失，對它們的請求價格為 $0。
 
-客戶通常以三種方式之一處理。最簡單的是在您的外送規則中將 `https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json` 加入允許清單，讓下載成功，然後開啟重新載入排程，讓新模型無需重新啟動即可出現。若不允許任何外送存取，請依排程將檔案從我們的 repo 鏡像到內部 repo 或儲存貯體，並將 `LITELLM_MODEL_COST_MAP_URL` 指向該鏡像，如[提供您自己的成本對照表](#serve-your-own-cost-map)所述。若您只在意少數模型，請訂閱 [models.litellm.ai/changelog](https://models.litellm.ai/changelog) 的 RSS 摘要（摘要 URL 為 `https://models.litellm.ai/changelog.xml`，`?providers=` 與 `?models=` 可縮小範圍），並在您使用的模型新增或價格變更時，更新您的鏡像或您的[逐部署計價](./custom_pricing)。
+客戶通常以三種方式之一處理。最簡單的是在您的外送規則中將 `https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json` 加入允許清單，讓下載成功，然後開啟重新載入排程，讓新模型無需重新啟動即可出現。若不允許任何外送存取，請依排程將檔案從我們的 repo 鏡像到內部 repo 或儲存貯體，並將 `LITELLM_MODEL_COST_MAP_URL` 指向該鏡像，如[提供您自己的成本對照表](#serve-your-own-cost-map)所述，或隨 proxy 附上已審查的副本，並以 [`file://` URL](#reading-the-map-from-a-local-file) 將該變數指向它。若您只在意少數模型，請訂閱 [models.litellm.ai/changelog](https://models.litellm.ai/changelog) 的 RSS 摘要（摘要 URL 為 `https://models.litellm.ai/changelog.xml`，`?providers=` 與 `?models=` 可縮小範圍），並在您使用的模型新增或價格變更時，更新您的鏡像或您的[逐部署計價](./custom_pricing)。
 
 無論您選擇哪種方式，請在首次部署後查看 `GET /model/cost_map/source`。當 proxy 仍在使用隨附副本時，它會回報 `source: "local"` 與一個 `fallback_reason`。若要完全略過下載、刻意使用隨附副本，請設定 `LITELLM_LOCAL_MODEL_COST_MAP=True` 或開啟[離線模式](./outbound_requests)。
 
@@ -111,9 +111,11 @@ export LITELLM_MODEL_COST_MAP_URL="https://your-host.example.com/model_prices.js
 export LITELLM_MODEL_COST_MAP_URL="s3://my-bucket/prices/model_prices.json"
 # or from a private Google Cloud Storage bucket
 export LITELLM_MODEL_COST_MAP_URL="gs://my-bucket/prices/model_prices.json"
+# or from a file on the proxy's own host
+export LITELLM_MODEL_COST_MAP_URL="file:///etc/litellm/model_prices.json"
 ```
 
-對照表在啟動時以 5 秒逾時擷取，因此該變數必須在 proxy 啟動前就設定在其環境中（`.env` 檔案、`docker run -e`，或 Kubernetes 的 `env:` 區塊）；在 `config.yaml` 的 `environment_variables` 下設定就太晚了。URL 可以是 HTTP(S)、`s3://` 或 `gs://`；不支援 `file://` 路徑。若要改為完全離線執行，請設定 `LITELLM_LOCAL_MODEL_COST_MAP=True`，它會略過擷取並使用隨套件附帶的備份對照表（`litellm/model_prices_and_context_window_backup.json`），您可以在自己的映像中覆寫該檔案。
+對照表在啟動時以 5 秒逾時擷取，因此該變數必須在 proxy 啟動前就設定在其環境中（`.env` 檔案、`docker run -e`，或 Kubernetes 的 `env:` 區塊）；在 `config.yaml` 的 `environment_variables` 下設定就太晚了。URL 可以是 HTTP(S)、`s3://`、`gs://` 或 `file://` <SinceVersion v="1.117.0" />。若要改為完全離線執行，請設定 `LITELLM_LOCAL_MODEL_COST_MAP=True`，它會略過擷取並使用隨套件附帶的備份對照表（`litellm/model_prices_and_context_window_backup.json`），您可以在自己的映像中覆寫該檔案。
 
 ### 從 S3 讀取對照表 {#reading-the-map-from-s3}
 
@@ -144,6 +146,18 @@ proxy 以 Google 應用程式預設憑證驗證，在 proxy 的程序中依下�
 HTTP 429 與 5xx 回應會重試，取得存取權杖失敗也會重試，因為新 GKE pod 的中繼資料伺服器可能在最初幾秒拒絕請求。啟動時 proxy 會在該重試於背景執行期間提供隨附對照表，然後安裝儲存貯體的對照表。401、403 或 404 不會重試；啟動會備援到隨附對照表，並在 `fallback_reason` 中附上狀態（例如 `Remote fetch failed: HTTP 403 from gs://my-bucket/prices/model_prices.json`），而重新載入會保留目前的對照表。
 
 設定 `STORAGE_EMULATOR_HOST` 時，擷取會前往該模擬器而非 `storage.googleapis.com`，且不傳送憑證，與 Google 自己的儲存用戶端相同。沒有 scheme 的值，例如 `localhost:4443`，會被讀作 `http://localhost:4443`。物件名稱在第一個 `?` 或 `#` 處結束，因此包含任一字元的物件名稱，以及 gsutil 的 `#generation` 後綴，都不受支援。
+
+### 從本機檔案讀取對照表 {#reading-the-map-from-a-local-file}
+
+<SinceVersion v="1.117.0" />
+
+`file://` URL 從 proxy 自身的檔案系統讀取對照表，因此氣隙 proxy 無需任何網路存取即可提供已審查的副本。路徑必須為絕對路徑（例如 `file:///etc/litellm/model_prices.json`）。`file://localhost/etc/litellm/model_prices.json` 也可以運作，路徑中的 `%20` 會被讀作空格。相對路徑（例如 `file:model_prices.json`）以及指名其他主機的 URL 會被拒絕。
+
+LiteLLM 會在 proxy 提供其第一個請求之前讀取該檔案（而非像遠端 URL 那樣在背景讀取）。每個 uvicorn worker 在啟動時最多等待該檔案 1 秒，若屆時檔案尚未讀取完成，則提供隨附對照表。`POST /reload/model_cost_map`、排程重新載入與 Rust 閘道全都等待至 5 秒擷取逾時。每次重新載入都會重新讀取該檔案，因此您可以就地編輯它，然後重新載入以變更價格，無需重新啟動。
+
+該檔案會經過與下載的對照表相同的檢查（請參閱[從完整的上游檔案開始](#start-from-the-full-upstream-file)），任何超過 100 MiB 的檔案都會被拒絕。檔案缺失、無法讀取或被拒絕時，proxy 在啟動時會維持使用隨附對照表（重新載入後則維持目前的對照表），`GET /model/cost_map/source` 會在 `fallback_reason` 中包含原因。檔案載入後，相同端點會回報 `"source": "remote"`，並附上 `file://` URL 與該檔案的 git blob id 作為 `source_revision`。
+
+請在 proxy 的程序環境中設定該 URL。儲存在 `config.yaml` 的 `environment_variables` 下或資料庫中的 `file://` URL 會被忽略，因此僅存取 Admin UI 或設定 API 無法讓 proxy 指向其主機上的檔案。[離線模式](./outbound_requests)仍會讀取 `file://` URL，因為它不需要任何網路，而 `LITELLM_LOCAL_MODEL_COST_MAP=True` 仍具優先權並提供隨附副本。`litellm.register_model()` 也接受 `file://` URL（包括離線模式）。
 
 ### 從完整的上游檔案開始 {#start-from-the-full-upstream-file}
 

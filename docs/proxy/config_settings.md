@@ -424,7 +424,7 @@ router_settings:
 | service_account_settings | List[Dict[str, Any]] | `null` | 如果您想建立只適用於 service account 金鑰的設定，請設定 `service_account_settings`（service accounts 文件）[./service_accounts.md] |
 | image_generation_model | str | `null` | 用於圖片生成的預設模型 - 會忽略請求中設定的模型 |
 | store_model_in_db | boolean | `false` | 如果為 true，則啟用在 DB 中儲存模型 + 憑證資訊。 |
-| supported_db_objects | List[str] | `null` | 當 `store_model_in_db` 為 True 時，可細緻控制要從資料庫載入哪些物件類型。可用類型：`"models"`、`"mcp"`、`"guardrails"`、`"vector_stores"`、`"pass_through_endpoints"`、`"prompts"`、`"model_cost_map"`。若未設定，則會載入所有物件類型（預設行為）。範例：`supported_db_objects: ["mcp"]` 以僅從 DB 載入 MCP servers。 |
+| supported_db_objects | List[str] | `null` | 當 `store_model_in_db` 為 True 時，可細緻控制要從資料庫載入哪些物件類型。可用類型：`"models"`、`"mcp"`、`"guardrails"`、`"policies"`、`"vector_stores"`、`"vector_store_indexes"`、`"agents"`、`"pass_through_endpoints"`、`"prompts"`、`"model_cost_map"`、`"search_tools"`、`"tools"`、`"anthropic_beta_headers"`、`"sso_settings"`、`"cache_settings"`、`"semantic_filter_settings"`、`"config_overrides"`、`"websearch_interception_settings"`。若未設定，則會載入所有物件類型（預設行為）。範例：`supported_db_objects: ["mcp"]` 以僅從 DB 載入 MCP servers。 |
 | vector_store_deny_by_default | boolean | `false` | 如果為 true，請求只能使用其金鑰與團隊所列於 `object_permission.vector_stores` 的 vector store，若為無金鑰的團隊成員，則只能使用其團隊所列的 vector store；若兩者皆無，則只能使用使用者的 vector store。缺少或空的清單不會授予任何權限。主金鑰與儀表板 session 不在此限。[預設拒絕 vector store 的文件](../vector_stores/managed_vector_stores#deny-vector-stores-by-default) |
 | user_mcp_management_mode | string | `null` | 控制非管理員在 MCP 儀表板上可見的內容。`restricted`（預設）只列出使用者所屬團隊明確被允許存取的 MCP servers。`view_all` 讓每位使用者都能看到完整的 MCP server 清單。Tool list/call 一律遵守每個金鑰的權限，因此使用者仍無法在沒有存取權的情況下執行 MCP 呼叫。 |
 | store_prompts_in_spend_logs | boolean | `false` | 如果為 true，允許將 prompts 與 responses 儲存在 spend logs 資料表中。金鑰或 team 可以在其 metadata 中設定 `store_prompts_in_spend_logs: false` 來退出，請參閱 [UI Logs](./ui_logs.md#turn-off-prompt-storage-for-a-key-or-team)。 |
@@ -1505,7 +1505,7 @@ router_settings:
 | LITELLM_LOCAL_POLICY_TEMPLATES | 設定為 "true" 時，使用本機備援政策範本，而非從 GitHub 擷取。政策範本預設從 https://raw.githubusercontent.com/BerriAI/litellm/main/policy_templates.json 擷取，若失敗則自動回退至本機備援
 | LITELLM_LOCAL_WHATS_NEW | 設為 `True` 時，僅使用套件隨附的 What's new 發布清單，停用從 GitHub 的遠端擷取。預設為 `False`
 | LITELLM_LOG | 啟用 LiteLLM 的詳細記錄
-| LITELLM_MODEL_COST_MAP_URL | 用於擷取模型成本對照表資料的 URL，可為 HTTP(S)、`s3://bucket/key`（以 proxy 的 AWS 憑證讀取，請參閱 [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-s3)）或 `gs://bucket/object`（以 Google 應用程式預設憑證讀取，請參閱 [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-google-cloud-storage)）。預設為 https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
+| LITELLM_MODEL_COST_MAP_URL | 用於擷取模型成本對照表資料的 URL（可為 HTTP(S)、`s3://bucket/key`（透過 proxy 的 AWS 憑證讀取，請參閱 [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-s3)）、`gs://bucket/object`（透過 Google 應用程式預設憑證讀取，請參閱 [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-google-cloud-storage)），或 `file:///absolute/path.json` <SinceVersion v="1.117.0" />（從 proxy 的主機讀取，僅能來自程序環境，請參閱 [Keep Model Prices Up to Date](./keep_prices_up_to_date#reading-the-map-from-a-local-file)））。預設為 https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json
 | LITELLM_LOGGER_NAME | OTEL logger 的名稱 
 | LITELLM_METER_NAME | OTEL Meter 的名稱 
 | LITELLM_OTEL_INTEGRATION_ENABLE_EVENTS | 可選擇為 OTEL 啟用語義記錄（`gen_ai.content.prompt`/`gen_ai.content.completion`，或 semconv 模式中的 `gen_ai.client.inference.operation.details`）。預設 `false`。請參閱[OpenTelemetry](/docs/observability/opentelemetry_integration#configuration-reference)
@@ -1621,7 +1621,7 @@ router_settings:
 | MICROSOFT_USERINFO_ENDPOINT | Microsoft SSO 的自訂 userinfo 端點 URL（覆寫預設的 Microsoft Graph userinfo 端點）
 | MODEL_COST_MAP_MAX_SHRINK_RATIO | 驗證擷取的模型成本對應相對於本機備份時允許的最大縮減比例。若擷取的對應小於備份的此比例，將予以拒絕。預設為 0.5
 | MODEL_COST_MAP_MIN_MODEL_COUNT | 擷取的成本對應要被視為有效時，所需包含的最少模型數量。預設為 50
-| MODEL_INFO_CACHE_SIZE | <SinceVersion v="1.117.0" /> 每個記憶體內模型資訊查詢快取將保留的模型數量上限（定價與能力資料）。如果 proxy 服務的模型數量超過此值，請調高它，這將讓 `/model/info` 等功能重複使用先前的查詢。預設為 8192。
+| MODEL_INFO_CACHE_SIZE | <SinceVersion v="1.117.0" /> 每個記憶體內模型資訊查詢快取將保留的模型數量上限（定價與能力資料）。如果 proxy 服務的模型數量超過此值，請調高它，這將讓 `/model/info` 等功能重複使用先前的查詢。預設為已設定時的 `DEFAULT_MAX_LRU_CACHE_SIZE`，否則為 8192。
 | MS_TEAMS_WEBHOOK_URL | Microsoft Teams 警示的傳入 webhook URL，當 `ms_teams` 位於 `general_settings.alerting` 時使用。請參閱 [MS Teams 警示](./alerting#ms-teams-webhooks)
 | NEW_RELIC_APP_NAME | 用於 New Relic AI Monitoring 整合的應用程式名稱 |
 | NEW_RELIC_LICENSE_KEY | 用於 New Relic 驗證的授權金鑰 |

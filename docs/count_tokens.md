@@ -25,6 +25,8 @@ LiteLLM 透過呼叫各提供者特定的 token 計數 API 提供精確的 token
 | Gemini | Google AI Studio countTokens API | Anthropic Messages |
 | Vertex AI (Gemini) | Vertex AI countTokens API | Anthropic Messages |
 | Azure AI (Claude) | Azure AI Anthropic Messages `/count_tokens` | Anthropic Messages |
+| Claude on Google Cloud | 針對該部署 workspace 的 Claude on Google Cloud `count_tokens` | Anthropic Messages |
+| DeepSeek | DeepSeek Anthropic API `count_tokens` | Anthropic Messages |
 | xAI (grok)，以及選擇加入的 Azure AI grok | xAI `/v1/tokenize-text`，加上成本對照表中的 framing（請參閱 [xAI grok 模型](#xai-grok-models)） | grok 聊天範本中的文字 |
 | 沒有計數 API 的提供者（Groq、Together AI、Fireworks AI、OpenRouter、自我託管的 vLLM，以及其他提供者） | 本地 tiktoken 計數，或您設定的模型 Hugging Face tokenizer | N/A |
 
@@ -214,10 +216,31 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 | Vertex AI 合作夥伴模型（例如 GLM）沒有計數 API | 指明該模型的 400 |
 | 非 Claude 的 Bedrock 模型（例如 Amazon Nova）沒有計數 API | AWS 回傳的 400 或 404 |
 | 已設定 `litellm.disable_token_counter`，且提供者沒有計數 API | 503 |
+| Anthropic、OpenAI、Azure AI Claude、Mistral 或 Claude on Google Cloud 部署的計數 API 未能在逾時前回傳 | 408 <SinceVersion v="1.111.0" /> |
 
-如果部署設定了 `token_count_framing` 或其他 framing 鍵，proxy 會以本地估算值取代提供者的 400 或 404。請參閱[沒有計數 API 之模型的本地估算](#local-estimates-for-models-without-a-count-api)。在 `model_info` 中設有 `custom_tokenizer` 的 Vertex AI 合作夥伴模型會繼續使用本地計數，不會回傳 400。除非設定了 `litellm.disable_token_counter`，否則 `xai/` 部署會以本地估算值取代 xAI 的任何錯誤。請參閱 [xAI grok 模型](#xai-grok-models)。
+如果部署設定了 `token_count_framing` 或其他 framing 鍵，proxy 會以本地估算值取代提供者的 400 或 404。請參閱[沒有計數 API 之模型的本地估算](#local-estimates-for-models-without-a-count-api)。在 `model_info` 中設有 `custom_tokenizer` 的 Vertex AI 合作夥伴模型會繼續使用本地計數，不會回傳 400。除非設定了 `litellm.disable_token_counter`，否則 `xai/` 部署會以本地估算值取代 xAI 的任何錯誤。請參閱 [xAI grok 模型](#xai-grok-models)。`deepseek/` 部署會以本地估算值取代 DeepSeek 回傳的 400、404、405、408、422、429 或 5xx，並在設定 `litellm.disable_token_counter` 時回傳 503。`bedrock_mantle/` 部署會以本地估算值取代 Mantle 的任何錯誤，並在設定 `litellm.disable_token_counter` 時回傳該錯誤本身。<SinceVersion v="1.117.0" />
 
 這項變更不適用於沒有計數 API 的提供者，例如 Groq。它們會繼續使用本地計數。SDK 函式 `litellm.acount_tokens()` 也會繼續使用本地計數。
+
+只帶 `prompt` 的 `/utils/token_counter?call_endpoint=true` 請求，會以單一使用者訊息的形式送往提供者的計數 API（與帶該文字的 `messages` 相同）。因此它會回傳相同的計數或相同的錯誤。在 v1.111.0 之前，只有 Gemini 與 Vertex AI 部署會把 prompt 送往其計數 API。`mode` 不是 `chat` 或 `responses` 的部署（例如 OpenAI 嵌入模型）會把 prompt 當作原始文字計數。Gemini 與 Vertex AI 是例外，不論 `mode` 為何都會把 prompt 送往其計數 API。因此 Vertex AI 嵌入模型（例如 `text-embedding-005`）對於帶 `call_endpoint=true` 的 prompt，會回傳 Vertex 的 404。若要取得本地計數，請不要加上 `call_endpoint=true`。沒有部署、且提供者沒有計數 API 的模型（例如 `groq/` 部署）也會把 prompt 當作原始文字計數。Proxy 從部署的 `model_info` 或其成本對照表項目讀取 `mode`。兩個地方都沒有 `mode` 的部署會以 `chat` 計數，因此對於未列在成本對照表中的嵌入模型，您需要在 `model_info` 中設定 `mode: embedding`。<SinceVersion v="1.111.0" />
+
+Proxy 依模型的提供者前綴選擇計數 API。因此 `api_base` 指向另一個 OpenAI 相容伺服器（例如 Groq）的 `openai/` 部署，會把 prompt 送往該伺服器的 `/responses/input_tokens` 路由；若該伺服器沒有該路由，就回傳它的錯誤。請在部署的 `model_info` 中設定 `token_count_framing`，以本地估算值取代該伺服器的 400 或 404。回傳 405 的伺服器（例如 Fireworks AI）仍會回傳 405，因此請給該部署提供者自己的前綴（例如 `fireworks_ai/`），它會在本地計數。
+
+對於 Anthropic、OpenAI、Azure AI Claude 與 Mistral 部署，proxy 會等待計數 API 的時間依序為：部署的 `timeout`、其 `request_timeout`、`litellm_settings` 中的 `request_timeout` 或 `REQUEST_TIMEOUT` 環境變數、`router_settings` 中的 `timeout`，否則為 6000 秒。`stream_timeout` 不適用於計數呼叫。若計數 API 未在該時間內回應，proxy 會回傳 408。這適用於 `/utils/token_counter?call_endpoint=true`、`/v1/messages/count_tokens`、`/v1/responses/input_tokens` 與 Google `:countTokens`。DeepSeek 部署使用相同的設定，但最多等待 10 秒；若計數逾時，會以本地估算值取代 408。<SinceVersion v="1.111.0" /> 金鑰或團隊的 `router_settings` 中的 `timeout` 適用於聊天呼叫，但不適用於計數呼叫。
+
+Claude on Google Cloud 部署亦然，首次出現於 `v1.116.0-rc.1`。<SinceVersion v="1.116.0" /> Bedrock Mantle（`bedrock_mantle/`）部署使用相同的設定，只是逾時最多 30 秒，超過逾時則以本地估算值取代 408。<SinceVersion v="1.117.0" /> 對 `bedrock/`、Vertex AI Claude、xAI 與 Azure AI grok 部署的計數呼叫不使用上述任何設定，一律固定等待 30 秒。Gemini 與 Vertex AI Gemini 的計數呼叫忽略上述所有設定，僅 `litellm_settings` 中的 `request_timeout` 與 `REQUEST_TIMEOUT` 除外。兩者皆未設定時等待 600 秒，等待到期則回傳 500。
+
+```yaml
+model_list:
+  - model_name: claude-sonnet
+    litellm_params:
+      model: anthropic/{{anthropic}}
+      api_key: os.environ/ANTHROPIC_API_KEY
+      timeout: 10  # seconds for chat and count calls to this deployment
+
+router_settings:
+  timeout: 30  # for deployments with no timeout
+```
 
 ### 沒有計數 API 之模型的本地估算 {#local-estimates-for-models-without-a-count-api}
 
@@ -263,7 +286,7 @@ model_list:
 | `token_count_responses_framing` | 原生 Responses 請求 |
 | `token_count_responses_tool_framing` | 帶有函式工具的原生 Responses 請求 |
 
-Proxy 會為每個本地估算值加上一個 framing 值。來自提供者計數 API 的計數不會加上 framing，只有 `prompt` 的 `/utils/token_counter` 請求也不會。唯一的例外是來自 xAI 的計數：xAI 會加上 framing，因為它只計算文字，不計算隱藏提示。請參閱 [xAI grok 模型](#xai-grok-models)。範圍較窄的鍵會取代 `token_count_framing`，而不是與它相加。例如，當 `token_count_framing: 149` 且 `token_count_tool_framing: 302` 時，帶有一個函式工具的請求會加上 302 個 token，而不是 451 個。
+Proxy 會為每個本地估算值加上一個 framing 值。來自提供者計數 API 的計數不會加上 framing。唯一的例外是來自 xAI 的計數：xAI 會加上 framing，因為它只計算文字，不計算隱藏提示。請參閱 [xAI grok 模型](#xai-grok-models)。只有 `prompt` 的 `/utils/token_counter` 請求不會加上 framing，除非它為提供者有計數 API 的聊天部署設定了 `call_endpoint=true`；在該情況下，prompt 以一則使用者訊息計數，並以與 `messages` 相同的方式加上 framing。範圍較窄的鍵會取代 `token_count_framing`，而不是與它相加。例如，當 `token_count_framing: 149` 且 `token_count_tool_framing: 302` 時，帶有一個函式工具的請求會加上 302 個 token，而不是 451 個。
 
 函式工具是指具有名稱的工具，但 Anthropic 的 `web_search` 工具除外。這包括 OpenAI 函式工具、Anthropic 自訂工具，以及 Anthropic 內建工具，例如 `web_fetch` 與 `code_execution`。如果一個請求的工具只有 Anthropic 的 `web_search` 工具，或沒有名稱的工具（例如 Responses 的 `web_search` 與 `file_search` 工具），則使用無函式工具請求所用的鍵。
 

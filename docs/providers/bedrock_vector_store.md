@@ -329,6 +329,27 @@ vector_store_registry:
 </TabItem>
 </Tabs>
 
+## 以圖片搜尋 {#search-by-image}
+
+<SinceVersion v="1.111.0" />
+
+以 Amazon Nova Multimodal Embeddings 建立的知識庫可以用圖片查詢。它是 AWS 的[多模態知識庫指南](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-test-and-query.html)支援圖片查詢的唯一模型。將圖片以 `query_image` 送往 `POST /v1/vector_stores/{id}/search`，並讓 `query` 保持空白。它對應到的圖片會以 `image` 內容項目回傳。以僅文字嵌入模型建立的知識庫會回應 Bedrock 的 400 `Image input is only supported for multimodal embedding models`。
+
+```bash
+{
+  printf '{"query_image": {"type": "base64", "media_type": "image/jpeg", "data": "'
+  base64 < red-circle.jpg | tr -d '\n'
+  printf '"}}'
+} > search.json
+
+curl http://localhost:4000/v1/vector_stores/YOUR_KNOWLEDGE_BASE_ID/search \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d @search.json
+```
+
+SDK 範例、回應，以及 `drop_params` 會改變的錯誤，請參閱[以圖片搜尋](../vector_stores/search.md#search-by-image)。
+
 ## 存取搜尋結果 {#accessing-search-results}
 
 了解如何在回應中存取 vector store 搜尋結果：

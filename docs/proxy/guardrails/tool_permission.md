@@ -93,6 +93,21 @@ guardrails:
 | `block` | 請求會立即被拒絕。呼叫前檢查會引發 `400` HTTP 錯誤。呼叫後檢查會引發 `GuardrailRaisedException`，因此 proxy 會回傳錯誤而不是模型輸出。當呼叫被禁止的工具時必須中止工作流程時，請使用此項。 |
 | `rewrite` | LiteLLM 會在請求到達模型前（呼叫前）悄悄地從負載中移除不允許的工具，或在事後重寫模型回應／工具呼叫。防護欄會將錯誤文字插入 `message.content`/`tool_result` 項目中，讓用戶端知道該工具已被阻擋，而其餘的 completion 會繼續。當您想要優雅降級而非硬性失敗時，請使用此項。 |
 
+### 程式碼執行規則 {#code-execution-rules}
+
+<SinceVersion v="1.117.0" />
+
+一條不允許 Claude 程式碼執行工具的規則，也會不允許任何實際上開啟程式碼執行、卻未明確表示應該開啟的請求。任何 `allowed_callers` 清單包含程式碼執行版本（例如 `code_execution_20260120`）的工具都在涵蓋範圍內。Anthropic 的 web search 與 web fetch 工具自 `20260209` 版本起亦同，因為在未指定 `allowed_callers` 時，它們預設使用該呼叫者。
+
+```yaml
+rules:
+  - id: "deny_code"
+    tool_name: "^code_execution$"
+    decision: "deny"
+```
+
+使用 `on_disallowed_action: block` 時，這類請求會得到帶有 `Tool 'code_execution' denied by rule 'deny_code'` 的 `400`。使用 `rewrite` 時，LiteLLM 會從每個工具的 `allowed_callers` 中移除被拒絕的程式碼執行版本，移除只能透過程式碼呼叫的用戶端工具，並將 web search 或 web fetch 工具設為 `allowed_callers: ["direct"]`，讓 Claude 仍能自行呼叫它。
+
 ### 自訂拒絕訊息 {#custom-denial-message}
 
 當您希望防護欄回傳品牌化錯誤（例如：「這違反了我們的組織政策…」）時，請設定 `violation_message_template`。LiteLLM 會用來自被拒絕工具的占位符取代：

@@ -140,7 +140,7 @@ export LITELLM_OTEL_LANGFUSE_DESTINATION_SPAN_SCOPE=full
 
 :::warning `full` 下的遮蔽
 
-開啟擷取時，`turn_off_message_logging` 只遮蔽 generation。請求根 span (`POST /v1/chat/completions`) 仍帶有原始提示詞與回應，包括 `no-log` 請求，且 MCP 工具引數、工具結果與防護欄回應會未經遮蔽傳送。如果提示詞不得送達 Langfuse，請使用 `llm_only`。`full` 下的 `no_content` 仍會傳送防護欄回應，因此也請與 `llm_only` 搭配。
+開啟擷取時，`turn_off_message_logging` 只遮蔽 generation，以及自 1.117.0 起的 MCP 工具引數與工具結果。請求根 span (`POST /v1/chat/completions`) 仍帶有原始提示詞與回應，包括 `no-log` 請求，且防護欄回應會未經遮蔽傳送。如果提示詞不得送達 Langfuse，請使用 `llm_only`。`full` 下的 `no_content` 仍會傳送防護欄回應，因此也請與 `llm_only` 搭配。
 
 :::
 

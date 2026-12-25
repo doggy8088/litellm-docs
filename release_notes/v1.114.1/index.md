@@ -22,6 +22,16 @@ hide_table_of_contents: false
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
+:::danger[已知問題 - pip install 的 Admin UI]
+
+透過 `pip install` 安裝時，Admin UI 會回傳 404。Docker 不受影響，API 仍可運作。
+
+已在 [`v1.114.3`](/release_notes/v1.114.3/v1-114-3) 修正。使用 `pip install 'litellm[proxy]==1.114.3'` 升級。
+
+受影響的版本：1.114.0、1.114.1、1.114.2 與 1.115.0。 {/* keep-version-note */}
+
+:::
+
 ## 部署此版本 {#deploy-this-version}
 
 <Tabs>

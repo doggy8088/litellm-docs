@@ -167,6 +167,10 @@ print(response)
 | openai/gpt-oss-20b | `completion(model="groq/openai/gpt-oss-20b", messages)` |
 | openai/gpt-oss-safeguard-20b | `completion(model="groq/openai/gpt-oss-safeguard-20b", messages)` |
 
+## Groq 不接受的 OpenAI 參數 {#openai-params-groq-does-not-accept}
+
+<SinceVersion v="1.117.0" /> Groq 不支援 `prompt_cache_key`、`prompt_cache_retention`、`safety_identifier`、`modalities`、`audio`、`prediction` 與 `top_logprobs`。設定其中任一參數的聊天完成會引發 `litellm.UnsupportedParamsError`，或在開啟 [`drop_params`](../completion/drop_params) 時不帶該參數執行。開啟 `drop_params` 時，LiteLLM 也會丟棄 Groq 拒絕的、其他它本來接受的參數值：大於 1 的 `n`、`logprobs: true`、`store: true`，以及非空的 `logit_bias`。
+
 ## Groq - 工具 / 函式呼叫範例 {#groq---tool--function-calling-example}
 
 ```python

@@ -253,6 +253,7 @@ model_list:
 - `output_cost_per_token_above_200k_tokens` - 當上下文超過 200k token 時，輸出 token 的成本  
 - `cache_creation_input_token_cost_above_200k_tokens` - 大型上下文的快取建立成本
 - `cache_read_input_token_cost_above_200k_tokens` - 大型上下文的快取讀取成本
+- `cache_creation_input_token_cost_above_1hr` - 1 小時提示快取寫入的成本。當此鍵與成本對照表都未設定它時，1 小時寫入會以 `input_cost_per_token` 的兩倍與 `cache_creation_input_token_cost` 的 1.6 倍兩者中較高者計費，而當 `cache_creation_input_token_cost` 為 0 時以 0 計費
 - `input_cost_per_image` - 多模態請求中每張圖片的成本
 - `output_cost_per_reasoning_token` - 推理 token 的成本（例如，OpenAI o1 models）
 - `input_cost_per_audio_token` - 音訊輸入 token 的成本

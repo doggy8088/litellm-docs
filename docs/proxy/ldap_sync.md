@@ -9,9 +9,9 @@ description: 依排程將 LDAP 群組同步至 LiteLLM 團隊、比對既有使�
 
 <EnterpriseFeature free />
 
-讓 LiteLLM 團隊成員名單與選定的 LDAP 群組保持一致。代理伺服器會依排程讀取目錄、建立缺少的團隊，並將**既有的 LiteLLM 使用者**加入或移出這些團隊。它絕不刪除團隊或使用者，也不建立使用者、變更其個人資料或全域角色，更不處理登入。
+讓 LiteLLM 團隊成員名單與選定的 LDAP 群組保持一致。代理伺服器會依排程讀取目錄、建立缺少的團隊，並將**既有的 LiteLLM 使用者**加入或移出這些團隊。它絕不刪除團隊或使用者，也不建立使用者、變更其個人資料或全域角色，更不處理登入。它也可以選擇性地[停用目錄帳號已停用的使用者](#deactivate-users-whose-directory-account-is-disabled)。
 
-如果您的身分提供者需要同時佈建與取消佈建使用者和團隊，請使用 [SCIM](../tutorials/scim_litellm.md)。LDAP 同步是從您的目錄拉取群組成員名單；SCIM 則是接收來自身分提供者的更新。避免讓兩者管理同一份團隊名單。
+如果您的身分提供者需要同時佈建使用者和團隊，請使用 [SCIM](../tutorials/scim_litellm.md)。LDAP 同步是從您的目錄拉取群組成員名單；SCIM 則是接收來自身分提供者的更新。避免讓兩者管理同一份團隊名單。
 
 ## 開始之前 {#before-you-start}
 
@@ -113,13 +113,41 @@ curl "$LITELLM_PROXY_URL/team/info?team_id=project-alpha" \
 
 變更 LDAP 身分卻未更新對應的 LiteLLM 欄位，會使該使用者變成未比對。下一次同步可能會移除該使用者及其團隊金鑰。預設情況下，如果沒有任何使用者比對成功，LiteLLM 會略過已有成員的團隊。請在下一次執行前協調身分變更。
 
+## 停用目錄帳號已停用的使用者 {#deactivate-users-whose-directory-account-is-disabled}
+
+在目錄中停用帳號會停止登入，但會讓 LiteLLM 使用者及其金鑰繼續運作。將 `disabled_user_filter` 設為選取已停用帳號的 LDAP 篩選條件，每次執行也會停用那些帳號所比對到的 LiteLLM 使用者。此設定預設關閉，篩選條件取決於您的目錄。Active Directory 以 `userAccountControl` 的第 2 位元標記已停用帳號：
+
+```yaml
+general_settings:
+  ldap_sync:
+    disabled_user_filter: "(userAccountControl:1.2.840.113556.1.4.803:=2)"
+```
+
+OpenLDAP 沒有標準的對應方式，因此請使用您的目錄所設定的任何屬性，例如 `(pwdAccountLockedTime=000001010000Z)` 或 `(employeeType=disabled)`。
+
+工作會以該篩選條件搜尋 `user_search_base`，從它回傳的每個使用者項目讀取 `user_match_attribute`，並以與比對群組成員相同的方式將它比對到 `litellm_match_field`。每位比對成功的使用者都會以 SCIM `active: false` 更新停用使用者的方式被停用：使用者被標記為非作用中，該使用者擁有的每個金鑰（個人或團隊）都被封鎖並停止驗證。使用者資料列、其金鑰、其支出與其團隊成員資格都會保留。啟用稽核記錄時（`litellm_settings.store_audit_logs: true`，企業授權），每次停用都會為該使用者寫入一筆稽核記錄項目，由 `ldap_sync` 變更。沒有稽核記錄時，使用者仍會被停用，但沒有稽核項目，且 proxy 會在啟動時記錄警告。
+
+只有比對到已停用目錄項目的 LiteLLM 使用者會受到影響。本機管理員、服務帳號，以及其他任何沒有目錄比對的人都不受影響，而沒有 LiteLLM 使用者的已停用帳號絕不會建立一個。如果已停用帳號搜尋失敗或回傳部分結果，該次執行不會停用任何人。如果兩位 LiteLLM 使用者比對到同一個已停用身分，兩者都保持作用中，並記錄警告。如果篩選條件未選取的帳號與已停用帳號具有相同的 `user_match_attribute` 值，例如重新聘僱者其舊帳號保留了電子郵件，LiteLLM 使用者會保持作用中，並記錄警告。篩選條件與此檢查都只看得到 `user_search_base` 下的帳號，因此請將它指向包含每個使用者帳號的子樹。在 Active Directory 上，請使用組織單位，例如 `OU=People,DC=corp,DC=example,DC=org`，而非網域根目錄：從網域根目錄搜尋會回傳轉介，工作會將其視為不完整的讀取，因此執行會停止且不會停用任何人。一次執行最多停用 200 位使用者，後續執行會繼續處理其餘使用者。請先以 `dry_run: true` 測試新的篩選條件，因為過於寬泛的篩選條件會在一次執行中停用它比對到的每位使用者。使用 `dry_run: true` 時，工作會為每位它原本會停用的使用者記錄 `LDAP sync dry_run deactivate user_id=...`，且不寫入任何內容。
+
+同步只會停用。在目錄中再次啟用帳號不會重新啟用 LiteLLM 使用者。若要重新啟用一位，請傳送將 `active` 設為 `true` 的 SCIM 更新，它也會解除停用所封鎖的金鑰。SCIM 端點需要企業授權：
+
+```bash
+curl -X PATCH "$LITELLM_PROXY_URL/scim/v2/Users/<user_id>" \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], "Operations": [{"op": "replace", "path": "active", "value": true}]}'
+```
+
+從目錄刪除的帳號不會被停用，因為已刪除的項目不再符合任何篩選條件。
+
 ## 每次執行的工作內容 {#what-each-run-does}
 
 1. 一個 worker 取得共用 Redis 工作鎖。其他 worker 略過該次嘗試。
 2. 它在進行成員變更之前，先將選定的群組與使用者身分讀入目錄快照。
-3. 對於每個有效的群組，它先找出既有的 LiteLLM 使用者，再查詢完全相符的團隊 ID。
-4. 在試執行中，它記錄建議的變更。否則，它建立缺少的團隊並調和成員名單，保留留任者的角色，並撤銷被移除成員的團隊金鑰。
-5. 它記錄結果並保持鎖定直到下一個排程 cron 觸發前一秒，因此在同一次觸發中稍晚觸發排程的複本會略過。未變更的名單不會被重寫。
+3. 設定了 `disabled_user_filter` 時，它讀取已停用帳號並停用它們比對到的 LiteLLM 使用者。
+4. 對於每個有效的群組，它先找出既有的 LiteLLM 使用者，再查詢完全相符的團隊 ID。
+5. 在試執行中，它記錄建議的變更。否則，它建立缺少的團隊並調和成員名單，保留留任者的角色，並撤銷被移除成員的團隊金鑰。
+6. 它記錄結果並保持鎖定直到下一個排程 cron 觸發前一秒，因此在同一次觸發中稍晚觸發排程的複本會略過。未變更的名單不會被重寫。
 
 成員變更以每個團隊為交易單位，而不是整個執行。後續的失敗不會還原已提交的群組。每次執行的時間預算為 `max_run_seconds`（上限為 Redis 租約的一半，因此鎖一定會比執行持續更久）。目錄讀取若超過預算，就不會進行任何變更。一旦開始寫入，預算會在團隊之間檢查，因此已開始更新的團隊一定會完成。其餘團隊會在下一次排程執行時依目前的目錄狀態重試。如果代理伺服器在某個團隊更新期間關閉，被移除成員的金鑰可能會從驗證快取中保持可用，直到 `user_api_key_cache_ttl` 到期，與其他金鑰刪除的情況相同。
 
@@ -168,6 +196,7 @@ LDAP 存取控制可以隱藏某個屬性，方式與空屬性被省略相同。
 | `timeout_seconds` | `30` | LDAP socket／搜尋逾時上限，介於 1 到 120 秒。較短的 cron 間隔可能縮短實際逾時。 |
 | `dry_run` | `false` | 記錄計畫中的變更，但不寫入使用者、團隊、成員資格或金鑰。第一次執行請明確設為 true。 |
 | `allow_empty_groups` | `false` | 讓解析不到 LiteLLM 使用者的群組移除已有成員團隊的每位成員。預設情況下這類團隊會被略過。 |
+| `disabled_user_filter` | `null` | 選取 `user_search_base` 下已停用帳號的 LDAP 篩選條件，例如 Active Directory 的 `(userAccountControl:1.2.840.113556.1.4.803:=2)`。設定後，比對成功的 LiteLLM 使用者會被停用且其金鑰被封鎖。 |
 
 ## 管理或停止工作 {#manage-or-stop-the-job}
 

@@ -458,6 +458,7 @@ litellm_settings:
  `litellm_deployment_success_responses`              | 部署成功的 LLM API 呼叫總次數。標籤：`"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_failure_responses`              | 特定 LLM 部署失敗的 LLM API 呼叫總次數。標籤：`"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "exception_status", "exception_class", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
 | `litellm_deployment_total_requests`                 | 部署的 LLM API 呼叫總次數－成功 + 失敗。標籤：`"model_group", "requested_model", "litellm_model_name", "model_id", "api_base", "api_provider", "hashed_api_key", "api_key_alias", "team", "team_alias", "client_ip", "user_agent"` |
+| `litellm_provider_filtered_responses_total` | <SinceVersion v="1.117.0" /> 提供者自身的內容篩選器封鎖或中斷的成功回應，例如 Gemini 或 Vertex AI 回傳帶有安全封鎖的 `200`。LiteLLM 快取命中不計入。標籤：`"model", "api_provider", "reason"`，其中 `reason` 是提供者的完成或封鎖原因，例如 `SAFETY`，或在提供者未提供已知原因時為 `content_filter` |
 
 ### 剩餘請求與 token {#remaining-requests-and-tokens}
 

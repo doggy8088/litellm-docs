@@ -228,7 +228,17 @@ lite logout
 
 再次登入，無論是使用 `lite login --pkce` 或傳統的 `lite login`，都會對其取代的記錄做同樣的處理：先儲存新的憑證，然後撤銷先前登入的 refresh token，因此一旦您再次登入，較舊的 `token.json` 副本就無法再更新。如果因為無法連線到 proxy 而無法完成該撤銷，登入仍會成功並明確告知
 
-管理員無法從儀表板撤銷 `--pkce` 登入；只有持有人自己的 `lite logout` 會縮短 refresh token 的有效期。每次更新都會重新從 proxy 讀取使用者，因此停用該使用者或將其從團隊移除，會使下一次更新失敗，而 key 會在 `LITELLM_CLI_JWT_EXPIRATION_HOURS` 內用盡。當更新遭拒時，`lite auth print-token` 與其他所有 `lite` 指令都會在 stderr 列印 proxy 提供的原因，而且一旦 key 已經用盡，它們會提示您再次執行 `lite login --pkce`
+### 以管理員身分結束使用者的工作階段 {#end-a-users-session-as-an-admin}
+
+`lite login` 的 key 在虛擬金鑰資料表中沒有對應列，因此封鎖或刪除使用者的虛擬金鑰仍會讓它繼續運作。它的支出會顯示在金鑰別名 `cli-session-<user_id>` 之下（那是標籤，不是您可以封鎖的金鑰）。使用該 key 的每個請求都會改為在 proxy 上重新讀取使用者及其團隊成員身分 <SinceVersion v="1.103.0" />。若使用者被移出該 key 歸屬的團隊（`POST /team/member_delete`，它也會刪除他們在該團隊擁有的虛擬金鑰），他們的下一個請求會以 `403` 被拒絕。若使用者被刪除（`POST /user/delete`，它也會刪除他們的虛擬金鑰與團隊成員身分），或內部使用者透過 [SCIM](../tutorials/scim_litellm) 被停用（`active: false`），他們的下一個請求會以 `401` 被拒絕。Admin UI 的團隊成員移除與使用者刪除呼叫的正是這些路由。以 refresh token 更新也會以 `400 invalid_grant` 失敗。在較早的版本中，團隊移除或使用者刪除後只有更新會被拒絕，因此 key 會繼續運作，直到 `LITELLM_CLI_JWT_EXPIRATION_HOURS` 到期。
+
+實際處理您變更的 worker 會立即套用它。其他 worker 與複本只有在 proxy 有用於協調的 Redis 時（`general_settings.coordination_redis`、Redis `litellm_settings.cache`，或[多個 worker 或複本](#several-workers-or-replicas)所述的 `REDIS_*` 環境變數），才會丟棄其快取的使用者副本。僅 `router_settings` 中的 Redis 不夠；沒有上述設定時，它們會繼續接受該 key，最長達 `general_settings.user_api_key_cache_ttl`（預設 60 秒）。
+
+將使用者移出團隊只會結束該 key 與該使用者和團隊的關聯，但他們仍有存取權。他們可以再次登入，取得一個沒有團隊的 key，該 key 只會使用他們自己使用者記錄上的模型。在 `auto_enroll: true` 的 Claude Code 閘道上，他們下一次閘道登入會把他們加回團隊。要切斷一名開發人員的存取，您需要刪除該使用者，或（對於內部使用者）停用他們。僅在您的 IdP 中停用使用者不會結束工作階段，因為 proxy 檢查的是它自己的使用者列。只有當您使用 SCIM 或 [LDAP 同步](./ldap_sync) 在 LiteLLM 中停用他們時才有效。
+
+上述動作都不會真正撤銷登入。如果您在 key 仍有效時（或在 refresh token 於登入或上次更新時發出後的 14 天期間內）撤銷變更，key 會再次運作並繼續更新，不過團隊移除刪除的虛擬金鑰仍會保持刪除。排程的群組同步或閘道自動註冊把使用者帶回團隊時亦然。要永久結束登入，您必須讓使用者保持被移除、刪除或停用的狀態，直到該期間結束。只有持有人可以撤銷 refresh token（透過 `lite logout` 或再次登入）。
+
+當更新遭拒時，`lite auth print-token` 與其他所有 `lite` 指令都會在 stderr 列印 proxy 提供的原因，而且一旦 key 已經用盡，它們會提示您再次執行 `lite login --pkce`
 
 ### 多個 worker 或複本 {#several-workers-or-replicas}
 

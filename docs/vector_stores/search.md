@@ -391,6 +391,174 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/vector_stores/my-search-app/search' \
 </TabItem>
 </Tabs>
 
+## 以圖片搜尋 {#search-by-image}
+
+<SinceVersion v="1.111.0" />
+
+傳送 `query_image` 取代 `query`，即可用圖片搜尋儲存區。只有 Bedrock Knowledge Bases 支援此功能。在 1.108.x LTS 線上，它包含在 `v1.108.7` 與後續修補版本中。AWS 的[多模態知識庫指南](https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-test-and-query.html)僅在 Amazon Nova Multimodal Embeddings 上支援圖片查詢，而使用純文字嵌入模型的知識庫會回應 400。
+
+`query_image` 是帶有三個欄位的 base64 圖片。
+
+| 欄位 | 值 |
+|-------|-------|
+| `type` | `"base64"` |
+| `media_type` | `"image/jpeg"`、`"image/png"`、`"image/gif"` 或 `"image/webp"`，須與圖片位元組相符，因為 LiteLLM 會將它作為圖片格式傳送給 Bedrock |
+| `data` | base64 編碼的圖片（不含 `data:image/...;base64,` 前綴）。Bedrock 接受的圖片至多 5 MiB（編碼前 5,242,880 位元組）。 |
+
+請省略 `query`，或將它傳送為空字串。若請求的 `query` 中有文字且帶有 `query_image`，會回傳 400，因為 Bedrock 以文字或圖片其中之一搜尋，絕不會同時以兩者搜尋。
+
+<Tabs>
+<TabItem value="image-curl" label="curl">
+
+在 `config.yaml` 中註冊知識庫。
+
+```yaml
+vector_store_registry:
+  - vector_store_name: product-photos
+    litellm_params:
+      vector_store_id: YOUR_KNOWLEDGE_BASE_ID
+      custom_llm_provider: bedrock
+      aws_region_name: us-east-1
+```
+
+接著用一張 JPEG 搜尋它。請求主體放在檔案中，因為相片的 base64 遠太長，無法在 curl 命令列上傳遞。
+
+```bash showLineNumbers title="Search by image via curl"
+{
+  printf '{"query_image": {"type": "base64", "media_type": "image/jpeg", "data": "'
+  base64 < red-circle.jpg | tr -d '\n'
+  printf '"}, "max_num_results": 2}'
+} > search.json
+
+curl -L -X POST 'http://0.0.0.0:4000/v1/vector_stores/YOUR_KNOWLEDGE_BASE_ID/search' \
+-H 'Content-Type: application/json' \
+-H "Authorization: Bearer $LITELLM_API_KEY" \
+-d @search.json
+```
+
+</TabItem>
+
+<TabItem value="image-openai-sdk" label="OpenAI SDK">
+
+OpenAI SDK 要求 `query`，因此請傳送空的 `query`，並在 `extra_body` 中傳遞 `query_image`。
+
+```python showLineNumbers title="Search by image via the OpenAI SDK"
+import base64
+import os
+
+from openai import OpenAI
+
+client = OpenAI(base_url="http://0.0.0.0:4000/v1", api_key=os.environ["LITELLM_API_KEY"])
+
+with open("red-circle.jpg", "rb") as f:
+    image_b64 = base64.b64encode(f.read()).decode()
+
+results = client.vector_stores.search(
+    vector_store_id="YOUR_KNOWLEDGE_BASE_ID",
+    query="",
+    max_num_results=2,
+    extra_body={"query_image": {"type": "base64", "media_type": "image/jpeg", "data": image_b64}},
+)
+for hit in results.data:
+    print(hit.score, hit.filename, [item.type for item in hit.content])
+```
+
+</TabItem>
+
+<TabItem value="image-sdk" label="LiteLLM Python SDK">
+
+```python showLineNumbers title="Search by image via the LiteLLM SDK"
+import base64
+
+import litellm
+
+with open("red-circle.jpg", "rb") as f:
+    image_b64 = base64.b64encode(f.read()).decode()
+
+response = litellm.vector_stores.search(
+    vector_store_id="YOUR_KNOWLEDGE_BASE_ID",
+    custom_llm_provider="bedrock",
+    aws_region_name="us-east-1",
+    query_image={"type": "base64", "media_type": "image/jpeg", "data": image_b64},
+    max_num_results=2,
+)
+for hit in response["data"]:
+    print(hit["score"], hit["filename"], [item["type"] for item in hit["content"]])
+```
+
+</TabItem>
+</Tabs>
+
+圖片搜尋會將它比對到的每張圖片回傳為 `image` 內容項目，並將 `search_query` 設定為空字串。比對到的文字區塊會以 `text` 項目回傳在同一份清單中。圖片命中的 `media_type` 是知識庫中檔案的類型（可能與您搜尋所用圖片的類型不同）。
+
+```json title="Response (image data shortened, bucket names and ids replaced)"
+{
+  "object": "vector_store.search_results.page",
+  "search_query": "",
+  "data": [
+    {
+      "score": 0.9898688793182373,
+      "content": [
+        {
+          "type": "image",
+          "source": {"type": "base64", "media_type": "image/jpeg", "data": "/9j/4AAQSkZJRgABAQAAAQAB..."}
+        }
+      ],
+      "file_id": "s3://your-bucket/red-circle.jpg",
+      "filename": "red-circle.jpg",
+      "attributes": {
+        "x-amz-bedrock-kb-source-file-mime-type": "image/jpeg",
+        "x-amz-bedrock-kb-source-file-modality": "IMAGE",
+        "x-amz-bedrock-kb-chunk-id": "<chunk id>",
+        "x-amz-bedrock-kb-byte-content-source": "s3://your-media-bucket/aws/bedrock/knowledge_bases/<knowledge base id>/<data source id>/<file id>.png",
+        "x-amz-bedrock-kb-data-source-id": "<data source id>"
+      }
+    },
+    {
+      "score": 0.7539834380149841,
+      "content": [
+        {
+          "type": "image",
+          "source": {"type": "base64", "media_type": "image/jpeg", "data": "/9j/4AAQSkZJRgABAQAAAQAB..."}
+        }
+      ],
+      "file_id": "s3://your-bucket/blue-square.jpg",
+      "filename": "blue-square.jpg",
+      "attributes": {
+        "x-amz-bedrock-kb-source-file-mime-type": "image/jpeg",
+        "x-amz-bedrock-kb-source-file-modality": "IMAGE",
+        "x-amz-bedrock-kb-chunk-id": "<chunk id>",
+        "x-amz-bedrock-kb-byte-content-source": "s3://your-media-bucket/aws/bedrock/knowledge_bases/<knowledge base id>/<data source id>/<file id>.png",
+        "x-amz-bedrock-kb-data-source-id": "<data source id>"
+      }
+    }
+  ]
+}
+```
+
+每筆命中的 `file_id` 與 `filename` 會指出其來源檔案 <SinceVersion v="1.114.0" />，在 1.108.x LTS 線上則自 `v1.108.22` 起。較早的版本若命中的中繼資料沒有 `x-amz-bedrock-kb-source-uri`，反而可能將 `filename` 設定為 `bedrock-kb-document-<data source id>`，並將 `file_id` 設定為 `bedrock-kb-<chunk id>`。在那些版本上，上述範例可能為每張圖片印出相同的 `filename`。
+
+對同一個知識庫進行文字搜尋只會回傳 `text`。Bedrock 仍會針對文字進行圖片排名，而 LiteLLM 會捨棄圖片，因此文字搜尋的結果可能少於 `max_num_results`。對於任一種搜尋，LiteLLM 只回傳 `text` 與 `image`，因此知識庫的音訊、影片與表格列命中都會以同樣的方式被捨棄。
+
+### 錯誤與 `drop_params` {#errors-and-drop_params}
+
+下表適用於 Bedrock 知識庫（第三列除外）。在任何其他儲存區上，帶有 `query_image` 的請求會先得到第三列的答案。[`drop_params`](../completion/drop_params.md) 會將其中兩個錯誤轉換為單純省略不支援部分的搜尋。請在 proxy 設定檔的 `litellm_settings` 下以 `drop_params: true` 開啟它、在 SDK 中以 `litellm.drop_params = True` 開啟，或在單一請求上以 `"drop_params": true` 開啟。
+
+| 請求 | 預設 | 使用 `drop_params` 時 |
+|---------|---------|--------------------|
+| `query` 中有文字且帶有 `query_image` | 400 `Send either query or query_image, not both` | 同樣的 400 |
+| 原始的 Bedrock `retrievalQuery` 或 `retrieval_query`，位於頂層或 `extra_body` 中 | 400 `bedrock vector stores do not take retrievalQuery` | LiteLLM 會捨棄它，並以 `query` 或 `query_image` 搜尋 |
+| 在不是 Bedrock 知識庫的儲存區上使用 `query_image` | 400 `<provider> vector stores do not support query_image` | LiteLLM 會捨棄圖片，並以 `query` 執行文字搜尋。若沒有 `query`，它會回應 400 |
+| 超出上述四種的 `media_type`，或不是 base64 的 `data` | 400 `Invalid query_image` | 同樣的 400 |
+| 與圖片位元組不相符的 `media_type` | Bedrock 的 400 `Invalid input or configuration provided` | 同樣的 400 |
+| 超過 5 MiB 的圖片 | Bedrock 的 400 `Member must have length less than or equal to 5242880` | 同樣的 400 |
+| 在使用純文字嵌入模型的知識庫上使用 `query_image` | Bedrock 的 400 `Image input is only supported for multimodal embedding models` | 同樣的 400 |
+| 既沒有 `query` 也沒有 `query_image` | 400 | 同樣的 400 |
+
+以 [`fallbacks`](#fallbacks) 註冊的知識庫目前不會執行 `retrievalQuery` 檢查（已知缺口）。LiteLLM 只會在那裡忽略原始的 `retrievalQuery` 或 `retrieval_query`，並以 `query` 或 `query_image` 繼續搜尋，彷彿 `retrievalQuery`／`retrieval_query` 不存在一樣。在那裡，JSON 主體中的 `extra_body` 金鑰會回應 400 `'extra_body' is owned by the vector store registration`（無論是否使用 `drop_params`），因此您應該在頂層傳送 `query_image`。OpenAI SDK 的 `extra_body=` 引數仍可運作，因為 SDK 確實會將那些欄位傳送在請求的頂層。
+
+LiteLLM 會對它嘗試的每個儲存區進行圖片搜尋，因此對於會收到圖片搜尋的儲存區，只給它同樣接受圖片的備援。使用純文字嵌入模型的 Bedrock 備援會回應 Bedrock 的 400 `Image input is only supported for multimodal embedding models`，而其他提供者上的備援會回應 400 `<provider> vector stores do not support query_image`。
+
 ## 備援 {#fallbacks}
 
 Proxy 支援針對 `POST /v1/vector_stores/{id}/search` 的 [YAML 設定的向量儲存庫備援](../completion/knowledgebase.md#define-vector-store-fallbacks)，具備冷卻時間與標示服務儲存庫的回應標頭。主要儲存庫與備援儲存庫都必須在設定檔中註冊；透過 API 或 UI 建立的資料庫儲存庫目前尚不支援備援路由。

@@ -900,7 +900,7 @@ docker run --name litellm-proxy \
 每個執行個體上的每個 worker 都會依計時器重新讀取儲存桶檔案，因此大多數編輯無需重新啟動 pod 即可生效。上傳變更後的檔案，在一個重新載入間隔內（預設 30 秒）每個 worker 都會套用以下區段。剛啟動的 pod 會在啟動後約一分鐘內進行第一次檢查，因為每個 worker 的檢查會分散在間隔期間：
 
 - 在 `model_list` 中，您新增的模型會開始提供服務，您刪除的模型會被移除，變更的 `litellm_params` 會生效。
-- 在 `credential_list` 中，您新增或變更的憑證會被指名它們的模型使用，您刪除的憑證會被移除。
+- 在 `credential_list` 中，您新增或變更的憑證會被指名它們的模型使用，您刪除的憑證會被移除。儲存在資料庫中的憑證會優先於檔案中同名的憑證。
 - 在 `router_settings` 中，Admin UI 也能在執行階段變更的路由、重試、備援與別名鍵（例如 `model_group_alias` 與 `num_retries`）會生效。
 - 在 `litellm_settings` 中，Admin UI 也能在執行階段變更的鍵（例如 `cost_margin_config` 與 `public_model_groups`）會生效。
 - 在 `general_settings` 中，proxy 在提供請求時讀取的鍵（例如 `enforce_user_param` 與 `user_header_name`）會生效。
@@ -909,6 +909,8 @@ docker run --name litellm-proxy \
 您從這些區段刪除的鍵會回到全新啟動時會給它的值：若資料庫中有儲存則取自資料庫，否則取預設值。
 
 少數變更仍需要重新啟動，proxy 會記錄一則警告並指名每個變更的鍵。這些包括其他 `litellm_settings` 鍵，含記錄整合設定 `datadog_params`、`datadog_llm_observability_params`、`newrelic_params`、`pointfive_params` 與 `aws_sqs_callback_params`（每個 logger 都在啟動時讀取一次）；proxy 僅在啟動時讀取的 `general_settings` 鍵，例如 `master_key`、`database_url`、`custom_auth`、`alerting` 與 `coordination_redis`；`router_settings` 中的 Redis 與快取連線設定（例如 `redis_host`）；`router_settings.content_policy_fallbacks`；以及帶有 `organization` 清單的 `model_list` 項目。在重新啟動之前，proxy 會繼續使用舊值。變更的環境變數會立即設定，但 proxy 僅在啟動時讀取的變數同樣要在重新啟動後才生效。
+
+當 proxy 有 master key 時，關閉 `general_settings.enable_jwt_auth` 會在下一次重新載入時生效。首次開啟它，或以不同的 `litellm_jwtauth` 重新開啟，則須等到重新啟動。
 
 若要更頻繁或更不頻繁地檢查，請在檔案中設定 `proxy_config_reload_interval_seconds`，或設定 `PROXY_CONFIG_RELOAD_INTERVAL_SECONDS` 環境變數。間隔會在啟動時讀取。若要比照以往僅在啟動時載入儲存桶檔案，請設定 `LITELLM_CONFIG_BUCKET_RELOAD=false`。
 

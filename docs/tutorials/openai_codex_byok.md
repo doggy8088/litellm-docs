@@ -176,6 +176,20 @@ apps = false
 
 0.166.0-alpha.1 之前的 Codex 在模型型錄超過 1 MiB 時會丟棄整個型錄，因此 proxy 只會列出它能容納的模型，並記錄一則關於它必須排除多少模型的警告。較新的 Codex 版本有完整型錄 <SinceVersion v="1.111.0" />，而較舊的 proxy 會為每個 Codex 版本修剪它。
 
+若要決定 Codex 先列出哪些 LiteLLM 模型，請在它們的部署上設定 `model_info.codex_priority` <SinceVersion v="1.117.0" />。這只會影響 LiteLLM 呈現給 Codex 的型錄中模型的順序。`/v1/models` 的所有其他用戶端看到的順序與先前相同。
+
+```yaml title="config.yaml"
+model_list:
+  - model_name: claude-sonnet-4-5
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+    model_info:
+      codex_priority: 1
+```
+
+模型會依 `codex_priority` 由低到高列出；同值時維持它們在 `/v1/models` 中出現的順序，沒有 `codex_priority` 的模型則依同樣的順序排在後面。具有多個部署的模型名稱會使用那些部署中的最小值。該值必須是整數，LiteLLM 會記錄一則警告並直接忽略其他任何值。當型錄必須修剪以容納較舊的 Codex 時，會先保留帶有 `codex_priority` 的模型。
+
 ### 以存取群組限制金鑰 {#restrict-a-key-with-an-access-group}
 
 具有模型允許清單的金鑰，會需要一條規則來涵蓋 OpenAI 隨時間新增的 ChatGPT 模型。請將訂閱萬用字元放在一個 [模型存取群組](../proxy/model_access_groups.md) 中，名稱使用 `chatgpt/`：

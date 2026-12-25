@@ -287,6 +287,8 @@ Google AI Studio 圖像生成支援以下與 OpenAI 相容的參數：
 | `tools` | array | 傳遞 `{"type": "web_search"}` 或 `{"googleSearch": {}}` | - | `[{"type": "web_search"}]` |
 | `imageConfig` | object | 完整的 [ImageConfig](https://cloud.google.com/vertex-ai/docs/reference/rpc/google.cloud.aiplatform.v1#imageconfig) 物件。欄位：`aspectRatio`、`imageSize`、`personGeneration`、`imageOutputOptions` | - | `{"aspectRatio": "16:9", "imageSize": "2K"}` |
 
+對於接受 `imageSize` 的模型，LiteLLM 會將 `size` 轉換為最接近的 `aspectRatio` 與一個 `imageSize` 層級（`1K`、`2K`、`4K` 或 `8K`），因此 `2048x2048` 會以 `2K` 送出。超過模型最大層級的 `size` 會照原樣送出：最高只到 `4K` 的模型上的 `8192x8192` 會以 `8K` 送出，而 Google 會回應 400，列出該模型接受的尺寸。設定 `drop_params: true` 可讓 LiteLLM 改將尺寸上限設為模型的最大層級。相同規則適用於 `/v1/images/edits`。
+
 1. 在 [Google AI Studio](https://aistudio.google.com/) 建立帳戶
 2. 從 [API Keys 區段](https://aistudio.google.com/app/apikey) 產生 API 金鑰
 3. 設定您的 `GEMINI_API_KEY` 環境變數

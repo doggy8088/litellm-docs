@@ -19,7 +19,7 @@ LiteLLM 以其模型成本對照表 [`model_prices_and_context_window.json`](htt
 | `input_cost_per_query` | 每次搜尋或工具查詢的美元 | `0.005` 是每 1,000 次查詢 $5 |
 | `input_cost_per_character` | 每個輸入字元的美元 | `1.5e-05` 是每 100 萬個字元 $15 |
 
-費率的變體保持相同的單位並加上後綴。`_batches`、`_priority` 與 `_flex` 是批次與服務層級費率，`_above_200k_tokens` 與 `_above_272k_tokens` 是提示跨過該大小後適用的長內容費率，`cache_creation_input_token_cost_above_1hr` 是 1 小時提示快取寫入費率（Anthropic），而 `cache_creation_input_token_cost_above_12hr` 是 12 小時提示快取寫入費率（OpenAI GPT-5.6 及更新版本，於 `/responses`）。
+費率的變體保持相同的單位並加上後綴。`_batches`、`_priority` 與 `_flex` 是批次與服務層級費率，`_above_200k_tokens` 與 `_above_272k_tokens` 是提示跨過該大小後適用的長內容費率，`cache_creation_input_token_cost_above_1hr` 是 1 小時提示快取寫入費率（Anthropic），模型若沒有此費率，計費會以其輸入費率的兩倍與其 `cache_creation_input_token_cost` 的 1.6 倍兩者中較高者為準，或在該寫入費率為 0 時以 0 為準，而 `cache_creation_input_token_cost_above_12hr` 是 12 小時提示快取寫入費率（OpenAI GPT-5.6 及更新版本，於 `/responses`）。
 
 若要將供應商「每 100 萬個 token $X」的價格轉換為成本對照表的值，請除以 1,000,000。例如，每 100 萬個 token $2.50 是 `2.5e-06`。
 

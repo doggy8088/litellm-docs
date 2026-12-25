@@ -114,6 +114,8 @@ Gemini 圖片生成模型支援完整的 [`ImageConfig`](https://cloud.google.co
 | `personGeneration` | string | `"DONT_ALLOW"`、`"ALLOW_ADULT"`、`"ALLOW_ALL"` |
 | `imageOutputOptions` | object | `{"mimeType": "image/jpeg"\|"image/png"\|"image/webp", "compressionQuality": 0–100}` |
 
+當您改傳 OpenAI 的 `size` 參數時，LiteLLM 會將它轉換為最接近的 `aspectRatio` 與 `imageSize` 層級。超過模型最大層級的 `size` 會照原樣送出，因此最高只到 `4K` 的模型上的 `8192x8192` 會以 `8K` 送出，而 Vertex AI 會回應 400，列出該模型接受的尺寸。設定 `drop_params: true` 可改將尺寸上限設為模型的最大層級。
+
 ```python showLineNumbers title="Passing imageConfig via Python SDK"
 import litellm
 

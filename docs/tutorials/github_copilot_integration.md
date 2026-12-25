@@ -65,7 +65,7 @@ lite auth print-token
 
 `lite login --pkce` 會在您的瀏覽器中開啟身分識別提供者的登入頁面，接著開啟 LiteLLM 同意頁面，您可在其中選擇要將請求歸屬到的團隊，然後按一下 Approve。`lite auth print-token` 會印出結果金鑰，其開頭為 `litellm_login_`；請將其貼上為步驟 2 中的 API 金鑰。之後選擇器會列出該使用者與團隊可存取的聊天模型，而支出則會記錄到已登入的使用者
 
-該金鑰會在 `LITELLM_CLI_JWT_EXPIRATION_HOURS`（預設 24 小時）後過期，而擴充功能會保留您貼上的金鑰且不會更新它。當請求開始因驗證錯誤而失敗時，請再次執行 `lite auth print-token`，它會在不進行瀏覽器登入的情況下更新金鑰，然後透過連線列上的齒輪與 `Update API Key` 貼上新值。如果它印出 `Key expired. Run 'lite login --pkce' again.`，請先再次登入。若要降低發生頻率，請在 proxy 上提高 `LITELLM_CLI_JWT_EXPIRATION_HOURS`
+該金鑰會在 `LITELLM_CLI_JWT_EXPIRATION_HOURS`（預設 24 小時）後過期，而擴充功能會保留您貼上的金鑰且不會更新它。當您的請求開始因驗證錯誤而失敗時，只要再次執行 `lite auth print-token`（這會在不需要瀏覽器登入的情況下更新金鑰），然後透過連線列上的齒輪與 `Update API Key` 貼上新值即可。如果它印出 `Key expired. Run 'lite login --pkce' again.`，您需要先再次登入。若要降低發生頻率，您可以在 proxy 上提高 `LITELLM_CLI_JWT_EXPIRATION_HOURS`。若要以管理員身分切斷開發者的金鑰，請參閱[以管理員身分結束使用者的工作階段](../proxy/cli_sso#end-a-users-session-as-an-admin)。
 
 ### 步驟 3：選擇模型及其推理努力 {#step-3-pick-a-model-and-its-reasoning-effort}
 

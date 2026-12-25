@@ -52,6 +52,8 @@ LiteLLM 在 `error.provider_specific_fields` 內保留 Azure 結構化的 `inner
 
 LiteLLM 將 Azure 的結構化錯誤碼（`content_filter`、`content_policy_violation`，以及內部碼 `ResponsibleAIPolicyViolation` / `ContentFiltered`）以及 Azure 安全系統的錯誤措辭（`content_filter_policy` 與篩選訊息）正規化為 `litellm.ContentPolicyViolationError`（HTTP `400`，為 `litellm.BadRequestError` 的子類別）。它以 `inner_error`、舊版 `innererror` 與 `azure_error` 填入 `e.provider_specific_fields`。
 
+<SinceVersion v="1.117.0" /> 在 `azure/` 部署上的圖片生成或圖片編輯呼叫，若 Azure 以 `400` 與 `code: "moderation_blocked"` 拒絕，也會引發 `litellm.ContentPolicyViolationError`，因此 `content_policy_fallbacks` 適用於被封鎖的圖片提示詞。較早的版本引發的是 `litellm.BadRequestError`。
+
 ## 修復：檢視 `provider_specific_fields` 或設定 `content_policy_fallbacks` {#fix-inspect-provider_specific_fields-or-configure-content_policy_fallbacks}
 
 檢視 `e.provider_specific_fields["innererror"]["content_filter_result"]`，記錄是哪個類別觸發了篩選。如果 Azure 的預設篩選在特定領域提示詞（例如醫療、法律或安全分析）上產生誤判，請在 Azure AI Foundry 中調整您的自訂內容篩選，或透過 `content_policy_fallbacks` 將 `ContentPolicyViolationError` 路由到次要部署。

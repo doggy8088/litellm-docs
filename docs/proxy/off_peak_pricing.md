@@ -47,7 +47,7 @@ model_info:
 
 ## 費率如何套用 {#how-the-rates-apply}
 
-離峰費率會取代原本會套用的費率，而不是折扣它。這也包括分級 `above_{N}k` 計價：只要時段開啟，平面的離峰費率就會對整個請求計費。此區塊支援 `input_cost_per_token`、`output_cost_per_token`、`output_cost_per_reasoning_token`、`cache_read_input_token_cost` 與 `cache_creation_input_token_cost`；其中任何未設定者都會回退至標準費率。當 `output_cost_per_reasoning_token` 未設定時，推理 token 的計費方式會與時段外相同：若模型有專屬的推理費率，則按該費率計費，否則按輸出費率計費，離峰期間亦同。1 小時的快取建立費率（`cache_creation_input_token_cost_above_1hr`）永遠不受影響。
+離峰費率會取代原本會套用的費率，而不是折扣它。這也包括分級 `above_{N}k` 計價：只要時段開啟，平面的離峰費率就會對整個請求計費。此區塊支援 `input_cost_per_token`、`output_cost_per_token`、`output_cost_per_reasoning_token`、`cache_read_input_token_cost` 與 `cache_creation_input_token_cost`；其中任何未設定者都會回退至標準費率。當 `output_cost_per_reasoning_token` 未設定時，推理 token 的計費方式會與時段外相同：若模型有專屬的推理費率，則按該費率計費，否則按輸出費率計費，離峰期間亦同。模型自身的 1 小時快取建立費率（`cache_creation_input_token_cost_above_1hr`）永遠不受影響。沒有此費率的模型，1 小時寫入會以其輸入費率的兩倍與其快取建立費率的 1.6 倍兩者中較高者計費，或在該費率為 0 時以 0 計費，因此在時段內，該寫入會遵循離峰費率。
 
 請求會依其完成時間計價。一個以標準費率開始、並在某個時段內完成的請求，整體都會以離峰費率計費；而一個跨出時段的請求，整體都會以標準費率計費。
 

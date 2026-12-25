@@ -84,16 +84,18 @@ response = search(
 
 ## Exa 回應欄位 {#exa-response-fields}
 
-Exa 結果帶有與其他每個搜尋提供者相同的 `title`、`url`、`snippet` 與 `date` 欄位。除此之外，只要 Exa 有回傳，每個結果都會保留 Exa 的 `highlights`、`highlight_scores` 與 `score`，而回應會將 Exa 傳送的每個頂層欄位（`results` 除外，例如 `requestId`、`searchTime` 與 `costDollars`）保留在 `provider_metadata` 之下。若 Exa 傳送的結果沒有這些欄位，該結果會保留樸素的形狀。
+Exa 結果含有與其他任何搜尋提供者相同的 `title`、`url`、`snippet` 與 `date` 欄位。除此之外，只要 Exa 有回傳，每個結果都會含有 Exa 的 `id`、`author`、`image`、`favicon`、`highlights`、`highlight_scores`、`summary`、`extras`、`score`、`subpages` 與 `entities`。回應也會在 `provider_metadata` 之下含有 Exa 文件記載的頂層欄位（`requestId`、`costDollars`、`searchTime`、`resolvedSearchType`、`context`、`output`、`decisions`、`warnings` 與 `notices`）。若 Exa 回傳的結果沒有那些欄位，該結果會是樸素的形狀。
 
 | 欄位 | 位置 | 出現時機 |
 |-------|-------|--------------|
 | `results[].highlights` | 每個結果 | 您請求 `contents.highlights` 時 |
 | `results[].highlight_scores` | 每個結果 | Exa 為 highlights 評分時 |
 | `results[].score` | 每個結果 | 您使用 `type="neural"` 時 |
+| `results[].summary` | 每個結果 | 您請求 `contents.summary` 時 |
+| `results[].subpages` | 每個結果 | 您請求 subpages 時 |
 | `provider_metadata` | 回應 | 每個 Exa 回應 |
 
-`highlights` 是 Exa 從頁面中挑選、與您的查詢最相符的句子。當您請求 highlights 而不請求 text 時，`snippet` 就是這些 highlights 連接起來的內容。`provider_metadata.costDollars` 是 Exa 為該次呼叫收取的費用，因此您可以將它與 LiteLLM 在 `x-litellm-response-cost` 與支出記錄中追蹤的成本核對。
+`highlights` 是 Exa 從頁面中擷取、與您的查詢最相符的句子。若您請求 highlights 而不請求任何 text，`snippet` 就是所有那些 highlights 連接起來的內容。`provider_metadata.costDollars` 是 Exa 為該次呼叫收取的費用。LiteLLM 會將 `costDollars.total` 作為該次呼叫的成本，追蹤在 `x-litellm-response-cost` 與支出記錄中（除非您已為該模型設定自己的價格 <SinceVersion v="1.117.0" />）。當 Exa 未回報總額時，LiteLLM 會依 Exa 對該搜尋類型的牌價、結果數量與任何摘要來計算成本。
 
 ```python showLineNumbers title="Exa AI Search with highlights"
 import os

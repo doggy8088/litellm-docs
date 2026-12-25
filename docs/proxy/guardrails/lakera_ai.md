@@ -198,6 +198,10 @@ guardrails:
 
 當 `on_flagged` 設定為 `"mask"`、`"monitor"` 或 `"inject_system_message"` 時，僅有 PII 的標記會被就地遮罩。就地遮罩會保留這兩個 skip 標誌，以及訊息上的所有其他欄位（tool 訊息的 `tool_call_id`、assistant 訊息的 `tool_calls`、`name`、`cache_control` 等等）：只會重寫訊息本身的 `content`，而被任一 skip 標誌排除的訊息會保留在原始位置且完全不受影響，而不是被移除。Lakera v2 在兩種較狹窄的情況下仍會退回到封鎖而非遮罩，因為無法安全地將遮罩後的結果寫回：當訊息包含非字串（multimodal）內容，或當請求將 chat completions `messages` 與 Responses API `input` 欄位合併，或包含 Responses API `instructions` 欄位時，因為那裡沒有單一欄位可安全地進行遮罩。
 
+## 當 Lakera 回傳錯誤時 {#when-lakera-returns-an-error}
+
+<SinceVersion v="1.117.0" /> 當 Lakera 以 HTTP 錯誤回應時，例如 API 金鑰被拒或專案未知，請求會以 `Guardrail '<guardrail_name>' failed: Lakera returned <status>: <Lakera's response body>` 形式的訊息失敗。proxy 對 `408`、`409`、`429` 與 `5xx` 錯誤保留其狀態，讓用戶端可以重試它們，其他所有錯誤則回傳 `400`。較舊版本會直接傳遞 Lakera 自身的狀態，因此錯誤的 Lakera 金鑰看起來就像 LiteLLM 金鑰的 `401`。
+
 ## 建議模式 {#advisory-mode}
 
 `on_flagged: "inject_system_message"` 適用於容易出現誤判的偵測器，例如 prompt-injection 啟發式規則誤判了合法的指示性語言，而操作人員希望由 LLM 本身來判斷標記是否屬實，而不是硬性封鎖每個被標記的請求，或在沒有任何訊號的情況下直接允許。

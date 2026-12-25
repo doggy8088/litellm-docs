@@ -42,7 +42,7 @@ LiteLLM 不會從 Okta 匯入或同步代理程式。在步驟 3 中，註冊新
    - **Audience**（例如 `api://litellm-gateway`）
 
 :::tip 直接權杖需要自訂授權伺服器
-直接 Okta 存取權杖需要附 `/oauth2/<server-id>` 的自訂授權伺服器 URL（例如 `https://acme.okta.com/oauth2/default`）。沒有 `/oauth2/<server-id>` 的組織 URL（`https://acme.okta.com`）僅適用於[傳入 Okta Cross App Access（ID-JAG）](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag-okta-only)。
+直接 Okta 存取權杖需要附 `/oauth2/<server-id>` 的自訂授權伺服器 URL（例如 `https://acme.okta.com/oauth2/default`）。沒有 `/oauth2/<server-id>` 的組織 URL（即 `https://acme.okta.com`）僅適用於[傳入 Okta Cross App Access（ID-JAG）](./subagents_and_mcp.md#call-litellm-with-inbound-okta-cross-app-access-id-jag-okta-only)。LiteLLM 會以 400 拒絕在組織 URL 上建立 `autonomous` 模式的 Okta 代理程式，或將代理程式切換為該設定 <SinceVersion v="1.117.0" />。您需要使用自訂授權伺服器發行者，或將 `execution_mode` 設為 `delegated` 或 `both`。
 :::
 
 ### 1b. 為 LiteLLM 加入範圍 {#1b-add-a-scope-for-litellm}

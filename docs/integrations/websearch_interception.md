@@ -244,7 +244,7 @@ search_tools:
       api_key: os.environ/TAVILY_API_KEY
 ```
 
-若某個提供者被攔截（不論是您具名指定，或由 `"*"` 命中），帶有 Anthropic `web_search_*`、OpenAI `web_search`、OpenAI `web_search_preview` 或 `litellm_web_search` 工具的請求，都會改用您設定的搜尋工具，而非提供者自家的搜尋。對於 LiteLLM 透過 Responses API 傳送的 OpenAI 或 Azure 模型（例如 `openai/responses/` 部署），`/v1/chat/completions` 請求上的 `web_search_options` 亦然。其他所有開啟搜尋的方式（例如其他模型上的 `web_search_options`、Gemini `googleSearch` 工具，或一律會搜尋的模型）仍會使用提供者自家的搜尋。
+若某個提供者被攔截（不論是您具名指定，或由 `"*"` 命中），帶有 Anthropic `web_search_*`、OpenAI `web_search`、OpenAI `web_search_preview` 或 `litellm_web_search` 工具的請求，都會改用您設定的搜尋工具，而非提供者自家的搜尋。對於 LiteLLM 透過 Responses API 傳送的 OpenAI 或 Azure 模型（例如 `openai/responses/` 部署），`/v1/chat/completions` 請求上的 `web_search_options` 亦然。在其他被攔截的提供者上，帶有 `web_search_options` 的非串流 `/v1/chat/completions` 請求，當模型不接受 `web_search_options` 時，會使用您設定的搜尋工具；對於 Bedrock 上的 Claude 則一律如此。當請求為串流、開啟 `drop_params` 或 `additional_drop_params` 列出 `web_search_options`、`tool_choice` 不是 `auto` 或網頁搜尋工具，或 `tool_permission` 防護欄拒絕 `web_search` 時，LiteLLM 會讓 `web_search_options` 保持原樣。強制使用託管搜尋工具的 `tool_choice`（例如 `{"type": "web_search"}`）會改為強制使用您設定的搜尋工具。其他所有開啟搜尋的方式（例如 Gemini `googleSearch` 工具，或一律會搜尋的模型）仍會使用提供者自家的搜尋。
 
 若網頁搜尋是 `/v1/messages` 請求中唯一的工具，LiteLLM 會執行搜尋並回覆結果（不呼叫模型）。這正是 Claude Code 搜尋請求所預期的行為。此行為發生在 LiteLLM 透過 chat completion 轉譯連接的提供者（例如 OpenAI、Azure、Gemini、Bedrock 的 Nova、Llama 與 `bedrock/converse/` 路由），以及 DashScope、Databricks 與 GitHub Copilot。其他以 Anthropic 原生格式接收請求的提供者（例如 Anthropic、DeepSeek、MiniMax、Tencent，以及 Vertex AI、Azure AI 上的 Claude 與除 `bedrock/converse/` 外的所有 Bedrock 路由）仍會先執行搜尋，再由模型作答。這適用於我們攔截的每個提供者，不只是 `"*"` 新增的那些。
 
