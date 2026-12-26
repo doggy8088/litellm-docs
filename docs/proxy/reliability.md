@@ -350,7 +350,7 @@ litellm_settings:
   fallbacks: [{"zephyr-beta": ["{{openai_small}}"]}] 
 ```
 
-**涵蓋所有錯誤（429、500 等）**
+**涵蓋所有錯誤（429、500 等）**，但有一項但書：提供者可能已經收到的檔案、批次、影片、角色或容器建立請求永遠不會重試，檔案與批次建立也永遠不會備援到另一個模型群組。請參閱[逾時的建立請求只傳送一次](#creates-that-time-out-are-sent-once)。
 
 **透過 config 設定**
 ```yaml
@@ -385,6 +385,22 @@ router_settings:
   allowed_fails: 3 # cooldown a deployment once it fails more than 3 calls within cooldown_time
   cooldown_time: 30 # (in seconds) how long a deployment stays in cooldown
 ```
+
+### 逾時的建立請求只傳送一次 {#creates-that-time-out-are-sent-once}
+
+<SinceVersion v="1.113.0" />
+
+聊天完成傳送兩次，會讓您多付一份答案的費用。然而，建立請求傳送兩次，可能會在提供者處產生兩份計費的副本。因此，若建立請求以提供者可能已經收到它的方式失敗，LiteLLM 只會傳送一次。這涵蓋 `POST /v1/files` 與 `POST /v1/batches`，以及 `POST /v1/videos` 上的影片建立和其 remix、edit、extension 與 character 路徑，還有 `POST /v1/containers` <SinceVersion v="1.116.0" />（首次出現在 `v1.116.0-rc.1`）。所有其他建立請求（包括圖片生成）在逾時後仍會重試。對於這類建立請求，LiteLLM 會略過 `num_retries`、`retry_policy`、前往下一個 `order` 的[依順序備援](./load_balancing.md#how-order-based-fallback-works)，以及[加權備援](../routing.md#weighted-failover)。影片或容器建立也會略過 `fallbacks`。檔案與批次建立永遠不會備援到另一個模型群組。
+
+當 LiteLLM 等待回應時逾時、請求送出後連線中斷，或提供者回傳未帶 `x-should-retry: true` 的 504，或帶 `x-should-retry: false` 的 408 或 5xx 時，提供者可能已經建立了該項目。若提供者為檔案或批次建立回傳 200，而 LiteLLM 無法解析它，LiteLLM 仍會在不帶任何標頭或附註的情況下再次傳送。當失敗並不顯示提供者已完成建立時（例如連線被拒、連線逾時、429、500、502 或 503），LiteLLM 仍會照常重試與備援。在 OpenAI 與 Azure 上，部署只有在失敗從未到達提供者（例如連線被拒、連線逾時）時，或回應含有 `x-should-retry: true`，或在沒有該標頭時回應為 408、409、429 或 504 以外的 5xx 時，才會以 `max_retries` 重新傳送檔案或批次建立。
+
+啟用 `enable_loadbalancing_on_batch_endpoints` 時，列中指定模型群組的批次檔案會上傳到該群組最低 `order` 的每個健康部署。只要其中一個已建立該檔案，即使另一個部署回應 429，路由器也不會再把上傳傳送到該群組。
+
+proxy 會回傳帶有 `x-should-retry: false` 標頭的錯誤（OpenAI SDK 會將它解讀為「不要重試」），並在 `error.message` 中加上提供者可能已經建立它的附註。LiteLLM 從未收到新物件的 id，因此您在再次傳送之前，需要先檢查第一次建立是否真的成功。[可能已經存在的建立請求](./error_reference.md#creates-that-may-already-exist)列出了每則附註與查看位置。
+
+LiteLLM 無法阻止您自己的用戶端再次傳送建立請求。OpenAI SDK 會在自己的逾時於 proxy 有機會回應之前到期時重新傳送請求，也會重新傳送從 proxy 前面的負載平衡器收到未帶該標頭的 504 的請求。因此，請給用戶端比 proxy 更長的逾時，或為建立請求在用戶端設定 `max_retries=0`。
+
+在 Python SDK 中，OpenAI 與 Azure 上的 `litellm.Router`、`litellm.acreate_file` 與 `litellm.acreate_batch` 都以相同方式只傳送建立請求一次，只有 proxy 會加上標頭與附註。
 
 ### 備援到特定模型 ID {#fallback-to-specific-model-id}
 

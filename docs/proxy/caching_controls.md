@@ -19,8 +19,8 @@ import SinceVersion from '@site/src/components/SinceVersion';
 | ----------- | ---------------- | --------------------------------------------------------------------------------- |
 | `ttl`       | _Optional(int)_  | 會將回應快取使用者定義的時間長度（以秒為單位）          |
 | `s-maxage`  | _Optional(int)_  | 只會接受在使用者定義範圍內（以秒為單位）的快取回應 |
-| `no-cache`  | _Optional(bool)_ | 為 true 時，略過快取查詢並取得新的回應。                                             |
-| `no-store`  | _Optional(bool)_ | 不會快取回應                                                       |
+| `no-cache`  | _Optional(bool)_ | 為 true 時，會略過快取查詢並取得新的回應。該回應仍會寫入快取。 |
+| `no-store`  | _Optional(bool)_ | 為 true 時，回應不會寫入快取 |
 | `namespace` | _Optional(str)_  | 會將回應快取在使用者定義的命名空間下                            |
 
 每個快取參數都可以依請求層級控制。以下是每個參數的範例：
@@ -119,7 +119,7 @@ curl http://localhost:4000/v1/chat/completions \
 
 ### `no-cache` {#no-cache}
 
-強制取得新的回應，略過快取。
+略過快取查詢並取得新的回應。新的回應仍會寫入快取，因此也請設定 `no-store`，確保該請求完全不會進入快取。
 
 <Tabs>
 <TabItem value="openai" label="OpenAI Python SDK">
@@ -297,26 +297,38 @@ curl http://localhost:4000/v1/chat/completions \
 </TabItem>
 </Tabs>
 
-只有 `no-cache` 與 `no-store` 會從標頭讀取，其他指令（例如 `max-age` 與 `s-maxage`）會被忽略。body 內 `cache` 欄位的值優先於標頭。當虛擬金鑰設定了 `allowed_cache_controls`，標頭中不在該清單內的指令會被忽略，而非遭到拒絕。金鑰中繼資料內的快取控制（如下所述）優先於標頭，其方式與優先於 body 相同。
+只有 `no-cache` 與 `no-store` 會從標頭讀取，其他所有指令（`max-age`、`s-maxage` 等）都會直接被忽略。body 內 `cache` 欄位的值優先於標頭。若虛擬金鑰設定了 `allowed_cache_controls`，標頭中不在該清單內的指令會被忽略，而非遭到拒絕。金鑰中繼資料內的快取控制（如下所述）優先於標頭，其方式與優先於 body 相同。對於設定了 `cache` 中繼資料的金鑰，只有在 body 也傳送 `"use-cache": true` 時，標頭才會被接受。因此，只能設定標頭的用戶端，在這類金鑰上其標頭會被忽略。
 
-有些 HTTP 用戶端預設會在每個請求傳送 `Cache-Control: no-cache`（例如 Postman），因此其請求會跳過快取。
+有些 HTTP 用戶端（例如 Postman）預設會在每個請求傳送 `Cache-Control: no-cache`，因此除非其金鑰依上述方式設定為忽略標頭，否則它們永遠不會取得快取回應。
 
 ## 依金鑰的快取控制 {#per-key-cache-controls}
 
-在虛擬金鑰的中繼資料中設定 `cache` 欄位，proxy 就會將其套用到使用該金鑰發出的每個請求，
-因此用戶端無需變更。這通常是讓某一類流量排除於
-快取之外，同時讓其他所有地方維持啟用的做法。
+在虛擬金鑰的中繼資料中設定 `cache` 欄位，proxy 就會將其套用到透過該金鑰發出的每個請求，因此用戶端無需變更。這通常是讓某一類流量排除於快取之外，同時讓其他所有地方維持快取啟用的做法。要做到這一點，您需要同時設定 `no-cache` 與 `no-store`。單獨設定 `no-cache` 只會略過快取讀取，該金鑰的回應仍會寫入快取。
 
 ```shell
 curl http://localhost:4000/key/generate \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "metadata": {"cache": {"no-cache": true}}
+    "metadata": {"cache": {"no-cache": true, "no-store": true}}
   }'
 ```
 
-支援的金鑰層級快取控制：`ttl`、`s-maxage`、`no-cache`、`no-store`。
+支援的金鑰層級快取控制：`ttl`、`s-maxage`、`no-cache`、`no-store`。金鑰也可以設定 `"use-cache": false`，它不會套用到請求上，但會使請求的控制及其 `use-cache` 被捨棄（如下所述）。在 `default_on` proxy 上，該金鑰的請求仍會被快取。金鑰自身的 `"use-cache": true` 會被忽略，因此在 `default_off` proxy 上，每個請求仍須自行傳送它，除非 `cache_params` 設定開啟快取（如下所述）。
+
+若金鑰同時設定 `allowed_cache_controls`，請在清單中列入其 `cache` 所設定的每個控制（在本例中即 `no-cache` 與 `no-store`），或將清單留空。空清單也會解除對用戶端可傳送哪些控制的限制。proxy 目前也會以該清單檢查金鑰自身的控制，因此若其中一項不在清單內，該金鑰的所有請求都會以 403 失敗。
+
+當金鑰設定了 `cache` 時，請求自身的快取控制只有在請求已以 `"use-cache": true` 選擇使用時才有效。<SinceVersion v="1.111.0" /> 接著金鑰的控制會疊加在其上，若兩者設定了相同的控制，以金鑰的為準。未傳送 `"use-cache": true` 的請求，其自身的快取控制會被捨棄，僅套用金鑰的控制。`Cache-Control` 標頭中的控制適用與 body 的 `cache` 欄位相同的規則。設定了 `"no-cache": true` 或 `"use-cache": false` 的金鑰，也會捨棄請求的控制及其 `use-cache`。因此，在 [`default_off`](#set-caching-default-off-opt-in-only) proxy 上，該金鑰的請求永遠不會被快取（下述 `cache_params` 的情況除外）。若金鑰同時設定了 `allowed_cache_controls`，則請求的控制只有在每一個控制（包括 `use-cache`）都在該清單中時才有效。否則它們會被捨棄且不產生錯誤，請求會如同未傳送 `cache` 欄位般獲得回應。
+
+金鑰（或其 user 或 team）中繼資料中設定了 `"enabled": true` 的 `cache_params` 設定，即使在 `default_off` proxy 上，也能在沒有 `use-cache` 的情況下啟用快取。<SinceVersion v="1.113.0" /> 這是由 Admin UI 中金鑰／user／team 頁面上的 Response cache 設定所儲存的中繼資料 `cache_params`，與 `litellm_settings` 下 proxy 層級的 `cache_params` 不同。對於金鑰，它看起來會像這樣：
+
+```json
+{"metadata": {"cache_params": {"enabled": true}}}
+```
+
+在這類 proxy 上使用精確快取時，設定了 `no-cache` 或 `"use-cache": false` 的金鑰仍會維持在快取之外。使用語意快取時，該設定優先於金鑰的 `"use-cache": false`，而僅設定 `no-cache` 的金鑰仍會寫入其回應。在 `default_on` proxy 上，該設定對這些金鑰沒有影響。同時設定了 `no-cache` 與 `no-store` 的金鑰在所有情況下都會維持在快取之外。
+
+<SinceVersion v="1.113.0" /> 對於設定了 `cache` 中繼資料的金鑰，請求的 `namespace` 一律會被捨棄。
 
 ## 依模型的快取控制 {#per-model-cache-controls}
 
@@ -349,7 +361,7 @@ litellm_settings:
 
 設定 `allowed_response_cache_overrides` 的模型，同時也決定其備援模型的快取方式。當對該模型的請求由本身沒有 `allowed_response_cache_overrides` 的備援模型提供時，請求模型的 `cache` 控制會優先於備援模型的控制，而備援模型會保留請求模型未設定的任何控制。當備援模型有自己的 `allowed_response_cache_overrides` 時，每個控制以較嚴格的值為準：任一模型設定的 `no-cache` 或 `no-store` 會保持開啟，而較短的存留時間勝出。只有在兩個模型都允許時，請求控制才會被接受。沒有 `allowed_response_cache_overrides` 的模型，會讓每個備援模型維持其自身的設定。
 
-虛擬金鑰自身的 `cache` 控制，在具備 `allowed_response_cache_overrides` 的模型上仍然適用，前提是其嚴格程度至少與模型相同：設為 `no-store` 或 `no-cache` 的金鑰，在其清單未包含這些項目的模型上仍保持不快取；而金鑰的 `ttl` 或 `s-maxage`，在模型對同一控制設定了相等或更長的存留時間時仍然有效。會放寬模型規則的金鑰控制會被忽略，並像其他控制一樣在回應標頭中具名。
+虛擬金鑰自身的 `cache` 控制，在具備 `allowed_response_cache_overrides` 的模型上仍然適用，前提是其嚴格程度至少與模型相同：金鑰的 `no-cache` 或 `no-store`，在清單未包含這些控制的模型上仍會適用；而金鑰的 `ttl` 或 `s-maxage`，在模型對同一控制設定了相等或更長的存留時間時仍然有效。任何會放寬模型規則的金鑰控制都會直接被忽略，並如同其他控制一樣在回應標頭中具名。
 
 ### 選擇用戶端可覆寫的控制 {#choose-which-controls-a-client-may-override}
 
@@ -377,11 +389,11 @@ curl -i http://localhost:4000/v1/chat/completions   -H "Authorization: Bearer $L
 # x-litellm-ignored-cache-controls: ttl,no-store
 ```
 
-這與虛擬金鑰上的 `allowed_cache_controls` 不同，後者會以 403 拒絕清單之外的控制。這也與提供者的提示快取無關，例如 Anthropic 在訊息區塊上的 `cache_control`，此設定不會觸及它。
+這與虛擬金鑰上的 `allowed_cache_controls` 不同，後者會以 403 拒絕清單之外的控制（設定了 `cache` 中繼資料的金鑰除外，它會依[依金鑰的快取控制](#per-key-cache-controls)所述，直接捨棄請求的控制）。這也與提供者的提示快取無關（例如 Anthropic 在訊息區塊上的 `cache_control`），此設定對它沒有任何影響。
 
 ### 優先順序 {#order-of-precedence}
 
-`litellm_settings` 中的 proxy 層級設定決定快取是否整體開啟，並提供預設的 `ttl`。模型的 `cache` 會覆寫這些預設值，適用於其部署。請求的控制接著依此順序解析：虛擬金鑰的中繼資料、本文的 `cache` 欄位，然後是 `Cache-Control` 標頭。結果會針對模型允許的每個控制覆寫模型的值，因此模型的 `allowed_response_cache_overrides` 也適用於來自虛擬金鑰的控制。當整個 proxy 的快取關閉時，任何請求或金鑰設定都無法將其開啟。
+`litellm_settings` 中的 proxy 層級設定決定快取是否整體開啟，並提供預設的 `ttl`。模型的 `cache` 會覆寫這些預設值，適用於該模型的部署。請求的控制接著依此順序解析：虛擬金鑰的中繼資料、body 的 `cache`，然後是 `Cache-Control` 標頭。對於設定了 `cache` 中繼資料的金鑰，body 與標頭的控制只有在請求傳送 `"use-cache": true` 時才適用（如[依金鑰的快取控制](#per-key-cache-controls)所述）。結果會針對模型允許的每個控制覆寫模型的值，因此模型的 `allowed_response_cache_overrides` 也適用於來自虛擬金鑰的控制。若 proxy 完全沒有設定快取，任何請求或金鑰設定都無法將其開啟。在 `default_off` proxy 上，`cache_params` 設定可以開啟快取（如[依金鑰的快取控制](#per-key-cache-controls)所述）。
 
 ## 將快取預設關閉（僅 opt in） {#set-caching-default-off-opt-in-only}
 
@@ -438,7 +450,7 @@ curl http://localhost:4000/v1/chat/completions \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
     "model": "{{openai_small}}",
-    "cache": {"use-cache": True}
+    "cache": {"use-cache": true},
     "messages": [
       {"role": "user", "content": "Say this is a test"}
     ]

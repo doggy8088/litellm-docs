@@ -526,7 +526,7 @@ model_list:
 - 新增 `preserve_trace_context`，在傳遞路由上原樣轉發呼叫者追蹤標頭 - [PR #53275](https://github.com/BerriAI/litellm/pull/53275)
 - 在 Rust 閘道上新增更多 `x-litellm-*` 呼叫詳細回應標頭 - [PR #53998](https://github.com/BerriAI/litellm/pull/53998)
 - 修正 HTTP/2 連線收到優雅 GOAWAY 時 500 或重複搜尋請求的問題，自 v1.109.0 起損壞 - [PR #51278](https://github.com/BerriAI/litellm/pull/51278)
-- 修正 `litellm --test` 以 `ValueError: Invalid test value` 失敗，以及 `--health` 的 401 問題，自 v1.61.20 起損壞 - [PR #53866](https://github.com/BerriAI/litellm/pull/53866)
+- 修正 `litellm --test` 以 `ValueError: Invalid test value` 失敗（自 v1.61.17 起損壞），以及 `--health` 的 401 問題 - [PR #53866](https://github.com/BerriAI/litellm/pull/53866)
 - 修正 Redis 交易緩衝區開啟時，工具探索寫入對每個 worker 停止的問題 - [PR #53886](https://github.com/BerriAI/litellm/pull/53886)
 - 修正無法連線的 OCR `document_url` 或 `image_url` 回傳提供者 500 而非 400 的問題 - [PR #54215](https://github.com/BerriAI/litellm/pull/54215)
 - 修正中繼 `error.provider_specific_fields` 中憑證命名欄位的遮罩 - [PR #54302](https://github.com/BerriAI/litellm/pull/54302)

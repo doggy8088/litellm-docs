@@ -4,8 +4,8 @@
 
 | 模型名稱       | 函式呼叫                          | 需要的 OS 變數                |
 |------------------|----------------------------------------|--------------------------------------|
-| gpt-4            | `completion('gpt-4', messages)`         | `os.environ['OPENAI_API_KEY']`       |
-| gpt-5-pro        | `completion('gpt-5-pro', messages)`    | `os.environ['OPENAI_API_KEY']`       |
+| gpt-5.5          | `completion('gpt-5.5', messages)`      | `os.environ['OPENAI_API_KEY']`       |
+| gpt-5.5-pro      | `completion('gpt-5.5-pro', messages)`  | `os.environ['OPENAI_API_KEY']`       |
 
 ## Azure OpenAI Chat Completion 模型 {#azure-openai-chat-completion-models}
 對 Azure 請求，請將 `azure/` 前綴加到 `model`。如果您的 azure 部署名稱是 `gpt-v-2`，請將 `model` 設為 `azure/gpt-v-2`

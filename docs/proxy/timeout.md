@@ -120,6 +120,12 @@ $ litellm --config /path/to/config.yaml
 </TabItem>
 </Tabs>
 
+:::note
+
+等待提供者回覆時逾時的建立請求，在任何情況下都不會重新傳送（不論 LiteLLM 的 `num_retries` 或 `max_retries` 如何設定），因為提供者可能已經收到它。這適用於檔案上傳與批次建立 <SinceVersion v="1.113.0" />，以及影片與容器建立 <SinceVersion v="1.116.0" />（首次出現在 `v1.116.0-rc.1`）。連線逾時仍會重試，因為請求從未真正到達提供者。當然，若您自己用戶端的逾時比 proxy 短，它仍可重新傳送建立請求。請參閱[逾時的建立請求只傳送一次](./reliability.md#creates-that-time-out-are-sent-once)。
+
+:::
+
 ### 依服務層級設定逾時 {#per-service-tier-timeouts}
 
 部署可以為要求特定 `service_tier` 的請求設定專屬的逾時。例如，OpenAI 的 `flex` 層級比預設層級慢，因此依標準流量大小設定的 `timeout` 會過早中斷 flex 請求。請在 `litellm_params` 下設定 `timeout_by_service_tier` 與 `stream_timeout_by_service_tier`，並以層級名稱作為鍵：

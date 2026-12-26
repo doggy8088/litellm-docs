@@ -150,6 +150,7 @@
 | `rate_limited_by` | 閘道速率限制 | 哪個限制超標，以限制器的命名為準：`api_key`、`team`、`end_user`、`model_per_key`、`model_per_team`、`model_per_end_user`、`model_per_project` 等。與 `rate_limit_type` 一起判讀：`model_per_end_user` 加上 `tokens` 表示客戶的 `model_tpm_limit` |
 | `x-litellm-key-rpm-limit`、`x-litellm-key-max-budget`、`x-litellm-key-spend` | 驗證後的大多數失敗 | 呼叫用金鑰的已設定上限與目前支出，因此您可以確認是否真的是金鑰本身的限制 |
 | `x-litellm-timeout` | 已到達部署的請求失敗 | 該次呼叫生效中的逾時值（以秒計） |
+| `x-should-retry` | 提供者可能已建立的檔案、batch、影片、character 或 container 建立 | 一律為 `false`。OpenAI SDK 看到它時會跳過自動重試。請參閱[可能已存在的建立](#creates-that-may-already-exist) |
 
 只有成功回應才會出現三類標頭，因此不要以它們來建立失敗處理：`llm_provider-*`（上游自身的回應標頭，連同前綴原樣轉送）、`x-ratelimit-*`（上游的速率限制計數器）、以及 `x-litellm-attempted-retries` / `x-litellm-attempted-fallbacks`（成功所花的重試次數與備援跳轉次數）
 
@@ -319,6 +320,50 @@ except litellm.RateLimitError as e:
 備援詳細資訊是由 `litellm.expose_router_debug_in_errors` 附加的，且預設為啟用。將其設為 `False` 可從回傳給呼叫者的訊息中移除路由細節，包括已設定的備援目標名稱。重試次數則會另外附加，並顯示為 `LiteLLM Retried: 2 times, LiteLLM Max Retries: 2`
 
 成功的備援在回應本文中是不可見的，正常情況下會是 200。請從 `x-litellm-attempted-fallbacks` 標頭偵測，並讀取 `x-litellm-model-group` 以取得實際處理該請求的群組。這些標頭只會在成功時存在，因此失敗的鏈結必須從 `error.message` 或閘道記錄重建
+
+### 可能已存在的建立 {#creates-that-may-already-exist}
+
+<SinceVersion v="1.113.0" />
+
+提供者可能已建立的建立不會重試，也不會備援。所謂可能已建立，是指等待提供者回應時逾時、傳出後失去連線，或收到未帶 `x-should-retry: true` 的 504，或帶 `x-should-retry: false` 的 408 或 5xx 的建立。也包括上傳到模型群組的檔案，而該群組中的另一個部署已上傳過；LiteLLM 無法讀取回應的影片／character／container 建立（回應 502）；以及提供者已建立、但 LiteLLM 既無法記錄也無法取消的 managed batch <SinceVersion v="1.117.0" />。哪些失敗仍會重試，請參閱[逾時的建立只傳送一次](/docs/proxy/reliability#creates-that-time-out-are-sent-once)。閘道會以該錯誤本來就會有的狀態回應。就逾時而言，該狀態在傳往 OpenAI 或 Azure 的檔案或 batch 建立是 500，在其他提供者（Mistral 等）以及影片與 container 建立則是 408，因此請以 `x-should-retry: false` 標頭比對，而非狀態。它會加上該標頭，並在 `error.message` 結尾加上一則註記。資料列指名模型群組（在 `enable_loadbalancing_on_batch_endpoints` 下）的檔案上傳，以及傳往模型群組的影片或 container 建立，還會在註記之前收到 `LiteLLM: model group '<name>' failed with the error above. No fallback was attempted.`。batch 建立與以 `model` 欄位指名其群組的上傳則不會。以下是沒有資料庫的 proxy 上，傳往 OpenAI 的檔案上傳逾時的範例：
+
+```json
+{
+  "error": {
+    "message": "Request timed out.\n\nThe provider may already have created this file, so check your newest files before you send it again",
+    "type": "internal_server_error",
+    "param": null,
+    "code": "500"
+  }
+}
+```
+
+在沒有資料庫的 proxy 上，請列出您傳送到的提供者上最新的檔案或 batch，並使用您實際想建立的那一個，然後再重新傳送。單純的 `GET /v1/files` 或 `GET /v1/batches` 會列出 OpenAI 帳戶。若要列出 Azure 上傳，您會使用 `GET /azure/v1/files` 或 `GET /v1/files?custom_llm_provider=azure`。清單路由不會讀取 `files_settings`。它們會列出呼叫者的團隊或金鑰可使用的該提供者某個部署的帳戶，否則列出提供者的環境變數，例如 `AZURE_API_KEY` 與 `OPENAI_API_KEY`。因此兩把金鑰可能列出不同的帳戶。如果 `files_settings` 或模型群組上傳將建立傳往另一個帳戶，您需要透過提供者自己的 API 前往該帳戶。如果 `enable_loadbalancing_on_batch_endpoints` 透過資料列將上傳路由到模型群組，檔案到達提供者時名稱會是 `modified_file.jsonl`。因此您需要尋找該名稱與上傳時間。
+
+在有資料庫的 proxy 上，呼叫者的檔案與 batch 清單會顯示 LiteLLM 已記錄的內容，而逾時的建立將沒有記錄。因此檔案或 batch 的註記會依呼叫者而異 <SinceVersion v="1.117.0" />。較舊的版本在每個 proxy 上都會有無資料庫的註記。proxy 管理員（`proxy_admin` 或 `proxy_admin_viewer`）會被告知檢查提供者自己的檔案或 batch 清單。其他任何呼叫者會被告知該檔案不會出現在其清單中，並應重新傳送以取得可使用的檔案 id，或在 batch 的情況下，請其 LiteLLM 管理員去提供者處尋找（因為第二次傳送可能執行兩次）。只有 `proxy_admin` 會在 `GET /v1/containers` 中看到逾時建立留下的 container，因此收到 container 註記的其他呼叫者應請其 LiteLLM 管理員去尋找。
+
+影片、character 與 container 建立在每個 proxy 上都會各自加上自己的註記 <SinceVersion v="1.116.0" />（首見於 `v1.116.0-rc.1`）。以下是這些註記，以便您在記錄中比對：
+
+```text
+# file, no database
+The provider may already have created this file, so check your newest files before you send it again
+# batch, no database
+The provider may already have created this batch, so check your newest batches before you send it again
+# file, database, not an admin
+The provider may already have created this file, but LiteLLM has no record of it, so it will not show in your file list. Send it again to get a file id you can use
+# batch, database, not an admin
+The provider may already have created this batch, but LiteLLM has no record of it, so it will not show in your batch list and you cannot cancel it here. Ask your LiteLLM admin to look for it at the provider before you send it again, since a second send may run it twice
+# file, database, admin
+The provider may already have created this file, but LiteLLM has no record of it, so your file list here may not show it. Check the provider's own file list before you send it again
+# batch, database, admin
+The provider may already have created this batch, but LiteLLM has no record of it, so it will not show in your batch list. Look for it at the provider before you send it again, since a second send may run it twice
+# video
+The provider may already have created this video, so check with the provider before you send it again
+# character
+The provider may already have created this character, so check with the provider before you send it again
+# container
+The provider may already have created this container, so check your newest containers before you send it again
+```
 
 ## 串流錯誤 {#streaming-errors}
 

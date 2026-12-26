@@ -363,7 +363,7 @@ model_list:
 
 ### 基於順序的備援如何運作 {#how-order-based-fallback-works}
 
-當對 `order=1` 部署的請求失敗（連線錯誤、404、429 等）時，路由器會自動嘗試 `order=2` 部署，接著是 `order=3`，依此類推。每個順序層級在升級到下一層之前，都會先有自己的一組重試。
+當對 `order=1` 部署的請求失敗（連線錯誤、404、429 等）時，路由器會自動嘗試 `order=2` 部署，接著是 `order=3`，依此類推。每個順序層級在升級到下一層之前，都會先有自己的一組重試。提供者可能已建立的檔案、batch、影片、character 或 container 建立（例如逾時的建立）既不會重試，也不會傳往下一層，請參閱[逾時的建立只傳送一次](./reliability.md#creates-that-time-out-are-sent-once)。
 
 如果所有順序層級都已用盡，路由器會轉而使用任何已設定的[模型層級備援](./reliability.md)。
 

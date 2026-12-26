@@ -189,12 +189,7 @@ $ litellm --config /path/to/config.yaml
 
 這對單次提示詞很有效，但不適合多輪或 agentic 工作負載（coding agent、tool-calling 迴圈、每一輪都重新送出整段對話的任何用戶端）。每一輪新對話都是前一次請求再加上一小段附加增量，因此連續輪次的文字幾乎完全相同，其嵌入向量約為 0.99 相似。在任何實際可用的門檻下，每一輪都會命中前一輪的快取項目，而用戶端會重播過時的回應，通常會表現為代理程式一再重複相同的工具呼叫。提高 `similarity_threshold` 並不能可靠地解決這個問題。Assistant `tool_calls` 也不屬於嵌入文字的一部分，這使得連續的 agent 輪次更難區分。
 
-建議是將語意快取保留給單次流量，並排除 agentic 流量。
-最便宜的方式是在您的
-代理程式使用之虛擬金鑰的中繼資料中設定 `"cache": {"no-cache": true}`，proxy 會將其套用到該金鑰上的每個請求，且無需用戶端變更；請參閱
-[每金鑰快取控制](./caching_controls.md#per-key-cache-controls)。您也可以透過
-[`mode: default_off`](./caching_controls.md#set-caching-default-off-opt-in-only) 讓所有人改為選擇使用快取，或讓用戶端
-透過 [動態快取控制](./caching_controls.md#dynamic-cache-controls) 針對每個請求選擇不使用。
+建議是將語意快取保留給單次流量，並排除 agentic 流量。最便宜的方式是直接在您的代理程式使用之虛擬金鑰的中繼資料中放入 `"cache": {"no-cache": true, "no-store": true}`，proxy 便會將其套用到該金鑰上的每個請求，用戶端完全無需變更。`no-cache` 會防止這些金鑰取得快取回應，`no-store` 則會防止其輪次被寫入快取。若這些金鑰設定了 `allowed_cache_controls`，您也需要在其中列出這兩個控制（否則這些金鑰上的每次呼叫都會以 403 失敗）。請參閱[每金鑰快取控制](./caching_controls.md#per-key-cache-controls)。您也可以改採透過 [`mode: default_off`](./caching_controls.md#set-caching-default-off-opt-in-only) 讓所有人選擇使用快取，或讓用戶端透過 [動態快取控制](./caching_controls.md#dynamic-cache-controls) 針對每個請求選擇不使用。
 
 如果您仍然想要為 agentic 流量保留快取，請改用精確比對快取（`type: redis`）：
 它以整個請求的雜湊值作為鍵，因此對對話的任何變更都會導致快取未命中，且不可能發生過時

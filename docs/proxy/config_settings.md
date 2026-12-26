@@ -262,7 +262,7 @@ router_settings:
     "InternalServerErrorAllowedFails": 20, # int 
   }
   content_policy_fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for content policy violations
-  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors
+  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors, except a create the provider may already have
 
 ```
 
@@ -303,7 +303,7 @@ router_settings:
 | force_redis_hash_tag_grouping | boolean | `false` | 當 `true` 時，即使快取是一般 Redis 連線而非 Redis Cluster，速率限制器也會依 hash slot 分組其 Redis Lua 腳本的鍵。若是仍會拒絕跨槽命令的單一端點 Redis 服務，請設定此項，例如採用 Enterprise clustering policy 的 Azure Managed Redis；若不設定，這些服務會使批次 `EVALSHA` 呼叫以 `CROSSSLOT Keys in request don't hash to the same slot` 失敗，而速率限制會回退到每個 pod 的記憶體。 |
 | disable_end_user_cost_tracking | boolean | `false` | 若為 true，會關閉 proxy 上 Prometheus 指標 + litellm spend logs table 的終端使用者成本追蹤。自 v1.107.0 起，spend log rows（Postgres、ClickHouse、Lens 匯出，以及使用 `gcs_pub_sub_use_v1` 的 Pub/Sub）不會儲存終端使用者，失敗的請求不會建立 customer rows，且 customer 與每日終端使用者支出檢視不會再有新資料。請求主體、標頭和用戶端中繼資料會保留用戶端送出的 id，而接收標準記錄酬載的回呼仍會取得終端使用者。 |
 | enable_end_user_cost_tracking_prometheus_only | boolean | `false` | 若為 true，會在 Prometheus 指標中加入 `end_user` 標籤。預設為停用，以維持 Prometheus cardinality 有上限。[更多文件](./prometheus#tracking-end_user-on-prometheus) |
-| cost_discount_config | object | `{}` | 套用於成本計算的特定提供者百分比折扣。請在 `litellm_settings` 下方設定。[更多文件](./provider_discounts) |
+| cost_discount_config | object | `{}` | 套用於成本計算的依提供者或依 `<provider>/<model>` 的百分比折扣。請在 `litellm_settings` 下方設定。[更多文件](./provider_discounts) |
 | cost_margin_config | object | `{}` | 套用於成本計算的特定提供者或全域百分比／固定加價。請在 `litellm_settings` 下方設定。[更多文件](./provider_margins) |
 | key_generation_settings | object | `null`（無限制） | 限制誰可以產生金鑰。[更多文件](./virtual_keys.md#restricting-key-generation) |
 | disable_add_transform_inline_image_block | boolean | `false` | 針對 Fireworks AI 模型 - 若為 true，且模型不是視覺模型，則會關閉自動將 `#transform=inline` 加到 image_url 的 url 上。 |
@@ -619,7 +619,7 @@ router_settings:
     "InternalServerErrorAllowedFails": 20, # int
   }
   content_policy_fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for content policy violations
-  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors
+  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors, except a create the provider may already have
 ```
 
 | 名稱 | 類型 | 預設值 | 說明 |
@@ -873,9 +873,11 @@ router_settings:
 | CIRCLE_OIDC_TOKEN_V2 | CircleCI 的 OpenID Connect 權杖第 2 版
 | CLI_JWT_EXPIRATION_HOURS | CLI 工作階段權杖到期時間（小時）。預設為 24 小時。也可透過 LITELLM_CLI_JWT_EXPIRATION_HOURS 設定
 | CLI_SSO_CLAIM_MAP | 以逗號分隔的允許清單，將 OIDC claim 路徑對應至 LiteLLM 使用者 `metadata` 金鑰，用於 CLI SSO（例如 `employment_type->acme_employment_type,org_info.department->department`）。純量值也會以 `/sso/cli/poll` 的形式回傳為 `attribution_metadata`。別名：`LITELLM_CLI_SSO_CLAIM_MAP`
-| CLICKHOUSE_DATABASE | 當 tracing 使用 ClickHouse store 時，LiteLLM 寫入 spend logs 與 traces 的 ClickHouse 資料庫。預設 `litellm`
-| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | LiteLLM 緩衝以供 ClickHouse 使用的資料列之間的秒數，例如 tracing 開啟時的 spend logs。若批次已滿，會提早 flush。預設 `1.0`
-| CLICKHOUSE_URL | 當 tracing 使用 ClickHouse store 時，LiteLLM 寫入 spend logs 與 traces 的 ClickHouse HTTP 端點，例如 `http://default:<password>@clickhouse:8123`。ClickHouse tracing 必填。請參閱 [Lens](lens)
+| CLICKHOUSE_BATCH_SIZE | `clickhouse` 回呼每次 insert 的資料列數。批次已滿時會在 flush 間隔之前傳送。預設 `10000`。請參閱 [ClickHouse](../observability/clickhouse) <SinceVersion v="1.105.0" />
+| CLICKHOUSE_DATABASE | 存放 `clickhouse` 回呼寫入之 `spend_logs` 資料表的 ClickHouse 資料庫。預設 `litellm`。請參閱 [ClickHouse](../observability/clickhouse)
+| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | `clickhouse` 回呼緩衝資料列的 flush 間隔秒數。預設 `1.0`
+| CLICKHOUSE_MAX_RETRIES | 連續 insert 失敗次數達到此值後，`clickhouse` 回呼會丟棄正在重試的批次。預設 `3` <SinceVersion v="1.105.0" />
+| CLICKHOUSE_URL | `clickhouse` 回呼寫入 spend logs 的 ClickHouse HTTP 端點，例如 `https://<user>:<password>@<host>:8443`。回呼必填。請參閱 [ClickHouse](../observability/clickhouse)
 | CLOUDFLARE_API_BASE | Cloudflare Workers AI 的基礎 URL
 | CLOUDZERO_API_KEY | 用於驗證的 CloudZero API 金鑰
 | CLOUDZERO_CONNECTION_ID | 用於資料提交的 CloudZero 連線 ID
@@ -1371,6 +1373,7 @@ router_settings:
 | HIDDENLAYER_CLIENT_SECRET | HiddenLayer SaaS 驗證的 client secret
 | HUGGINGFACE_API_BASE | Hugging Face API 的 base URL
 | HUGGINGFACE_API_KEY | Hugging Face API 的 API 金鑰
+| HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS | <SinceVersion v="1.109.0" /> 內建 Hugging Face tokenizer（例如 Llama tokenizer 下載）載入失敗後，在 token 計數再次嘗試之前會記住的秒數。在此之前計數會使用 tiktoken。介於 1 與 86400 之間。超出該範圍的任何值都會回到預設值。預設為 60.
 | HUMANLOOP_PROMPT_CACHE_TTL_SECONDS | Humanloop 中快取提示的存活時間（秒）。預設為 60
 | IAM_TOKEN_DB_AUTH | 設為 `True`，可使用短效 IAM token 對 Amazon RDS 或 Amazon Aurora 上的 PostgreSQL 進行驗證。LiteLLM 會使用 boto3 產生並更新 token。此選項不支援 Google Cloud SQL；請改用 Cloud SQL Auth Proxy 搭配 `--auto-iam-authn`。不可與 `AZURE_POSTGRESQL_AUTH` 組合使用。需要 `DATABASE_HOST`、`DATABASE_PORT`、`DATABASE_USER` 和 `DATABASE_NAME`。關於 ECS task-role 設定與重新啟動行為，請參閱 [`--iam_token_db_auth`](./cli#--iam_token_db_auth)。
 | IBM_GUARDRAILS_API_BASE | IBM Guardrails API 的 base URL

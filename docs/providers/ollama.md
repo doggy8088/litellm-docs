@@ -381,7 +381,7 @@ math_reasoning = completion.choices[0].message.parsed
 
 #### 使用 Ollama 視覺模型 {#using-ollama-vision-models}
 
-以與 OpenAI [`ollama/llava`](https://docs.litellm.ai/docs/providers/openai#openai-vision-models) 相同的輸入/輸出格式呼叫 `gpt-4-vision`
+以與 [OpenAI 視覺模型](https://docs.litellm.ai/docs/providers/openai#openai-vision-models) 相同的輸入/輸出格式呼叫 `ollama/llava`
 
 LiteLLM 支援以下傳入 `url` 的影像類型
 - Base64 編碼的 svgs

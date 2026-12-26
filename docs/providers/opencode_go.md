@@ -135,4 +135,6 @@ LiteLLM 的型錄包含 Go 公布的輸入、輸出、快取讀取、快取寫�
 | `api_base` | 明確的上游基礎 URL 覆寫值。通常請省略此項。 |
 | `OPENCODE_GO_API_BASE` | 在未設定 `api_base` 時使用的基礎 URL 覆寫值。單一覆寫值必須支援您所使用模型的格式。 |
 
+Go 不會讀取 `OPENCODE_API_BASE`。該變數僅適用於 [OpenCode Console](./opencode_console.md) 模型。
+
 LiteLLM 不會為此提供者備援使用 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。若驗證失敗，請在 Console 中檢查 Go 金鑰與訂閱。若新加入的模型需要不同的上游通訊協定，請更新 LiteLLM 的模型型錄，或透過[自訂模型註冊](../completion/token_usage.md)註冊它的 `supported_endpoints` 與定價。

@@ -527,16 +527,26 @@ database:
 
 ### --test {#--test}
   - **類型：** `bool`（旗標）
-  - 向本機 proxy 傳送測試 chat completion 請求（使用 `--host` 與 `--port`，若有設定則使用 `LITELLM_MASTER_KEY`）。
+  - 向已在 `http://<--host>:<--port>` 執行的 proxy 傳送測試請求（預設為 `http://0.0.0.0:4000`，或環境變數中設定的 `HOST` 與 `PORT`），因此請傳入您的 proxy 正在監聽的相同 `--port`。
+  - 自 <SinceVersion v="1.113.0" /> 起以此方式運作，首見於 `v1.113.0-dev.1` 預先發行版。從 v1.61.17 起直到該版本之前（包含 1.108 LTS 線），`litellm --test` 會以 `ValueError: Invalid test value` 停止。
+  - 僅當 `--host` 為本機（即 `localhost`、如 `127.0.0.1` 的 loopback 位址，或 `0.0.0.0`）時才傳送 `Authorization: Bearer $LITELLM_MASTER_KEY`。其他任何 host 都會收到 placeholder 金鑰，因此設有 master key 的 proxy 會回傳 401，就像未設定 `LITELLM_MASTER_KEY` 時一樣。
+  - 若未指定 `--model`，它會呼叫 `GET /v1/models?return_wildcard_routes=true`，並挑選 proxy 以名稱列出的第一個模型（在任何 wildcard 路由之前），跳過以 chat 或 responses 以外模式列出的模型（例如 embedding），並優先挑選在 LiteLLM 模型成本對應表中尚未超過棄用日期的模型。若 proxy 完全沒有以名稱列出 chat 模型（例如只有 wildcard 的設定，如 `model_name: openai/*`），它會直接以 `lists no chat model by name, pass one with --model` 結束。使用 `--model <name>` 時，它會跳過該呼叫，直接使用您傳入的模型。名稱包含 `ollama` 且未指定 `--api_base` 時，也會先在背景啟動 `ollama serve`。
+  - 接著它會向該模型傳送 chat completion（`POST /chat/completions`）、串流 chat completion（相同路由並帶 `stream: true`）與 text completion（`POST /completions`），並印出每個回應。
   - **用法：** 
      ```shell
-     litellm --test
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000
+     ```
+  - **僅 wildcard proxy 的用法：**
+     ```shell
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --test --port 4000 --model openai/{{openai_small}}
      ```
 
 ### --test_async {#--test_async}
   - **預設：** `False`
   - **類型：** `bool`（旗標）
-  - 呼叫非同步端點 `/queue/requests` 和 `/queue/response`。
+  - 為了向後相容而保留的 no-op 旗標。CLI 會直接忽略它，因此 `litellm --test_async` 會像單純的 `litellm` 一樣啟動 proxy。
   - **用法：** 
      ```shell
      litellm --test_async
@@ -545,7 +555,7 @@ database:
 ### --num_requests {#--num_requests}
   - **預設：** `10`
   - **類型：** `int`
-  - 向非同步端點發送的請求數量（與 `--test_async` 搭配使用）。
+  - 為了向後相容而保留的 no-op 選項。CLI 會直接忽略它。
   - **用法：** 
      ```shell
      litellm --test_async --num_requests 100
@@ -553,10 +563,13 @@ database:
 
 ### --health {#--health}
   - **類型：** `bool`（旗標）
-  - 對 config.yaml 中所有模型執行健康檢查。
+  - 對已在 `http://<--host>:<--port>` 執行的 proxy 呼叫 `GET /health`，預設值與金鑰規則與 `--test` 相同，並印出 JSON 回應，其中包含 `healthy_endpoints`、`unhealthy_endpoints`、`healthy_count` 與 `unhealthy_count`。它回報的是執行中 proxy 所提供的模型，完全不讀取 config.yaml。該檢查何時會對每個模型發出真實請求，請參閱[來自 API 的模型健康狀態](./health.md#model-health-from-the-api)。
+  - 自 <SinceVersion v="1.113.0" /> 起傳送金鑰（首見於 `v1.113.0-dev.1` 預先發行版）。較早的發行版（包含 1.108 LTS 線）不傳送金鑰，因此設有 master key 的 proxy 會回應 401。
+  - 在 v1.113.0 與之後版本，若 `openai` 套件為 3.x（即全新 `pip install` 或 `uv tool install` 會取得的版本），`litellm --health` 會在傳送任何內容之前以 `TypeError: 'Timeout' object cannot be interpreted as an integer` 當機。Docker 映像不受影響。替代做法是在相同環境中執行 `pip install 'openai<3'`，或若是 `uv tool install`，以 `uv tool install --force 'litellm[proxy]==X.Y.Z' --with 'openai<3'` 重新安裝相同版本，其中 `X.Y.Z` 是 `litellm --version` 印出的版本。
   - **用法：** 
      ```shell
-     litellm --health
+     export LITELLM_MASTER_KEY=sk-your-key
+     litellm --health --port 4000
      ```
 
 ## 其他選項 {#other-options}

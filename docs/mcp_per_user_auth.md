@@ -2,7 +2,7 @@
 
 先在 LiteLLM 中註冊一次 MCP 伺服器，接著讓使用者與服務帳戶以各自的上游憑證呼叫它。對於儲存在 LiteLLM 中的憑證，請為每個服務帳戶指定不同的機器使用者，並將其虛擬金鑰附加到該使用者
 
-儲存的 BYOK 金鑰、每位使用者的 env vars，以及每位使用者的 OAuth 權杖都屬於 `(user_id, server_id)`，而不是屬於單一虛擬金鑰。**具有相同 `user_id` 的兩個金鑰會共用該伺服器的已儲存憑證。** 當服務帳戶需要不同的上游身分時，請使用不同的機器使用者。沒有原生的已儲存每金鑰或每團隊憑證覆寫
+儲存的 BYOK 金鑰、每位使用者的 env vars 與每位使用者的 OAuth 權杖都屬於 `(user_id, server_id)`，而不是屬於單一虛擬金鑰。**具有相同 `user_id` 的兩個金鑰會共用該伺服器的已儲存憑證。** 當您的服務帳戶需要不同的上游身分時，請使用不同的機器使用者。若要讓單一金鑰擁有自己的已儲存憑證而不需要機器使用者，您可以在伺服器上儲存[具名帳戶](#named-accounts-on-a-server)
 
 ## 為服務帳戶儲存憑證 {#store-a-credential-for-a-service-account}
 
@@ -38,6 +38,7 @@ curl -X POST "http://localhost:4000/v1/mcp/server/{server_id}/user-credential" \
 | 選項 | 由誰提供憑證 | 儲存位置 | 以何者為鍵 | 對沒有 `user_id` 的金鑰是否可用 |
 |---|---|---|---|---|
 | [每次請求標頭](#per-request-header-override) | 客戶端，每次請求都提供 | LiteLLM 中不會儲存 | 不適用 | 可以，於支援的驗證模式下 |
+| [具名帳戶](#named-accounts-on-a-server) (`additional_auth`) | proxy 管理員，每個帳戶設定一次 | LiteLLM 資料庫，已加密，或 `config.yaml` | 建立金鑰時所使用的帳戶 | 可以 |
 | [BYOK 伺服器](#byok-servers-per-user-api-keys) (`is_byok`) | 每位使用者，只需一次 | LiteLLM 資料庫，已加密 | `(user_id, server_id)` | 不行 |
 | [每位使用者的 env vars](#per-user-env-vars) (`env_vars` 搭配 `scope: user`) | 每位使用者，只需一次 | LiteLLM 資料庫，已加密 | `(user_id, server_id)` | 不行 |
 | [每位使用者的 OAuth](#per-user-oauth) (`auth_type: oauth2`、授權碼) | 每位使用者，透過 OAuth 流程 | LiteLLM 資料庫，已加密 | `(user_id, server_id)` | 不行 |
@@ -56,6 +57,63 @@ curl -X POST "http://localhost:4000/v1/mcp/server/{server_id}/user-credential" \
 這可以在支援的驗證模式下不需要 `user_id` 即可運作，但憑證會留在客戶端。它不會取代 `oauth2` 授權碼伺服器上的已儲存權杖，也不會略過 OBO/ID-JAG 權杖交換。它也不會略過缺少必要的每位使用者 env vars
 
 請參閱 [標頭路由](./auth_overview.md#3-per-user-header-passthrough) 了解命名慣例，以及參考 [MCP 客戶端驗證](./mcp.md) 取得客戶端範例。對於 `true_passthrough` 與 `oauth_delegate`，請依照 [MCP OAuth Passthrough](./mcp_oauth_passthrough.md) 處理准入與上游權杖
+
+## 伺服器上的具名帳戶 {#named-accounts-on-a-server}
+
+<SinceVersion v="1.117.0" />
+
+伺服器可以在 `additional_auth` 中擁有多個具名的上游帳戶，而以 `object_permission.mcp_auth_profiles` 建立的金鑰，會以它所指定的帳戶身分呼叫該伺服器。該金鑰不需要 `user_id`。只有 proxy 管理員可以傳送 `additional_auth` 或 `mcp_auth_profiles`。
+
+每個帳戶都有一個 1 到 64 個字元的 `id`（英數字元、`_` 或 `-`），在伺服器上必須唯一（不區分大小寫），且 `default` 為保留字。靜態帳戶會將 `auth_type` 設定為 `api_key`、`bearer_token`、`basic`、`token` 或 `authorization`，並將其密鑰放在 `authentication_token` 中。OAuth 帳戶會設定 `auth_type: oauth2`，並搭配 `oauth2_flow: client_credentials`、`client_id`、`client_secret` 與 `token_url`（以及選用的 `scopes` 與 `token_endpoint_auth_method`）。伺服器最多可接受 256 個帳戶，且必須使用 HTTP 或 SSE 傳輸。BYOK、OpenAPI 與 `true_passthrough` 伺服器會拒絕它們。
+
+```bash
+curl -X POST "http://localhost:4000/v1/mcp/server" \
+  -H "Authorization: Bearer sk-master" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "server_id": "tickets",
+    "server_name": "tickets",
+    "alias": "tickets",
+    "url": "https://mcp.example.com/mcp",
+    "transport": "http",
+    "additional_auth": [
+      {"id": "build", "auth_type": "bearer_token", "authentication_token": "<BUILD_TOKEN>"},
+      {"id": "ops", "auth_type": "api_key", "authentication_token": "<OPS_API_KEY>"}
+    ]
+  }'
+
+curl -X POST "http://localhost:4000/key/generate" \
+  -H "Authorization: Bearer sk-master" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "key_alias": "build-bot",
+    "object_permission": {
+      "mcp_servers": ["tickets"],
+      "mcp_auth_profiles": {"tickets": "build"}
+    }
+  }'
+```
+
+`mcp_auth_profiles` 會將伺服器 ID 對應到帳戶 `id`。伺服器 ID 也必須出現在該金鑰的 `mcp_servers` 中，未知的帳戶會回傳 `400`。帳戶是在建立金鑰時選定的；`/key/update` 不會接受 `mcp_auth_profiles`。金鑰若未為某個伺服器設定項目，將使用伺服器自身的 `auth_type` 憑證。
+
+帳戶會以加密形式儲存。`PUT /v1/mcp/server` 上的 `additional_auth` 會取代清單，而未附帶密鑰傳送的帳戶會保留已儲存的密鑰。如果在金鑰仍指定某個帳戶時將其移除，該金鑰的工具呼叫將會失敗，直到帳戶被加回為止。
+
+在 `config.yaml` 中，具有 `additional_auth` 的伺服器必須固定其 [`server_id`](./mcp.md#pinning-server_id)，這是金鑰在 `mcp_auth_profiles` 中使用的 ID
+
+```yaml title="config.yaml"
+mcp_servers:
+  tickets:
+    server_id: "tickets"
+    url: "https://mcp.example.com/mcp"
+    transport: "http"
+    additional_auth:
+      - id: build
+        auth_type: bearer_token
+        authentication_token: os.environ/TICKETS_BUILD_TOKEN
+      - id: ops
+        auth_type: api_key
+        authentication_token: os.environ/TICKETS_OPS_API_KEY
+```
 
 ## BYOK 伺服器（每位使用者的 API 金鑰） {#byok-servers-per-user-api-keys}
 
@@ -129,4 +187,4 @@ curl -X POST "http://localhost:4000/v1/mcp/server/{server_id}/user-credential" \
 
 ## 不支援的項目 {#what-is-not-supported}
 
-沒有儲存的逐金鑰或逐團隊標頭覆寫物件。金鑰與團隊透過存取清單（`object_permission.mcp_servers`）控制它們可以呼叫哪些 MCP 伺服器，而上游憑證則來自上述其中一種機制。若要使用儲存在閘道中的憑證，請為每個服務帳戶使用不同的機器使用者。沒有使用者時，請將憑證保留在用戶端端，並使用上游支援的轉送模式。DCR 橋接具有上述的互動式設定需求。
+沒有已儲存的逐團隊憑證覆寫，金鑰也無法儲存自己的標頭覆寫。金鑰與團隊當然會透過其存取清單（`object_permission.mcp_servers`）控制它們可以呼叫哪些 MCP 伺服器，而上游憑證則來自上述其中一種機制。若要使用儲存在閘道中的憑證，您可以使用[具名帳戶](#named-accounts-on-a-server)，或為每個服務帳戶使用不同的機器使用者。如果您沒有使用者，請將憑證保留在用戶端端，並使用上游支援的轉送模式。DCR 橋接具有上述的互動式設定需求。

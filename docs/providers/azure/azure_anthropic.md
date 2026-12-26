@@ -41,6 +41,8 @@ Azure Anthropic 支援兩種驗證方式：
 1. **API Key**：使用 `api-key` 標頭
 2. **Azure AD Token**：使用 `Authorization: Bearer <token>` 標頭（Microsoft Entra ID）
 
+完全沒有 API 金鑰時，LiteLLM 也可以自行從工作負載身分、受控身分識別或服務主體取得權杖（適用於 Claude，以及資源上的其他聊天與 Responses 模型）。[使用 Microsoft Entra ID 的無金鑰驗證](../azure_ai.md#keyless-auth-with-microsoft-entra-id) 說明了設定、LiteLLM 接受的憑證、哪一種憑證會優先於環境中的金鑰，以及每條路由所需的角色。
+
 ## API 金鑰與設定 {#api-keys-and-configuration}
 
 `azure_ai/` 完成路由會讀取 `AZURE_AI_API_KEY` 和 `AZURE_AI_API_BASE`，也就是其他 Azure AI Foundry 模型所使用的相同環境變數。`AZURE_API_BASE` 只會由下方說明的原生 `/v1/messages` 路由讀取，因此只設定它會導致 `completion()` 搭配 `Azure Anthropic requests require an api_base` 失敗。

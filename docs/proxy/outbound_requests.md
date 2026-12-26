@@ -29,7 +29,7 @@ litellm --config config.yaml
 | 最新版本 | `docs.litellm.ai` 與 `api.github.com` | `/get/latest_release_info`，由 Admin UI 通知鈴鐺呼叫 | 回傳 `null`，因此不會顯示升級通知 | `LITELLM_DISABLE_LATEST_RELEASE_CHECK=true` |
 | 來自 OpenAI 的 Codex 目錄 | `chatgpt.com` | Codex `/v1/models` 清單，其中某個模型的所有部署都傳送到 `api.openai.com`；以該模型的金鑰傳送，之後每小時一次 | 使用 Codex 版本自身的目錄 | `LITELLM_DISABLE_CODEX_OPENAI_CATALOG=true` |
 | 外洩密碼檢查 | `api.pwnedpasswords.com` | 設定或變更使用者密碼時，以及密碼登入時 | 略過 | `general_settings.password_policy_check_breached_passwords: false` |
-| Hugging Face tokenizers | `huggingface.co` | 為 Cohere、Llama 2 與 Llama 3 模型計算 token 時 | 改以 OpenAI tokenizer 計算 | `litellm_settings.disable_hf_tokenizer_download: true` |
+| Hugging Face tokenizers | `huggingface.co` | 為 Llama 2 與 Llama 3 模型計算 token 時，包括 `base_model` 為其中之一的部署 | 改以 OpenAI tokenizer 計算 | `litellm_settings.disable_hf_tokenizer_download: true` |
 | Kimi K3 tokenizer | `huggingface.co` | 為 Bedrock Kimi K3 模型計算 token 時 | 從本機 Hugging Face 快取讀取檔案，未快取時估算數量 | `litellm_settings.disable_hf_tokenizer_download: true` |
 
 外洩密碼檢查只會傳送密碼 SHA-1 雜湊的前 5 個字元，永遠不會傳送密碼本身。

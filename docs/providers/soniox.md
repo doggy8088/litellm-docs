@@ -123,6 +123,8 @@ general_settings:
 
 Soniox 將 context 上限設為 8k token。若 LiteLLM 估計工作階段的 prompt 與 context 加上部署的 context 超過該上限，它會捨棄工作階段的 prompt 與 context，保留部署的 context 並記錄警告。
 
+Soniox 將 context 以文字計費，因此 LiteLLM 會在音訊時間之外，將該成本加到工作階段的支出與預算上 <SinceVersion v="1.117.0" />。部署的 context、工作階段的 prompt 與 context 全都計入，每個工作階段計算一次，而 `translation_terms` 僅在部署設定了 `translation` 時才計入。Soniox 不會回傳 context 的 token 數，因此 LiteLLM 會加以估計，並以模型的 `input_cost_per_token` 定價。設為 `null` 的 context 區段會被視為不存在。
+
 第一個 `session.update` 或音訊 append 會啟動 Soniox 串流。之後任何變更 prompt、context 或任一旗標的 `session.update`，都會導致 `Soniox realtime can't change the session once the stream has started` 錯誤。使用 `drop_params` 時，LiteLLM 只會忽略該變更並記錄警告。您需要開啟新的工作階段才能使用不同的設定。
 
 ### 3. 讀取逐字稿 {#3-read-transcripts}

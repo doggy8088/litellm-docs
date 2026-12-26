@@ -1953,7 +1953,7 @@ curl --location 'https://0.0.0.0:4000/v1/chat/completions' \
 
 #### 使用 Gemini Pro Vision {#using-gemini-pro-vision}
 
-以與 OpenAI [`{{gemini_pro}}`](https://docs.litellm.ai/docs/providers/openai#openai-vision-models) 相同的輸入/輸出格式呼叫 `gpt-4-vision`
+以與 [OpenAI 視覺模型](https://docs.litellm.ai/docs/providers/openai#openai-vision-models) 相同的輸入/輸出格式呼叫 `{{gemini_pro}}`
 
 LiteLLM 支援以下透過 `url` 傳入的圖片類型
 - 具有 Cloud Storage URI 的圖片 - gs://cloud-samples-data/generative-ai/image/boats.jpeg

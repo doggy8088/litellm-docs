@@ -1,7 +1,7 @@
 ---
 title: "透過 LiteLLM 使用 OpenAI API：Python SDK 與 Gateway"
 sidebar_label: "OpenAI"
-description: "呼叫 GPT-5、GPT-4.1 與 o 系列模型，支援推理強度、網頁搜尋、視覺、PDF 輸入與 Responses API 橋接，並使用 gpt-transcribe 轉錄音訊。"
+description: "呼叫 GPT-6 與 GPT-5.x 模型，支援推理強度、網頁搜尋、視覺、PDF 輸入與 Responses API 橋接。使用 gpt-transcribe 轉錄音訊。"
 ---
 
 import Tabs from '@theme/Tabs';
@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 LiteLLM 支援 OpenAI Chat + Embedding 請求。
 
 :::tip
-**我們建議對最新的 OpenAI 模型（GPT-5、gpt-5-codex、o3-mini 等）使用 `litellm.responses()` / Responses API** 
+**我們建議對最新的 OpenAI 模型（GPT-6、GPT-5.6、GPT-5.5 Pro 等）使用 `litellm.responses()` / Responses API** 
 :::
 
 如需在受支援的 OpenAI 模型上使用 Fast mode，以及在 GPT-6 Astra 上使用 Ultrafast，請參閱 [Fast & Ultrafast mode](./openai/ultrafast.md)，了解 Admin UI 設定、閘道設定，以及請求範例。
@@ -229,21 +229,19 @@ model_list:
 
 ### OpenAI Chat Completion Models {#openai-chat-completion-models}
 
+OpenAI 將於 2027-01-14 停用 `gpt-4o`、`gpt-4o-2024-08-06`、`gpt-4o-mini`、`gpt-4o-mini-2024-07-18`、`gpt-4.1` 與 `gpt-4.1-mini`，並於 2027-04-01 停用 `gpt-5.1`。OpenAI 的[棄用頁面](https://developers.openai.com/api/docs/deprecations)列出了各自的替代模型。
+
 | 模型名稱            | Function Call                                                   |
 |-----------------------|-----------------------------------------------------------------|
-| gpt-5 | `response = completion(model="gpt-5", messages=messages)` |
-| gpt-5-mini | `response = completion(model="gpt-5-mini", messages=messages)` |
-| gpt-5-nano | `response = completion(model="gpt-5-nano", messages=messages)` |
-| gpt-5-chat | `response = completion(model="gpt-5-chat", messages=messages)` |
-| gpt-5-chat-latest | `response = completion(model="gpt-5-chat-latest", messages=messages)` |
-| gpt-5-2025-08-07 | `response = completion(model="gpt-5-2025-08-07", messages=messages)` |
-| gpt-5-mini-2025-08-07 | `response = completion(model="gpt-5-mini-2025-08-07", messages=messages)` |
-| gpt-5-nano-2025-08-07 | `response = completion(model="gpt-5-nano-2025-08-07", messages=messages)` |
-| gpt-5-pro | `response = completion(model="gpt-5-pro", messages=messages)` |
+| gpt-6.2-sol | `response = completion(model="gpt-6.2-sol", messages=messages)` |
+| gpt-6.1-sol | `response = completion(model="gpt-6.1-sol", messages=messages)` |
+| gpt-6.1-terra | `response = completion(model="gpt-6.1-terra", messages=messages)` |
+| gpt-6-luna | `response = completion(model="gpt-6-luna", messages=messages)` |
+| gpt-5.6-sol | `response = completion(model="gpt-5.6-sol", messages=messages)` |
+| gpt-5.6-terra | `response = completion(model="gpt-5.6-terra", messages=messages)` |
+| gpt-5.6-luna | `response = completion(model="gpt-5.6-luna", messages=messages)` |
 | gpt-5.2 | `response = completion(model="gpt-5.2", messages=messages)` |
 | gpt-5.2-2025-12-11 | `response = completion(model="gpt-5.2-2025-12-11", messages=messages)` |
-| gpt-5.2-chat-latest | `response = completion(model="gpt-5.2-chat-latest", messages=messages)` |
-| gpt-5.3-chat-latest | `response = completion(model="gpt-5.3-chat-latest", messages=messages)` |
 | gpt-5.4 | `response = completion(model="gpt-5.4", messages=messages)` |
 | gpt-5.4-2026-03-05 | `response = completion(model="gpt-5.4-2026-03-05", messages=messages)` |
 | gpt-5.5 | `response = completion(model="gpt-5.5", messages=messages)` |
@@ -256,32 +254,12 @@ model_list:
 | gpt-5.5-pro | `response = completion(model="gpt-5.5-pro", messages=messages)` |
 | gpt-5.5-pro-2026-04-23 | `response = completion(model="gpt-5.5-pro-2026-04-23", messages=messages)` |
 | gpt-5.1 | `response = completion(model="gpt-5.1", messages=messages)` |
-| gpt-5.1-codex | `response = completion(model="gpt-5.1-codex", messages=messages)` |
-| gpt-5.1-codex-mini | `response = completion(model="gpt-5.1-codex-mini", messages=messages)` |
-| gpt-5.1-codex-max | `response = completion(model="gpt-5.1-codex-max", messages=messages)` |
 | gpt-4.1 | `response = completion(model="gpt-4.1", messages=messages)` |
 | gpt-4.1-mini | `response = completion(model="gpt-4.1-mini", messages=messages)` |
-| gpt-4.1-nano | `response = completion(model="gpt-4.1-nano", messages=messages)` |
-| o4-mini | `response = completion(model="o4-mini", messages=messages)` |
-| o3-mini | `response = completion(model="o3-mini", messages=messages)` |
-| o3 | `response = completion(model="o3", messages=messages)` |
-| o1-mini | `response = completion(model="o1-mini", messages=messages)` |
-| o1-preview | `response = completion(model="o1-preview", messages=messages)` |
 | gpt-4o-mini  | `response = completion(model="gpt-4o-mini", messages=messages)` |
 | gpt-4o-mini-2024-07-18   | `response = completion(model="gpt-4o-mini-2024-07-18", messages=messages)` |
 | gpt-4o   | `response = completion(model="gpt-4o", messages=messages)` |
 | gpt-4o-2024-08-06   | `response = completion(model="gpt-4o-2024-08-06", messages=messages)` |
-| gpt-4o-2024-05-13   | `response = completion(model="gpt-4o-2024-05-13", messages=messages)` |
-| gpt-4-turbo   | `response = completion(model="gpt-4-turbo", messages=messages)` |
-| gpt-4-turbo-preview   | `response = completion(model="gpt-4-0125-preview", messages=messages)` |
-| gpt-4-0125-preview    | `response = completion(model="gpt-4-0125-preview", messages=messages)` |
-| gpt-4-1106-preview    | `response = completion(model="gpt-4-1106-preview", messages=messages)` |
-| gpt-4                 | `response = completion(model="gpt-4", messages=messages)` |
-| gpt-4-0314            | `response = completion(model="gpt-4-0314", messages=messages)` |
-| gpt-4-0613            | `response = completion(model="gpt-4-0613", messages=messages)` |
-| gpt-4-32k             | `response = completion(model="gpt-4-32k", messages=messages)` |
-| gpt-4-32k-0314        | `response = completion(model="gpt-4-32k-0314", messages=messages)` |
-| gpt-4-32k-0613        | `response = completion(model="gpt-4-32k-0613", messages=messages)` |
 
 這些也支援 `OPENAI_BASE_URL` 環境變數，可用來指定自訂 API 端點。
 
@@ -363,11 +341,13 @@ model_list:
 | `openai/gpt-mini-latest` | GPT Mini |
 
 ## OpenAI Vision 模型 {#openai-vision-models}
+
+OpenAI 將於 2027-01-14 關閉 `gpt-4o`。
+
 | 模型名稱            | 函式呼叫                                                   |
 |-----------------------|-----------------------------------------------------------------|
+| gpt-6.1-sol | `response = completion(model="gpt-6.1-sol", messages=messages)` |
 | gpt-4o   | `response = completion(model="gpt-4o", messages=messages)` |
-| gpt-4-turbo    | `response = completion(model="gpt-4-turbo", messages=messages)` |
-| gpt-4-vision-preview    | `response = completion(model="gpt-4-vision-preview", messages=messages)` |
 
 #### 使用方式 {#usage-1}
 ```python
@@ -861,15 +841,11 @@ response = litellm.completion(
 - **`mode: chat`** - 模型預設使用 Chat Completions API
 
 **具有 `mode: responses` 的模型**（自動使用 Responses API）：
-- `o3-deep-research`、`o4-mini-deep-research`
-- `o1-pro`、`o3-pro`
-- `gpt-5.1-codex`、`gpt-5.1-codex-mini`、`gpt-5.1-codex-max`
-- `codex-mini-latest`
+- `gpt-5.5-pro`、`gpt-5.4-pro`
 
 **具有 `mode: chat` 的模型**（內建工具需要 `openai/responses/` 前綴）：
-- `gpt-4o`、`gpt-4o-mini`、`gpt-4.1`、`gpt-4.1-mini`
-- `gpt-5`、`gpt-5-mini`、`gpt-5.6-terra`、`gpt-5.6-luna`
-- `o3`、`o4-mini`
+- `gpt-6.2-sol`、`gpt-6.1-sol`、`gpt-6.1-terra`、`gpt-6-luna`
+- `gpt-5.6-sol`、`gpt-5.6-terra`、`gpt-5.6-luna`
 
 若要在 `web_search_preview` 模型中使用像 `mode: chat` 這類內建工具，請加上 `openai/responses/` 前綴：
 
@@ -905,7 +881,7 @@ import os
 os.environ["OPENAI_API_KEY"] = "sk-<your-api-key>"
 
 response = litellm.completion(
-    model="o3-deep-research-2025-06-26",
+    model="gpt-5.5-pro",
     messages=[{"role": "user", "content": "What is the capital of France?"}],
     tools=[
         {"type": "web_search_preview"},
@@ -942,9 +918,9 @@ print(response)
 ```yaml
 model_list:
   # Model with mode: responses (automatic)
-  - model_name: o3-deep-research
+  - model_name: gpt-5.5-pro
     litellm_params:
-      model: o3-deep-research-2025-06-26
+      model: gpt-5.5-pro
       api_key: os.environ/OPENAI_API_KEY
 
   # Model with mode: chat (use prefix for built-in tools)
@@ -1324,26 +1300,6 @@ client.chat.completions.create(model="{{openai_small}}", messages=[{"role": "use
 ```bash
 LiteLLM:DEBUG: utils.py:255 - Request to litellm:
 LiteLLM:DEBUG: utils.py:255 - litellm.acompletion(... organization='my-special-org',)
-```
-
-## GPT-5 Pro 特殊注意事項 {#gpt-5-pro-special-notes}
-
-GPT-5 Pro 是 OpenAI 最先進的推理模型，具有獨特特性：
-
-- **僅限 Responses API**：GPT-5 Pro 僅可透過 `/v1/responses` 端點使用
-- **不支援串流**：不支援串流回應
-- **高推理能力**：專為複雜推理任務設計，具備最高 effort 推理
-- **上下文視窗**：400,000 個 tokens 輸入，272,000 個 tokens 輸出
-- **定價**：每 100 萬 tokens 輸入 $15.00 / 輸出 $120.00（標準），輸入 $7.50 / 輸出 $60.00（批次）
-- **工具**：支援 Web Search、File Search、Image Generation、MCP（但不支援 Code Interpreter 或 Computer Use）
-- **模態**：僅支援文字與圖片輸入、文字輸出
-
-```python
-# GPT-5 Pro usage example
-response = completion(
-    model="gpt-5-pro", 
-    messages=[{"role": "user", "content": "Solve this complex reasoning problem..."}]
-)
 ```
 
 ## 影片生成 {#video-generation}

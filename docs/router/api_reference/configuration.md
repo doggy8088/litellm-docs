@@ -88,7 +88,7 @@ router_settings:
 | `retry_policy`、`model_group_retry_policy` | None、`{}` | 每種錯誤類型的重試次數，全 router 或每個群組 |
 | `retry_after` | 0 | 退避重試前至少等待的秒數 |
 | `timeout`、`stream_timeout` | None | 每次呼叫的逾時。部署自己的值優先 |
-| `fallbacks` | `[]` | 針對任何錯誤的 `[{"group": ["other", ...]}]` |
+| `fallbacks` | `[]` | 針對任何錯誤的 `[{"group": ["other", ...]}]`，提供者可能已經收到的建立請求除外 |
 | `context_window_fallbacks` | `[]` | 同上，針對 `ContextWindowExceededError` |
 | `content_policy_fallbacks` | `[]` | 同上，針對 `ContentPolicyViolationError` |
 | `default_fallbacks` | None | 成為 `fallbacks` 的 `"*"` 項目 |

@@ -197,6 +197,54 @@ model_list:
       api_key: os.environ/AZURE_API_KEY
 ```
 
+#### Foundry 專案的 `/openai/v1` 基底 {#foundry-project-openaiv1-bases}
+
+<SinceVersion v="1.111.0" />
+
+Azure 會拒絕 Microsoft Foundry 專案 `/openai/v1` 路徑上的任何 `api-version`，並回傳 `api-version query parameter is not allowed when using /v1 path`。當 `api_base` 是以 `/openai/v1` 結尾的專案基底，例如 `https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1` 時，LiteLLM 會將 `azure/` Responses 與聊天完成呼叫傳送到該處，且不附帶 `api-version`，即使部署設定了 `api_version` 也一樣（首次於 `v1.111.0-rc.1`，以及 1.108.x LTS 線上的 `v1.108.9`）。不需要變更設定。請保留結尾的 `/openai/v1`，因為沒有它，呼叫仍可能取得 `api-version` 並失敗。視呼叫而定，LiteLLM 會在 `api-key` 標頭中傳送金鑰，或以 `Authorization: Bearer <key>` 傳送，因此 Foundry 前方的閘道必須同時接受兩者。
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: my-azure-deployment
+    litellm_params:
+      model: azure/<deployment>
+      api_base: https://<resource>.services.ai.azure.com/api/projects/<project>/openai/v1
+      api_key: os.environ/AZURE_API_KEY
+```
+
+嵌入、圖片產生、圖片編輯、語音、轉錄、`azure_text/` 文字完成、檔案與批次呼叫在專案基底上仍會失敗。請將那些部署指向資源本身 `https://<resource>.services.ai.azure.com`，並使用帶日期的 `api_version`，如本頁其餘部分所示。
+
+#### 以 `api_version: none` 不傳送 `api-version` {#send-no-api-version-with-api_version-none}
+
+<SinceVersion v="1.111.0" />
+
+Foundry 前方的閘道，例如 Azure API Management，可以從隱藏 `/api/projects/<project>` 路徑的 URL 提供專案。屆時 LiteLLM 無法判斷它是否為專案基底，並會像對任何 Azure 資源一樣加上 `api-version`。請在該部署上設定 `api_version: none`，以便在 Responses 與聊天完成呼叫上不傳送 `api-version`（首次於 `v1.111.0-rc.1`，以及 1.108.x LTS 線上的 `v1.108.9`）。該值不區分大小寫。在 Python SDK 中，請以字串 `api_version="none"` 傳入，因為 Python 的 `None` 會讓該設定保持未設定狀態。通往專案的閘道提供與專案基底相同的呼叫類型，因此請如上所述，將所有其他呼叫類型的部署指向資源本身。
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: my-azure-deployment
+    litellm_params:
+      model: azure/<deployment>
+      api_base: https://<gateway-host>/<path-that-hides-the-project>
+      api_key: os.environ/AZURE_API_KEY
+      api_version: none
+```
+
+```shell
+curl http://0.0.0.0:4000/v1/responses \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "my-azure-deployment", "input": "What is 2+2? Answer in one word."}'
+```
+
+LiteLLM 會將請求傳送至 `https://<gateway-host>/<path-that-hides-the-project>/openai/v1/responses`，且不附帶 `api-version`，回應會帶有模型的答案，例如 `Four`。已經以 `/openai/v1` 結尾的 `api_base` 不會再取得第二個 `/openai/v1`。
+
+設定 `none` 後，Responses 呼叫（包括擷取、刪除與輸入項目）不會傳送 `api-version`，聊天完成也不會。在資源基底上，嵌入也不會傳送 `api-version`。閘道必須如上所述同時接受兩種金鑰標頭。
+
+在閘道後方，同一部署上設定的 `responses_api_version` 仍會優先於 `none` 並傳送至 Azure，因此請在該處保持未設定。
+
+`none` 涵蓋 Responses、聊天完成與嵌入。其他呼叫類型，例如圖片產生、圖片編輯、語音、音訊轉錄、`azure_text/` 文字完成、檔案與批次呼叫，尚不遵循它，仍會傳送 `api-version`，因此請不要在那些部署上設定 `none`。
+
 ## Azure OpenAI Chat Completion 模型 {#azure-openai-chat-completion-models}
 
 :::tip

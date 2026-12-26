@@ -1236,6 +1236,7 @@ model_list:
 - 不會對 `ContextWindowExceededError` 或 `ContentPolicyViolationError` 觸發，這些仍保有各自專用的備援路徑。
 - 僅限非同步：由 `router.acompletion()` 和其他非同步進入點遵循。同步的 `router.completion()` 路徑會直接落入一般備援。
 - 冷卻仍然適用：跨過 `allowed_fails` 的部署會與加權故障轉移分開冷卻。
+- 不會對提供者可能已經收到的檔案、批次、影片、角色或容器建立請求（例如逾時者）觸發，這類請求會[只傳送一次](./proxy/reliability.md#creates-that-time-out-are-sent-once)。
 
 **順序與權重**
 
@@ -1637,6 +1638,8 @@ LiteLLM 負責重試，並將提供者用戶端固定為 `max_retries: 0`，因�
 在 `/images/generations` 或 `/images/edits` 上（無論是透過 Gemini 或 Vertex AI 呼叫）的 Gemini 影像請求若遭拒絕，會以 400 `ContentPolicyViolationError` 回傳；若回傳時沒有影像，則會以 422 `UnprocessableEntityError` 回傳 <SinceVersion v="1.113.0" />。這兩種錯誤都不會在 `num_retries` 下重試，`RetryPolicy` 也不再重試它們（無論它設定的次數為何）<SinceVersion v="1.115.0" />，因為每次重試都是另一次提供者通常會收費的呼叫。在沒有 `order` 層級、沒有加權備援、也沒有備援的群組中，請求會為它要求的每張影像各發出一次呼叫並回傳錯誤。在 1.108.x LTS 線上，同樣的兩種錯誤會在 `v1.108.19` 起的版本中引發，但 `RetryPolicy` 仍會重試它們。
 
 其他路由當然會繼續處理該請求，而每個階段都是另一次上游呼叫。沒有影像的回應會略過其 [`order`](#deployment-ordering-priority) 層級的其他部署，前往下一個層級，然後前往 `fallbacks`。啟用[加權備援](#weighted-failover)時，在沒有 `order` 層級的群組中，它最多會前往群組中 `max_fallbacks` 個其他部署（即使 `num_retries` 與 `RetryPolicy` 不會重試它）。有 `order` 層級時，加權備援只會在最後才介入，如該節所述。拒絕會略過加權備援，直接前往 [`content_policy_fallbacks`](./proxy/reliability.md#content-policy-violation-fallback)（若群組有設定），否則前往下一個 `order` 層級，然後是 `fallbacks`。透過 `/chat/completions`，只回傳文字的 Gemini 影像模型會回傳正常回應。
+
+提供者可能已經收到的檔案／批次／影片／角色／容器建立請求（例如逾時者）永遠不會重試，不論 `num_retries` 或 `RetryPolicy` 如何設定。請參閱[逾時的建立請求只傳送一次](./proxy/reliability.md#creates-that-time-out-are-sent-once)。
 
 [**查看所有 Exception 類型**](https://github.com/BerriAI/litellm/blob/ccda616f2f881375d4e8586c76fe4662909a7d22/litellm/types/router.py#L436)
 

@@ -350,6 +350,51 @@ curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
 
 Proxy 會在啟動時以及呼叫 `/reload/model_cost_map` 時從 GitHub 載入成本對照表，因此這些值也會送達較舊的 proxy。v1.107.0 到 v1.109.x，以及 v1.104.4、v1.105.2 與 v1.106.1 的修補版本，會將該項目的 `token_count_framing` 值加到每個本地估算值中（包括工具請求），且不會讀取三個較新的鍵。若要在那些版本使用不同的值，請在 `model_info` 中設定 `token_count_framing`，它會取代內建值。更舊的版本不會讀取任何 framing 鍵。[`LITELLM_LOCAL_MODEL_COST_MAP=True`](./proxy/config_settings.md) 會保留已安裝版本的成本對照表，但也會保留該版本的模型價格。
 
+### 自訂名稱部署的 tokenizer {#tokenizer-for-a-custom-named-deployment}
+
+本地計數會使用該部署所提供之模型的 tokenizer。如果 `litellm_params.model` 中的名稱無法對應到本地 tokenizer（例如名為 `azure_ai/my-flash` 的 Azure AI Foundry 部署），proxy 會先從 `model_info`、再從 `litellm_params` 讀取 `base_model`，並使用該模型的 tokenizer 進行計數。在 v1.112.0 之前，只有 OpenAI 或 Kimi K3 的 `base_model` 才會改變 tokenizer，因此該類型的部署會使用 tiktoken 計數。<SinceVersion v="1.112.0" /> 這適用於 `/utils/token_counter`、`/v1/messages/count_tokens`、`/v1/responses/input_tokens` 與 Google `:countTokens` 上的每一次本地計數。
+
+proxy 會移除 `base_model` 中第一個 `/` 之前的全部內容，並比對名稱的其餘部分：
+
+| 名稱的其餘部分 | `base_model` 範例 | Tokenizer | 下載 |
+|------------------|----------------------|-----------|----------|
+| 包含 `deepseek-v3` 或 `deepseek-v4`（任何大小寫）（`.` 或 `_` 也可以取代 `-`，`deepseek-chat-v3` 也可以），或是 `deepseek-chat`、`deepseek-reasoner` 或 `deepseek-flash`（含或不含 `:free`） | `azure_ai/deepseek-v4-flash` | DeepSeek | 無，隨 LiteLLM 附帶 |
+| 成本對照表列為 `anthropic` 模型的 Claude 名稱（Claude 3.x 除外），位於一個提供者前綴之後 | `anthropic/claude-sonnet-5-5`、`vertex_ai/claude-opus-5-5` | Anthropic | 無，隨 LiteLLM 附帶 |
+| 包含 `llama-2` 或 `llama-3` | `hosted_vllm/meta-llama/Llama-3.3-70B-Instruct` | Llama | 從 `huggingface.co` 下載 |
+| OpenAI 或 Azure OpenAI 模型 | `azure/gpt-4o` | 該模型的 tiktoken 編碼 | 無 |
+
+任何其他名稱都會讓部署維持使用 tiktoken。這涵蓋所有未在成本對照表中列為 `anthropic` 模型的 Claude 名稱（例如 `anthropic/claude-opus-4-1`、`bedrock/us.anthropic.claude-sonnet-5-5` 或 `vertex_ai/claude-opus-5-5@default`）、名稱中帶有兩個前綴者（例如 `openrouter/anthropic/claude-sonnet-5-5`）、Claude 3.x、Bedrock Llama ID（例如 `bedrock/meta.llama3-3-70b-instruct-v1:0`）、DeepSeek R1 與 Cohere 模型。無論如何都請以包含提供者前綴的方式撰寫 `base_model`，因為內建 framing 值來自完整名稱的成本對照表項目。Bedrock Kimi K3 的 `base_model`（例如 `bedrock/us.moonshotai.kimi-k3`）也會透過其成本對照表項目使用 Kimi K3 tokenizer 計數（如同 v1.112.0 之前），而該 tokenizer 仍會從 `huggingface.co` 下載。
+
+如果部署自身的模型是表格中的 DeepSeek、Claude 或 Llama 名稱之一，proxy 會保留該 tokenizer，且只有在 `base_model` 是 OpenAI 模型之一時才會改用 `base_model`。以 OpenAI 模型命名的部署（例如 `openai/gpt-4o`）仍會採用 DeepSeek、Claude 或 Llama 的 `base_model`。如果該 tokenizer 無法載入，或設定了 `disable_hf_tokenizer_download`，它會使用 `base_model` 名稱的 tiktoken 編碼計數，而不是自身的編碼（兩者可能相差幾個 token）。`model_info` 中的 `custom_tokenizer` 優先於這兩個名稱。
+
+```yaml
+model_list:
+  - model_name: my-flash
+    litellm_params:
+      model: azure_ai/my-flash
+      api_base: os.environ/AZURE_AI_API_BASE
+      api_key: os.environ/AZURE_AI_API_KEY
+    model_info:
+      base_model: azure_ai/deepseek-v4-flash
+```
+
+```bash
+curl -X POST "http://localhost:4000/v1/messages/count_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "my-flash",
+    "messages": [{"role": "user", "content": "東京で一番おいしいラーメン屋はどこですか？"}]
+  }'
+# {"input_tokens": 22, "litellm_count_source": "local_estimate"}
+```
+
+名為 `azure_ai/deepseek-v4-flash` 的部署會給出相同的計數。沒有 `base_model` 時，相同的請求會是 29 個 token，因為 proxy 會使用 tiktoken 計數。
+
+Llama 的 `base_model` 會讓 proxy 在第一次需要它的計數時，從 `huggingface.co` 將 tokenizer 下載到 Hugging Face 快取中。接著每個 worker 會在第一次計數時載入它。第一次計數最多會等待 5 秒。如果下載在該時間內尚未完成，它會直接退回使用 tiktoken（如同 v1.112.0 之前），而下載會在背景繼續，供後續計數使用。在每個 worker 上，`base_model` 對應到相同 tokenizer 的部署會共用一次載入。如果下載失敗，計數會使用 tiktoken，proxy 會在 60 秒後再次嘗試下載（這可以透過 `HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS` 變更）。
+
+因此，Llama 的 `base_model` 會對 `huggingface.co` 發出 proxy 在 v1.112.0 之前不會發出的請求，所以您需要在受限網路上將這點納入考量。以下每一項設定都會阻擋該請求。proxy 環境中的 `HF_HUB_OFFLINE=1` 只會阻擋 Hugging Face 下載，並保留 DeepSeek 與 Claude tokenizer 完整可用。屆時，Llama 的 `base_model` 只有在其 tokenizer 已在 Hugging Face 快取中時才會使用 Llama 計數；否則會使用 tiktoken 計數。`custom_tokenizer` 不在快取中的部署，屆時每次計數都會回傳 500。`litellm_settings.disable_hf_tokenizer_download: true` 會讓 Llama 的 `base_model` 使用 tiktoken 計數，也會將 DeepSeek 與 Claude tokenizer 改為 tiktoken。`LITELLM_OFFLINE_MODE=true` 會讓 Llama 的 `base_model` 使用 tiktoken 計數（即使有快取的 tokenizer 也一樣），並保留 DeepSeek 與 Claude tokenizer，但也會凍結成本對照表，並停止[外送請求](./proxy/outbound_requests.md)中的其他請求。
+
 ### xAI grok 模型 {#xai-grok-models}
 
 xAI 沒有能計算聊天請求 token 數的 API，不過他們的 `/v1/tokenize-text` API 會回傳文字的 token。對於 `xai/` 部署，proxy 會以 Grok 的聊天範本呈現請求，並將該文字傳給 `tokenize-text`。接著它會加上該部署的 framing，因為傳給 `tokenize-text` 的文字不包含 xAI 加到每個請求的隱藏提示。計數來源為 `provider`。在 v1.114.0 之前，這些部署使用的是本地估算值。<SinceVersion v="1.114.0" />

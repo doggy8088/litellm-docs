@@ -717,7 +717,7 @@ curl --location 'http://0.0.0.0:4000/key/update' \
 
 <SinceVersion v="1.111.0" />
 
-防護欄名稱會在儲存時檢查。`/key/generate`、`/key/service-account/generate`、`/key/update`、`/key/regenerate`、`/team/new`、`/team/update`、`/user/new`、`/project/new` 與 `/project/update` 對於既未從 config.yaml 載入、也不是資料庫中有效防護欄的名稱會傳回 400，無論該名稱是以 `guardrails` 還是以 `metadata.guardrails` 傳送。`/v2/guardrails/list` 會顯示有效的名稱。只有請求新增的名稱會被檢查，因此若編輯時重新傳送了一個已儲存、但其防護欄其後已被刪除的名稱，仍會成功。不是名稱清單的 `metadata.guardrails` 值也會被以 400 拒絕。在[停用團隊開啟/關閉 guardrails 的能力](#disable-team-from-turning-onoff-guardrails)中所述的團隊設定 `{"modify_guardrails": false}` 仍會被接受。
+防護欄名稱會在儲存時驗證。`/key/generate`、`/key/service-account/generate`、`/key/update`、`/key/regenerate`、`/team/new`、`/team/update`、`/user/new`、`/project/new` 與 `/project/update` 若名稱既未從 config.yaml 載入、也不是資料庫中的有效防護欄，皆會傳回 400（無論以 `guardrails` 或 `metadata.guardrails` 傳送）。`/v2/guardrails/list` 會回傳有效的名稱。可加上 `?usable_only=true`，只回傳對呼叫者實際會執行的防護欄（即不只是他們能讀取的）。<SinceVersion v="1.117.0" /> 只有請求新增的名稱會被檢查，因此編輯時重新傳送已儲存、但其防護欄其後已被刪除的名稱，仍會成功。不是名稱清單的 `metadata.guardrails` 值會被以 400 拒絕。團隊設定 `{"modify_guardrails": false}`（如[停用團隊開啟/關閉 guardrails 的能力](#disable-team-from-turning-onoff-guardrails)所述）仍會被接受。
 
 ```json
 {

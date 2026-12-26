@@ -50,6 +50,7 @@ response = litellm.completion(
 - `compression_ratio`：移除的 token 比例
 - `cache`：stub key -> 原始完整內容的鍵值對映
 - `tools`：用於按需還原的檢索工具定義（`litellm_content_retrieve`）
+- `compression_skipped_reason`：僅在訊息原樣回傳時出現，例如 `below_trigger`；或是當壓縮後的訊息加上檢索工具並不會比原始訊息更小時的 `no_savings`
 
 ## 參數 {#parameters}
 
@@ -67,7 +68,9 @@ response = litellm.completion(
 - 低於 `compression_trigger` 的訊息會原樣通過。
 - 系統訊息、最後一則使用者訊息，以及最後一則 assistant 訊息一律保留。
 - 如果相關訊息無法完全符合剩餘預算，`compress()` 可能會保留其截斷版本。
-- 被壓縮移除的內容不會遺失；它會儲存在 `cache` 中，並可透過 `litellm_content_retrieve` 存取。
+- 被壓縮移除的文字不會遺失；它會儲存在 `cache` 中，並可透過 `litellm_content_retrieve` 存取。
+- 使用 `CallTypes.anthropic_messages` 時，工具呼叫會留在對話中。當較舊的工具往來不符合目標時，只會將其工具結果的文字替換為 stub，模型可以透過 `litellm_content_retrieve` 讀回完整結果。
+- 使用 `CallTypes.anthropic_messages` 時，包含圖片或文件的訊息會整則傳送，即使它們不符合目標也一樣。
 
 ## 處理檢索工具呼叫 {#handling-retrieval-tool-calls}
 
@@ -102,6 +105,16 @@ litellm_settings:
 3. 偵測模型回應中的檢索 `tool_use` 區塊。
 4. 從壓縮快取中解析檢索 keys。
 5. 透過代理式迴圈重新執行模型並回傳最終答案。
+
+LiteLLM 只會壓縮它能回答檢索工具、且壓縮後對話仍保持有效的請求。以下請求會原樣傳送：
+
+- LiteLLM 不是透過原生 Anthropic Messages API 呼叫其提供者的部署，例如 OpenAI、Gemini 或 Bedrock Converse。若要為自行提供 `/v1/messages` 的自架模型進行壓縮，請在該部署的 `model_info` 中設定 `supported_endpoints: ["/v1/messages"]`。
+- 模型會進行思考的串流請求，無論是因為請求開啟了思考，或是因為模型預設就會思考。
+- 在會將思考區塊繫結到對話歷史的模型上（模型對照表或部署的 `model_info` 中的 `supports_thinking_block_binding`），任何模型會進行思考的請求，無論是否串流。
+
+當 LiteLLM 計數的輸入 token 超過模型上下文視窗的一半時，被略過訊息中的圖片與文件也會被替換為 stub，且只能讀回那些訊息的文字。
+
+這些規則尚不適用於 GitHub Copilot 部署，該類部署仍使用先前的壓縮行為。
 
 ## 效能 {#performance}
 
