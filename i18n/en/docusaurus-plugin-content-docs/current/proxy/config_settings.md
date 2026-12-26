@@ -262,7 +262,7 @@ router_settings:
     "InternalServerErrorAllowedFails": 20, # int 
   }
   content_policy_fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for content policy violations
-  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors
+  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors, except a create the provider may already have
 
 ```
 
@@ -303,7 +303,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | force_redis_hash_tag_grouping | boolean | `false` | When `true`, the rate limiter groups the keys of its Redis Lua scripts by hash slot even when the cache is a plain Redis connection rather than a Redis Cluster. Set this for single-endpoint Redis services that still reject cross-slot commands, such as Azure Managed Redis with the Enterprise clustering policy; without it those services fail the batched `EVALSHA` calls with `CROSSSLOT Keys in request don't hash to the same slot` and rate limits fall back to per-pod memory. |
 | disable_end_user_cost_tracking | boolean | `false` | If true, turns off end user cost tracking on prometheus metrics + litellm spend logs table on proxy. From v1.107.0, spend log rows (Postgres, ClickHouse, the Lens export, and Pub/Sub with `gcs_pub_sub_use_v1`) store no end user, failed requests create no customer rows, and the customer and daily end-user spend views get no new data. Request bodies, headers, and client metadata keep the ids the client sent, and callbacks that receive the standard logging payload still get the end user. |
 | enable_end_user_cost_tracking_prometheus_only | boolean | `false` | If true, includes the `end_user` label on Prometheus metrics. Disabled by default to keep Prometheus cardinality bounded. [Further docs](./prometheus#tracking-end_user-on-prometheus) |
-| cost_discount_config | object | `{}` | Provider-specific percentage discounts applied to cost calculations. Configure under `litellm_settings`. [Further docs](./provider_discounts) |
+| cost_discount_config | object | `{}` | Percentage discounts per provider or per `<provider>/<model>` applied to cost calculations. Configure under `litellm_settings`. [Further docs](./provider_discounts) |
 | cost_margin_config | object | `{}` | Provider-specific or global percentage/fixed margins applied to cost calculations. Configure under `litellm_settings`. [Further docs](./provider_margins) |
 | key_generation_settings | object | `null` (no restrictions) | Restricts who can generate keys. [Further docs](./virtual_keys.md#restricting-key-generation) |
 | disable_add_transform_inline_image_block | boolean | `false` | For Fireworks AI models - if true, turns off the auto-add of `#transform=inline` to the url of the image_url, if the model is not a vision model. |
@@ -612,7 +612,7 @@ router_settings:
     "InternalServerErrorAllowedFails": 20, # int
   }
   content_policy_fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for content policy violations
-  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors
+  fallbacks: [{"{{anthropic}}": ["my-fallback-model"]}] # List[Dict[str, List[str]]]: Fallback model for all errors, except a create the provider may already have
 ```
 
 | Name | Type | Default | Description |
@@ -865,9 +865,11 @@ Size for the total number of waiting requests across deployments and workers. Te
 | CIRCLE_OIDC_TOKEN_V2 | Version 2 of the OpenID Connect token for CircleCI
 | CLI_JWT_EXPIRATION_HOURS | Expiration time in hours for CLI session tokens. Default is 24 hours. Can also be set via LITELLM_CLI_JWT_EXPIRATION_HOURS
 | CLI_SSO_CLAIM_MAP | Comma-separated allowlist mapping OIDC claim paths to LiteLLM user `metadata` keys for CLI SSO (e.g. `employment_type->acme_employment_type,org_info.department->department`). Scalar values are also returned in `/sso/cli/poll` as `attribution_metadata`. Alias: `LITELLM_CLI_SSO_CLAIM_MAP`
-| CLICKHOUSE_DATABASE | ClickHouse database LiteLLM writes spend logs and traces to when tracing uses the ClickHouse store. Default `litellm`
-| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between flushes of the rows LiteLLM buffers for ClickHouse, such as spend logs when tracing is on. A full batch flushes early. Default `1.0`
-| CLICKHOUSE_URL | ClickHouse HTTP endpoint LiteLLM writes spend logs and traces to when tracing uses the ClickHouse store, for example `http://default:<password>@clickhouse:8123`. Required for ClickHouse tracing. See [Lens](lens)
+| CLICKHOUSE_BATCH_SIZE | Rows per insert for the `clickhouse` callback. A full batch is sent before the flush interval. Default `10000`. See [ClickHouse](../observability/clickhouse) <SinceVersion v="1.105.0" />
+| CLICKHOUSE_DATABASE | ClickHouse database that holds the `spend_logs` table the `clickhouse` callback writes to. Default `litellm`. See [ClickHouse](../observability/clickhouse)
+| CLICKHOUSE_FLUSH_INTERVAL_SECONDS | Seconds between flushes of the rows the `clickhouse` callback buffers. Default `1.0`
+| CLICKHOUSE_MAX_RETRIES | Consecutive failed inserts before the `clickhouse` callback drops the batch it is retrying. Default `3` <SinceVersion v="1.105.0" />
+| CLICKHOUSE_URL | ClickHouse HTTP endpoint the `clickhouse` callback writes spend logs to, for example `https://<user>:<password>@<host>:8443`. Required for the callback. See [ClickHouse](../observability/clickhouse)
 | CLOUDFLARE_API_BASE | Base URL for Cloudflare Workers AI
 | CLOUDZERO_API_KEY | CloudZero API key for authentication
 | CLOUDZERO_CONNECTION_ID | CloudZero connection ID for data submission
@@ -1357,6 +1359,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | HIDDENLAYER_CLIENT_SECRET | Client secret for HiddenLayer SaaS authentication
 | HUGGINGFACE_API_BASE | Base URL for Hugging Face API
 | HUGGINGFACE_API_KEY | API key for Hugging Face API
+| HUGGINGFACE_TOKENIZER_LOAD_RETRY_SECONDS | <SinceVersion v="1.109.0" /> Seconds a failed load of a built-in Hugging Face tokenizer (e.g. a Llama tokenizer download) is remembered prior to token counting attempting it again. Counts use tiktoken until then. Between 1 and 86400. Any value outside that range falls back to the default. The default is 60.
 | HUMANLOOP_PROMPT_CACHE_TTL_SECONDS | Time-to-live in seconds for cached prompts in Humanloop. Default is 60
 | IAM_TOKEN_DB_AUTH | Set to `True` to authenticate PostgreSQL on Amazon RDS or Amazon Aurora with a short-lived IAM token. LiteLLM generates and refreshes the token with boto3. This option does not support Google Cloud SQL; use the Cloud SQL Auth Proxy with `--auto-iam-authn` instead. Cannot be combined with `AZURE_POSTGRESQL_AUTH`. Requires `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, and `DATABASE_NAME`. For ECS task-role setup and restart behavior, see [`--iam_token_db_auth`](./cli#--iam_token_db_auth). |
 | IBM_GUARDRAILS_API_BASE | Base URL for IBM Guardrails API
