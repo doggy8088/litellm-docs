@@ -184,6 +184,34 @@ Nebius 提供者支援下列參數：
 | tools | array | 模型可使用的工具清單 |
 | user | string | 使用者識別碼 |
 
+### 推理強度 {#reasoning-effort}
+
+對於模型成本對照表中其項目設定了 `supports_reasoning: true` 的 Nebius 模型，以及不在對照表中的模型，LiteLLM 都接受 `reasoning_effort`。對於對照表中的模型，該等級會取整至其項目宣告的等級，如[推理強度等級](../reasoning_content#reasoning-effort-levels)所述。
+
+不在模型成本對照表中的 Nebius 模型，會原封不動收到您要求的等級。設定 `drop_params: true` 時，它只會收到 `low`、`medium` 或 `high`，也就是每個 Nebius 聊天模型都接受的等級，因此請求不會因模型不認識的等級而失敗。
+
+| 請求的等級 | 搭配 `drop_params: true` 送給對照表外模型的等級 |
+|---|---|
+| `none` | 不送出 reasoning effort |
+| `minimal` | `low` |
+| `low` | `low` |
+| `medium` | `medium` |
+| `high` | `high` |
+| `xhigh` | `high` |
+| `max` | `high` |
+
+若要將其他等級送給這類模型，請在部署的 `model_info.reasoning_effort_levels` 中列出它接受的等級，或將 `reasoning_effort` 加入 `allowed_openai_params`，以原樣送出每個等級。
+
+```yaml
+model_list:
+  - model_name: "nebius/*"
+    litellm_params:
+      model: "nebius/*"
+      api_key: os.environ/NEBIUS_API_KEY
+      drop_params: true
+      allowed_openai_params: ["reasoning_effort"]
+```
+
 ### 嵌入參數 {#embedding-parameters}
 
 | 參數 | 類型 | 說明 |

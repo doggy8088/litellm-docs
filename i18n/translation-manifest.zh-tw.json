@@ -2571,8 +2571,8 @@
       "outputTokens": 0
     },
     "docs/observability/opentelemetry_integration.md": {
-      "sourceSha256": "7632323f5b468e0f655005be067c1493e49e83acd25475e2039f7b4c1bf7b96f",
-      "translationSha256": "263ded2f5377787bd2643a6a4deacd98e3a258785bc29b4fa184bf48723199a5",
+      "sourceSha256": "50e94bdfdc0141b19c31ae08bae015980733c49864a44a6e0b57ab9b259c6d43",
+      "translationSha256": "4b1e7f6edcb314cb9b303507104040c8184369a1d2ac628e2a69f7fe7ac66759",
       "inputTokens": 4518,
       "outputTokens": 3723
     },
@@ -3807,8 +3807,8 @@
       "outputTokens": 268
     },
     "docs/providers/nebius.md": {
-      "sourceSha256": "351bf25d10d51b86c73c1754b43e61c264d643fb1e8efba57d6de6f86b024442",
-      "translationSha256": "88cf6cace52e1ff4e091ac055e76a908a7bbb464d4b558b36623c8c60b9d6331",
+      "sourceSha256": "2115711e9a0cf2869af2820038878d3336a9ae57c2e29a0fa25c29f5bcfafc53",
+      "translationSha256": "3fbf9890aa6b6c13a2365f1d79ee2faddd599f65650e647aa6d1da31846f84b9",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -5901,8 +5901,8 @@
       "outputTokens": 0
     },
     "docs/proxy/management_cli.md": {
-      "sourceSha256": "3c20cdeb3ad44862cdb4ee3f5a414c087a4cb04b973b299b00996e18e884382f",
-      "translationSha256": "0af22f9806b2f7eda0003eed1c13ccc58860511468c03d8e2b565e9546410b29",
+      "sourceSha256": "96687fa579677b87399ac3a6e35f4260c376eb3caf3084b33fc15d1d4e28b50e",
+      "translationSha256": "2958b4f5d49d0b5a5424f16b37e8bb81729789117ac67a2630916712afaea546",
       "inputTokens": 1666,
       "outputTokens": 1275
     },

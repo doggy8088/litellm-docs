@@ -591,7 +591,8 @@ semconv 模式下發出的 operation 名稱：`chat`（預設）、`embeddings`�
 | `gen_ai.request.model` | model | model |
 | `gen_ai.request.max_tokens`、`temperature`、`top_p` | 在請求中設定時 | 在請求中設定時 |
 | `gen_ai.request.frequency_penalty`、`presence_penalty`、`top_k`、`seed`、`stop_sequences`、`stream`、`choice.count` | 未設定 | 在請求中設定時 |
-| `gen_ai.response.model`、`gen_ai.response.id`、`gen_ai.response.finish_reasons` | 在回應中出現時 | 不變 |
+| `gen_ai.response.model`、`gen_ai.response.id` | 在回應中出現時 | 不變 |
+| `gen_ai.response.finish_reasons` | 在回應中出現時，以字串陣列表示，例如 `["stop"]`。Responses API 呼叫會在此記錄回應的 `status`，例如 `["completed"]` | 不變 |
 | `gen_ai.usage.input_tokens`、`gen_ai.usage.output_tokens`、`gen_ai.usage.total_tokens` | 在出現時 | 不變 |
 | `gen_ai.usage.cache_creation.input_tokens`、`gen_ai.usage.cache_read.input_tokens` | 未設定 | 在回應中出現時 |
 | `gen_ai.input.messages`、`gen_ai.output.messages`、`gen_ai.system_instructions` | 當訊息內容擷取允許時，為 JSON 編碼的 `{role, parts: [...]}` 物件陣列 | 不變 |
