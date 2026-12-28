@@ -47,7 +47,7 @@ LiteLLM 支援在 LiteLLM 上以金鑰、團隊、組織（實體）來管理 MC
 | **Key access groups** | key 的 `access_group_ids` 中 [存取群組](./proxy/access_groups) 的 MCP 伺服器 | **新增**到 key/team 的結果中，因此附加在 key 上的群組即使 team 未列出其伺服器，也能連及這些伺服器。以下層級仍然適用。 |
 | **End user** | 與 `x-litellm-end-user-id` 相符的 `LiteLLM_EndUserTable` 資料列上的相同欄位 | 與目前結果取交集。若請求中沒有 end-user-id，則略過。 |
 | **Agent** | 由 `x-litellm-agent-id` 所識別的 agent 上的相同欄位，或 key 綁定的 agent（在 key 生成時設定 `agent_id`） | 與目前結果取交集。若不適用任何 agent，則略過。 |
-| **Internal user** | 請求驗證為其身分的 internal user（真人）上的相同欄位 | 與目前結果取交集，因此只能縮小範圍。若該使用者沒有任何權益，則略過。 |
+| **Internal user** | 請求驗證為其身分的 internal user（真人）上的相同欄位 | 與目前結果取交集，因此只能縮小範圍。若該使用者沒有任何權益，則略過。設定 [`mcp_user_permissions_mode: additive`](#let-a-users-grant-add-to-the-teams) 時，則改為加到團隊的授權之上。 |
 | **Organization** | 擁有該 key/team 的 org 上相同的欄位 | 充當**上限**；最終允許的 servers 集合會與 org 的清單取交集。若 org 沒有清單，則不會增加額外限制。 |
 
 如果沒有任何層級有清單，請求可以存取**所有** MCP 伺服器（預設為開放）。
@@ -947,6 +947,22 @@ Tool 'delete_repo' is not allowed for your key/team on server 'issue_tracker'. C
 :::note[管理員角色不是豁免]
 具有管理員角色但沒有明確金鑰層級 `mcp_servers` 清單的呼叫者，通常會看到完整的 MCP 伺服器登錄。當該人本身帶有自己的權限時，這個捷徑就不再適用，而該權限會約束他們；管理員角色會擴大憑證可存取的範圍，並維持附加在個人身上的範圍不變。
 :::
+
+### 讓使用者的授權加到團隊的授權之上 {#let-a-users-grant-add-to-the-teams}
+
+<SinceVersion v="1.117.0" />
+
+預設情況下，內部使用者的授權只會縮小範圍，因此把一台伺服器掛到某個人身上，會移除該人清單上沒有列出的每一台團隊伺服器。在 `general_settings` 底下設定 `mcp_user_permissions_mode: additive`，即可把該使用者的伺服器、toolsets、access groups 與工具，加到團隊所授與的內容之上。`restrictive`，或不設定此項，則維持預設行為。
+
+```yaml title="config.yaml" showLineNumbers
+general_settings:
+  mcp_user_permissions_mode: additive
+```
+
+假設有一個團隊授與 `team_wiki`，該團隊的使用者 `alice` 自己的 `object_permission.mcp_servers` 列了 `user_wiki`，而一把金鑰以該 `team_id` 與 `user_id` 建立、本身沒有任何 MCP 授權。不設定此項時，這把金鑰列不出這兩台伺服器任一台的工具，因為兩份清單沒有交集。設定為 `additive` 時，同一把金鑰會列出 `team_wiki` 與 `user_wiki` 兩者的工具。
+
+金鑰本身的範圍仍會限制這把金鑰，終端使用者、agent 與組織的限制也仍適用。在此模式下，proxy 管理員會看到每一台伺服器，除非其金鑰或登入工作階段被限制在某個團隊或特定伺服器。當 [`require_key_mcp_access_defined`](#require-keys-to-define-their-own-mcp-access) 開啟時，本身沒有 MCP 授權的金鑰，也不會取得其使用者的授權。
+
 
 ## 每個 MCP 伺服器的速率限制 {#rate-limiting-per-mcp-server}
 

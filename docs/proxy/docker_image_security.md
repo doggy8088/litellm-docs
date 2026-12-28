@@ -205,6 +205,7 @@ docker image inspect "$LITELLM_IMAGE" \
 
 ## 延伸閱讀 {#further-reading}
 
+- [供應鏈安全性](./security/supply_chain.md) 說明 PyPI PEP 740 驗證、wheel 與 tag 的比對，以及 LiteLLM 完整的版本強化姿態。
 - [CI/CD v2 公告](https://docs.litellm.ai/blog/ci-cd-v2-improvements) 說明 LiteLLM 的簽署基礎架構。
 - [無金鑰簽署](/blog/security-incident-oct-21-2026#keyless-signing)：2026 年 10 月 21 日事件文章說明了為何不再使用儲存的金鑰。
 - [映像簽署公告](https://github.com/BerriAI/litellm/discussions/48242) 列出了哪些版本是以哪把金鑰簽署。

@@ -253,7 +253,7 @@ Key requests MCP servers not allowed by team '<team-id>': ['<server-id>']. Team 
 
 不屬於任何團隊的金鑰可由 proxy 管理員授予任何 server；非管理員呼叫者只能將 `allow_all_keys` servers 授予這類金鑰。金鑰已持有的 servers 會在 `/key/update` 中被視為既有權限，因此縮減團隊清單不會破壞既有金鑰，直到您嘗試新增新的 server 為止。
 
-組織、內部使用者、終端使用者與 agent 的授權位於 key 與 team 之上，且只會進一步縮小結果。縮小會在 `tools/list` 時發生一次，並在 `tools/call` 時再次發生，因此超出有效集合的工具既不會被公布，也無法被呼叫。
+組織、內部使用者、終端使用者與 agent 的授權位於 key 與 team 之上，且只會進一步縮小結果。唯一的例外是 [`mcp_user_permissions_mode: additive`](./mcp_control#let-a-users-grant-add-to-the-teams) 底下的內部使用者授權，它會加到團隊的授權之上。縮小會在 `tools/list` 時發生一次，並在 `tools/call` 時再次發生，因此超出有效集合的工具既不會被公布，也無法被呼叫。
 
 ### 範例演練 {#worked-example}
 

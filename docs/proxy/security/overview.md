@@ -17,6 +17,7 @@ description: 保護您的 LiteLLM 閘道、管理密鑰，並檢視網路與合�
 | 主題 | 涵蓋內容 |
 | --- | --- |
 | [安全性最佳實踐](../security_best_practices.md) | 安全的版本、存取控制、網路設定、密鑰與稽核記錄。 |
+| [供應鏈安全性](./supply_chain.md) | 驗證 PyPI PEP 740 證明、Docker 與 Helm 的 cosign 簽章，以及版本強化控制措施。 |
 | [使用 mTLS 的用戶端驗證](../deploy/mtls.md) | 在入口檢查用戶端憑證，並要求 LiteLLM 金鑰。 |
 | [Identity-Aware Proxy](../deploy/iap/overview.md) | 在流量到達 LiteLLM 之前檢查身分與存取權限。 |
 | [SSL 與 HTTP Proxy](../../guides/security_settings.md) | 設定憑證驗證、自訂 CA 套件與對外 HTTP proxy。 |

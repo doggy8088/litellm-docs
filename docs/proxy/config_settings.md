@@ -543,6 +543,7 @@ router_settings:
 
 | trusted_proxy_ranges | list | `null` | 受信任、可提供標頭式驗證之身分標頭的反向代理 CIDR 範圍（`enable_oauth2_proxy_auth`、`custom_ui_sso_sign_in_handler`），以及其 `X-Forwarded-For` 會提供 Admin UI 登入限制的來源位址。當用戶端直接連線時，請設為 `[]`，如此便會使用對等端位址。若留空，`X-Forwarded-For` 會被忽略，且只套用每個使用者名稱的登入限制。 [文件](./ui#limit-failed-sign-in-attempts) |
 | require_end_user_mcp_access_defined | boolean | `false` | 若為 true，則要求最終使用者已明確定義 MCP 存取權限 |
+| mcp_user_permissions_mode | string | `null` | <SinceVersion v="1.117.0" /> 內部使用者的 MCP 授權如何與其團隊的授權結合。`additive` 會把使用者的伺服器、toolsets、access groups 與工具加到團隊所授與的內容之上。`restrictive`，或不設定，則讓使用者的授權只能縮小範圍。[讓使用者的授權加到團隊的授權之上](../mcp_control#let-a-users-grant-add-to-the-teams) |
 | require_key_mcp_access_defined | boolean | `false` | 若為 true，當金鑰的 MCP 伺服器清單為空時，不再繼承其團隊的伺服器；團隊會成為上限，且金鑰必須明確授予 MCP 伺服器（直接或透過存取群組）。請參閱 [MCP 權限管理](../mcp_control#require-keys-to-define-their-own-mcp-access) |
 | role_permissions | list | `null` | 以角色為基礎的權限設定清單 |
 | search_tools | list | `null` | 啟用網頁搜尋功能的搜尋工具設定清單 |

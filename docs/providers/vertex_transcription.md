@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 |-------|-------|
 | 說明 | 透過 OpenAI `/v1/audio/transcriptions` 端點在 Vertex AI 上使用 Gemini 語音轉文字、在 Google Cloud Speech-to-Text 上使用 Chirp 3 語音轉文字，以及透過 `/v1/realtime` 使用 Chirp 串流語音轉文字 |
 | LiteLLM 上的提供者路由 | `vertex_ai/gemini-3.5-transcribe-preview`（批次），`vertex_ai/chirp_3`（[批次](#chirp-3-transcription)與[即時](#chirp-realtime-transcription)） |
-| 支援的 OpenAI 參數 | `language`、`response_format`（`json`、`text`） |
+| 支援的 OpenAI 參數 | `language`、`keywords`（Gemini 轉錄模型）、`response_format`（`json`、`text`） |
 
 透過 AI Gateway，本頁每個模型的 `response_format: text` 目前都會回傳與 `json` 相同的 JSON 內容，因此要求 `text` 的 OpenAI SDK 用戶端會以字串形式收到該 JSON。
 
@@ -94,6 +94,8 @@ print(response.text)
 ## 支援的參數 {#supported-params}
 
 對於 Gemini 轉錄模型，`language` 接受兩字母代碼或 BCP-47 標記，並在送往 Gemini 之前正規化為 BCP-47。`response_format` 支援 `json`（預設）與 `text`；Vertex AI 上的 Gemini 轉錄不回傳字詞時間戳記，因此 `verbose_json`、`srt` 與 `vtt` 會被拒絕並回傳 400，除非設定了 `drop_params`，此時它們會被捨棄並回傳純文字轉錄。
+
+`keywords` 接受一個字串或字串清單，會以 `customVocabulary` 送給 Gemini 轉錄模型。這能幫助模型拼寫產品名稱與其他非標準詞彙。LiteLLM 最多送出 1,000 個詞彙，一旦詞彙總長度超過 10,000 個字元，就會停止送出更多詞彙；空白或非文字的項目也會被略過。設定了詞彙表時，Vertex AI 會更頻繁地省略長錄音的段落，且其回應不會指出它這麼做了。因此，LiteLLM 會把超過 30 分鐘的錄音在不帶關鍵字的情況下送出。它會從 `soundfile` 函式庫能開啟的 MP3、WAV 與其他容器讀取長度。無法讀取長度的音訊（例如 M4A）則會保留其關鍵字。把長錄音切成 30 分鐘或更短的段落，即可確保每個段落都帶有關鍵字。
 
 ## 用量與成本追蹤 {#usage-and-cost-tracking}
 

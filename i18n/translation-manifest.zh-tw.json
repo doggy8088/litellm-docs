@@ -2193,8 +2193,8 @@
       "outputTokens": 5672
     },
     "docs/mcp_control.md": {
-      "sourceSha256": "d6155d7a42d7849e2d0f8b82c2de1136819b105fa0eae089715d17028d06ed75",
-      "translationSha256": "1b17e084e4cfd3b18d9a7191c41c386a5671c3d46bc114832988c3e59845a4aa",
+      "sourceSha256": "5012422ebcf1f831158c82a313c686350e377ebec9a70cb521925edbb0c47032",
+      "translationSha256": "6e8cddee3b21298241c1abcedf717a2bebd2d0fcc338fbd99acdcd9dfa658362",
       "inputTokens": 4624,
       "outputTokens": 4433
     },
@@ -2211,8 +2211,8 @@
       "outputTokens": 424
     },
     "docs/mcp_grant_access.md": {
-      "sourceSha256": "ad22673a78ee1135234a6056b22b414925fb8ce6fb0292a63f82bc5bb165d96b",
-      "translationSha256": "cd5854032574ff375edf83b403f8901a288858bfa4beb6d7ca66e7f8ebfc0b68",
+      "sourceSha256": "2d6a3d071f48d1d39364ca40fc4874d48c3c6af80a025b7cbd6e981a56d6fe25",
+      "translationSha256": "7db515519c1067eb40c5ba4c0f9a6455d7423de57ce543bd342280930eeec44e",
       "inputTokens": 4238,
       "outputTokens": 3826
     },
@@ -4245,8 +4245,8 @@
       "outputTokens": 0
     },
     "docs/providers/vertex_transcription.md": {
-      "sourceSha256": "6a07f304a397c9bcaace54f28bcdd0d22588e8b8bd1b8d675704fee8ad6650f3",
-      "translationSha256": "df4c2f43faa07b359bc01b4cc9d1e3ca6653afc23cd2025551c2b74f94fad600",
+      "sourceSha256": "5fb3083173ea9a73153a917648646a3ec4be933fe3a1fece2b0e97e4624aa5a4",
+      "translationSha256": "7a5c2f86048129caf6d7fabf88404859bbcda3adcf4b768683ef820da280eefa",
       "inputTokens": 5207,
       "outputTokens": 4748
     },
@@ -4665,8 +4665,8 @@
       "outputTokens": 0
     },
     "docs/proxy/config_settings.md": {
-      "sourceSha256": "bf9651f0210b5cb43d2e34c15b8da2c12fe95edca4c49d36edc8a06072ff63e8",
-      "translationSha256": "83325d9c7af27d83b0b079209f2d233fc1cb1968622505e5f2af861013bc527c",
+      "sourceSha256": "9c37a946abc62077a25182ff6ac374d098a88aed1edc48f957d90d258e9ebd6f",
+      "translationSha256": "f9e062057b0d23d857bc661a8a8a133f8d22f0b1aec027212b39c9c8781514cb",
       "inputTokens": 74852,
       "outputTokens": 70576
     },
@@ -4947,8 +4947,8 @@
       "outputTokens": 0
     },
     "docs/proxy/docker_image_security.md": {
-      "sourceSha256": "65f73f18a522d7518f832475433698aac0ea600c6448f1038b13ee0f2f1e2c73",
-      "translationSha256": "bf19c8acce89a8817141db14dacd72b0e5b0cb7e7e02bc63c3af0f9d9f976ad9",
+      "sourceSha256": "4145db51f07ad21268cfd89719942a287e8299bbf60cbaf0263c7805c88d6f97",
+      "translationSha256": "1b5ce93b8c7e6b695bb8bda28c22e604d24cb6e83621a7e9df68868905f87b8e",
       "inputTokens": 993,
       "outputTokens": 428
     },
@@ -6219,8 +6219,8 @@
       "outputTokens": 4834
     },
     "docs/proxy/security/overview.md": {
-      "sourceSha256": "27bb5ced1372d4da42f444b9ae0a775c1fd2178af2f3946451efb6d68b38d5e0",
-      "translationSha256": "dc6f49498d26d395765ab7b7454f98b7650c3b885796e72895a4005d75140dd8",
+      "sourceSha256": "ef4c82521d887c81c4d225b4c7b0be82ce5aed90ee1c51f6a1c19e941115c2dd",
+      "translationSha256": "a2b29cc3a7ee9d70a82f5fe47b2b7ac0f9884eb33c90ffc240c53a9171e79d53",
       "inputTokens": 0,
       "outputTokens": 0
     },
@@ -10439,6 +10439,18 @@
     "docs/providers/opencode_console.md": {
       "sourceSha256": "cb6115f26e74fadf536712583c4ee53d3d89770e26b0f3fc24c0b8bdb64f2987",
       "translationSha256": "b654b5f227fc095a2b8a1ff2c77e51c05f822c49ebe92d24d84a45ff8e9c95c6",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/compare/litellm-vs-new-api.md": {
+      "sourceSha256": "0900dd74af1a9e46151b614c8c4a1934d0030f51add6b1df9adfa7b4458eb3c2",
+      "translationSha256": "7362174652ab3f5c88fffda6138bc6442df921aab2e8b58c7f9077854286ba13",
+      "inputTokens": 0,
+      "outputTokens": 0
+    },
+    "docs/proxy/security/supply_chain.md": {
+      "sourceSha256": "398561d13ecfe1d2ab181276504b9e84549b5c0e11fe5b966898a6786a27cbbb",
+      "translationSha256": "372e938f360ca4ac438be608b6d7bdb04f38655c7d885c974dfe8c159adfd4d3",
       "inputTokens": 0,
       "outputTokens": 0
     }
