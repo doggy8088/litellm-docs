@@ -94,7 +94,9 @@ guardrails:
 
 對於透過閘道成功的 Chat Completions、Responses 和 Messages 請求，此模式會掃描已記錄的請求與回應文字。它會在 `guardrail_information` 中記錄 `success`、`guardrail_flagged` 或 `guardrail_failed_to_respond`。請在 Request Logs 或 Guardrails Monitor Logs 分頁中檢查裁決。發現與 Model Armor 錯誤不會阻擋請求或變更用戶端回應。對於串流請求，LiteLLM 會先轉送各個區塊，不會等待完整回應掃描完成。
 
-此模式沒有僅輸入或僅輸出的選擇。工具呼叫引數與內嵌文件不會被掃描。請使用 `pre_call` 或 `during_call` 進行 [文件與檔案掃描](#document-and-file-scanning)。
+`logging_only` 會把與 `pre_call` 及 `post_call` 對同一請求所送相同的內容送給 Model Armor，因此判定結果與強制執行時相同。提示詞掃描涵蓋最新一則使用者訊息，因此被標記的較早回合不會標記對話中之後的每個請求，而最新訊息是工具結果的提示詞不會得到提示詞判定。回應掃描涵蓋回覆文字及其工具呼叫，因此只有工具呼叫的回覆也會被掃描。帶有 `scan_only_tool_results` 的防護欄仍只掃描已記錄的文字。
+
+此模式沒有僅輸入或僅輸出的選擇。內嵌文件不會被掃描。請使用 `pre_call` 或 `during_call` 進行 [文件與檔案掃描](#document-and-file-scanning)。
 
 ### 2. 啟動 LiteLLM 閘道  {#2-start-litellm-gateway}
 

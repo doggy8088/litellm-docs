@@ -277,6 +277,7 @@ The **Default** column is the value LiteLLM uses when the setting is omitted fro
 | callbacks | array of strings | `[]` | List of callbacks - runs on success and failure [Doc Proxy logging callbacks](logging), [Doc Metrics](prometheus) |
 | service_callback | array of strings | `[]` | System health monitoring - Logs redis, postgres failures on specified services (e.g. datadog, prometheus) [Doc Metrics](prometheus) |
 | turn_off_message_logging | boolean | `false` | If true, prevents messages and responses from being logged to callbacks, but request metadata will still be logged. Useful for privacy/compliance when handling sensitive data [Proxy Logging](logging) |
+| no_log_mode | string | `skip` | What a request that sends `"no-log": true` does. `skip` keeps it out of every logging callback. `redact` logs it with the prompt and the response redacted, so metrics, traces, and budgets still include it. <SinceVersion v="1.117.0" /> [Proxy Logging](logging#keep-metrics-and-spend-for-no-log-requests) |
 | modify_params | boolean | `false` | If true, allows modifying the parameters of the request before it is sent to the LLM provider |
 | reasoning_effort_rounding | string | `up` | How a request's `reasoning_effort` maps onto the levels a deployment declares in `model_info.reasoning_effort_levels`. `up` sends the weakest declared level at least as strong as the request, `down` the strongest declared level at most as strong. A deployment's own `model_info.reasoning_effort_rounding` wins over this. <SinceVersion v="1.108.0" /> [Further docs](../reasoning_content#reasoning-effort-levels) |
 | enable_preview_features | boolean | `false` | If true, enables preview features - e.g. Azure O1 Models with streaming support.|
@@ -564,6 +565,15 @@ Top-level key. Set it on a [Global Control Plane](./global_control_plane.md) to 
 | name | string | Display name shown in the worker selector. Required |
 | url | string | Full URL of the worker instance, must start with `http://` or `https://`. Required |
 
+### logging_settings - Reference
+
+<SinceVersion v="1.117.0" /> Top-level key for per-facility log levels and the structured access log. See [Per-facility log levels](./debugging#per-facility-log-levels).
+
+| Name | Type | Default | Description |
+|------|------|---------|-------------|
+| level | string | unset | <SinceVersion v="1.117.0" /> Level for every facility without a level of its own: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Unset keeps the levels `LITELLM_LOG` and `--debug` give |
+| facilities | dict | `{}` | <SinceVersion v="1.117.0" /> Level per facility. Keys are `access`, `database`, `proxy`, `router`, `sdk` and `server`. Giving `access` a level turns on the structured access log |
+
 ### scim_settings - Reference
 
 Top-level key for SCIM 2.0 provisioning behavior. See [SCIM with LiteLLM](../tutorials/scim_litellm.md#map-scim-username-to-user_id-microsoft-entra-id).
@@ -580,6 +590,15 @@ Most values can also be set via `litellm_settings`. If you see overlapping value
 `router_settings` will override those on `litellm_settings`.
 
 :::
+
+A proxy admin can change saved router settings on a running proxy with `PATCH /router/settings`. The body takes only `router_settings`, settings left out stay unchanged, and any other config section returns a 422. It needs a database, like `POST /config/update`. <SinceVersion v="1.117.0" />
+
+```bash
+curl -X PATCH "http://localhost:4000/router/settings" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"router_settings": {"num_retries": 1}}'
+```
 
 ```yaml
 router_settings:
@@ -1453,6 +1472,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION | <SinceVersion v="1.114.2" /> Set to `true` to enable [Provider Cost Reconciliation](./spend_capture_rate.md), including `GET /spend/capture_rate`, the scheduled `spend_capture_rate_check` job, its Prometheus gauge, and the Usage page tab. Read from the process environment or a hosted secret manager (polled at most once a minute); cannot be toggled from the Admin UI. **Default is false**
 | LITELLM_EVENT_LOOP | <SinceVersion v="1.109.0" /> Event loop the proxy runs on with the default Uvicorn server. `uvloop` is the default on Linux and macOS. Set to `asyncio` to run on the standard library asyncio loop instead, for example to rule out uvloop as the cause of worker crashes. Any other value keeps uvloop, and Windows always uses Uvicorn's own default. `--run_hypercorn` always runs on asyncio, while `--run_gunicorn` and `--run_granian` pick their own loop and ignore this variable. Not available on v1.108.x. [Docs](./server_tuning#event-loop)
 | LITELLM_FAVICON_URL | Custom URL for the LiteLLM UI favicon. When set, overrides the default favicon
+| LITELLM_GATEWAY_URL | <SinceVersion v="1.115.0" /> Base URL the Admin UI shows as the Gateway URL after you create a key, and uses for every endpoint in the agent instructions in that dialog (first in `v1.115.0-rc.1`). Set it when users send requests to a different host than the one that serves the Admin UI, such as a dedicated admin hostname. It takes one URL. When unset, the dialog shows the address the Admin UI uses to reach the proxy
 | LITELLM_GEMINI_DEFAULT_MAX_OUTPUT_TOKENS | <SinceVersion v="1.108.0" /> Output token budget for a Gemini chat completion, text completion or Responses API request, through the proxy or the Python SDK, on Google AI Studio or Vertex AI (Gemini Enterprise Agent Platform), that sends no output limit. On a model that returns a continuation token, such as Gemini 4 Argon, [long outputs](/blog/gemini-4-argon#long-outputs) keep going past Google's per-request cap until it is spent, and on other models it is a plain output limit. Capped at the model's `max_output_tokens` in the cost map, or at the deployment's own `model_info.max_output_tokens` when that is lower. Not applied to a model missing from the cost map or listed there as anything besides a chat model, such as an image model, to a chat model whose cost map entry leaves text out of `supported_output_modalities`, such as a Lyria music model, to a request whose `modalities` asks for anything besides text, to a request whose `extra_body` field holds a snake_case `generation_config`, to a request that resumes with a `continuation_token`, to `/v1/messages`, which requires `max_tokens`, to the native `:generateContent` route on a `gemini/` or `vertex_ai/` model or to Vertex AI batch jobs. Any output limit the request already carries wins, such as its own `max_tokens`, `max_completion_tokens` or `max_output_tokens`, or a deployment's `litellm_params.max_tokens`. Zero, a negative number or a value that is not an integer counts as unset. A value below the model's own per-request limit cuts shorter answers off sooner, and thinking tokens count against it. A large value makes a non-streamed request run as long as the answer, which can pass the client's timeout. It bounds output tokens, not cost, since each continuation request sends the prompt again. Default is unset
 | LITELLM_GLOBAL_MAX_PARALLEL_REQUEST_RETRIES | Maximum retries for parallel requests in LiteLLM
 | LITELLM_GLOBAL_MAX_PARALLEL_REQUEST_RETRY_TIMEOUT | Timeout for retries of parallel requests in LiteLLM
@@ -1501,6 +1521,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | LITELLM_OTEL_BAGGAGE_METADATA_KEYS | <SinceVersion v="1.88.0" /> Comma-separated allowlist of request-metadata keys promoted onto OTEL v2 spans as `litellm.metadata.<key>`. Default `user_api_key_org_id,user_api_key_user_id,user_api_key_alias,user_api_key_end_user_id,requester_ip_address`. Setting it replaces the default list. Use `requester_metadata.<key>` for a key the caller sends in the request body's `metadata`. Also settable as `baggage_metadata_keys` under `callback_settings.otel` in config.yaml. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#request-identity-on-every-span).
 | LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS | <SinceVersion v="1.88.0" /> Comma-separated list of identity attributes stamped on every OTEL v2 span in a request. Default `litellm.team.id,litellm.team.alias,litellm.team.metadata,litellm.api_key.hash,gen_ai.request.model,litellm.provider.model`; `litellm.end_user.id` is also accepted. Setting it replaces the default list. Also settable as `baggage_promoted_keys` under `callback_settings.otel` in config.yaml. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#request-identity-on-every-span).
 | LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS | Comma-separated allowlist of sub-keys of the team's stored metadata promoted onto OTEL v2 spans as one JSON attribute, `litellm.team.metadata`. Empty by default, so none of a team's free-form metadata is sent to your tracing backend until each sub-key is explicitly allowlisted. Also settable as `baggage_team_metadata_keys` under `callback_settings.otel` in config.yaml. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#team-metadata).
+| LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS | <SinceVersion v="1.117.0" /> Comma-separated `spend_logs_metadata.<key>` entries copied onto the OTEL v2 server span as `litellm.spend_logs_metadata.<key>`, after the guardrails run. Empty by default. Also settable as `server_span_metadata_keys` under `callback_settings.otel` in config.yaml. See [Spend logs metadata on the server span](/docs/observability/opentelemetry_v2#spend-logs-metadata-on-the-server-span). |
 | LITELLM_ENABLE_PYROSCOPE | If true, enables Pyroscope CPU profiling. Profiles are sent to PYROSCOPE_SERVER_ADDRESS. Off by default. See [Pyroscope profiling](/docs/proxy/pyroscope_profiling).
 | LITELLM_ENABLE_TEAM_STALE_ALIAS_BYPASS | When `true`, if a team's legacy `model_aliases` entry maps a public model name to an internal `model_name_<team_id>_<uuid>` deployment, pre-call handling can skip that rewrite when team-scoped sibling deployments exist for the public name—so load balancing / `order` apply across siblings. Default is `false` for backwards compatibility. See [Team-scoped models and legacy aliases](./load_balancing#team-scoped-models-and-legacy-model_aliases). When stale aliases are detected and this flag is off, the proxy may log a one-time warning.
 | PYROSCOPE_APP_NAME | Application name reported to Pyroscope. Required when LITELLM_ENABLE_PYROSCOPE is true. No default.

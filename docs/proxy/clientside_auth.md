@@ -303,6 +303,17 @@ proxy 會在沒有選擇性啟用時拒絕這些參數，並會針對每個選�
 
 :::
 
+proxy 也會以相同方式拒絕請求主體中的 `aws_access_key_id`、`aws_secret_access_key` 與 `aws_session_token`，訊息為 `Rejected Request: aws_access_key_id is not allowed in request body`，條件是請求能到達的部署使用 Bedrock、SageMaker、AWS Polly 或 AWS Textract，以及請求未指定模型的情況。它只在這類部署設定了自己的 `aws_region_name` 或 `litellm_credential_name` 時，才拒絕 `aws_region_name`。兩者都未設定的部署，仍會從請求取得區域。選擇加入的方式相同：在每個部署上把該參數列入 `configurable_clientside_auth_params`，或設定 `general_settings.allow_client_side_credentials: true`。 <SinceVersion v="1.117.0" />
+
+```yaml
+model_list:
+  - model_name: bedrock-claude
+    litellm_params:
+      model: bedrock/anthropic.claude-haiku-5-5
+      aws_region_name: us-east-1
+      configurable_clientside_auth_params: ["aws_region_name"] # 👈 lets the request pick the region
+```
+
 在 Proxy 的請求主體中傳入的任何值，都會由 LiteLLM 針對對應的 openai / litellm 認證參數進行檢查。
 
 未對應的參數會被視為提供者特定參數，並會在 LLM API 的請求主體中原樣傳遞給提供者。
@@ -329,3 +340,13 @@ response = client.chat.completions.create(
 
 print(response)
 ```
+
+### 已儲存的憑證（`litellm_credential_name`） {#stored-credentials-litellm_credential_name}
+
+`litellm_credential_name` 會依名稱選擇一個[已儲存的憑證](./model_management.md#reusable-provider-credentials)，因此 proxy 預設拒絕它出現在請求主體中。這包括用戶端 `user_config` 中的名稱。送出它的金鑰會得到 HTTP 401：
+
+```
+Rejected Request: litellm_credential_name is not allowed in request body. Clientside passthrough of a stored credential requires `general_settings.allow_client_side_credentials = true` in your proxy config.yaml. This proxy-wide setting also permits other credential and endpoint overrides.
+```
+
+proxy 管理員金鑰與 master key 仍可指定已儲存的憑證。把 `litellm_credential_name` 列入部署的 `configurable_clientside_auth_params` 並不允許它。若要讓每把金鑰都能指定一個，請設定 `general_settings.allow_client_side_credentials: true`，這也會允許每把金鑰使用本頁其他憑證與端點欄位。建議的設定是把憑證以其 `litellm_params` 中的 `litellm_credential_name` 附加到部署上，並讓用戶端呼叫該模型。

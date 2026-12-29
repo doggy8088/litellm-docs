@@ -7,9 +7,9 @@ import ProviderDirectory from '@site/src/components/ProviderDirectory';
 
 # 提供者目錄 {#provider-directory}
 
-<SinceVersion v="1.116.0" />
+<SinceVersion v="1.117.0" />
 
-提供者外掛以 LiteLLM 1.116.0 為目標。請在安裝包含 [#59245](https://github.com/BerriAI/litellm/pull/59245) 的版本後再使用本指南。1.115.0 候選版本不支援外掛。
+提供者外掛需要包含 [#59245](https://github.com/BerriAI/litellm/pull/59245) 的版本。1.116.x 與更早版本不支援外掛。
 
 瀏覽適用於 LiteLLM SDK 與閘道的社群 Python 套件。內建提供者請參閱[所有提供者](./index.mdx)。
 
@@ -32,7 +32,7 @@ import ProviderDirectory from '@site/src/components/ProviderDirectory';
   "maintainer": "Example Cloud team",
   "source": "https://example.com/source/v1.0.0",
   "logo": "/img/provider-plugins/examplecloud.png",
-  "litellm": "1.116.0",
+  "litellm": "1.117.0",
   "models": ["chat"],
   "features": ["Chat", "Streaming"],
   "setup": "Set EXAMPLE_API_KEY on the gateway. Example Cloud receives prompts and bills per token."
@@ -57,7 +57,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "local-wordcount"
 version = "0.1.0"
-dependencies = ["litellm>=1.116.0"]
+dependencies = ["litellm>=1.117.0"]
 
 [project.entry-points."litellm.providers.v1"]
 wordcount = "wordcount:handler"
@@ -96,3 +96,31 @@ params = dict(model="wordcount/local", messages=[{"role":"user","content":"one t
 print(litellm.completion(**params).choices[0].message.content)
 print(asyncio.run(litellm.acompletion(**params)).choices[0].message.content)
 ```
+
+## Decisions 與 SystemOne {#decisions}
+
+當外掛的 handler 覆寫 `decisions_config(model)` 時，它就能提供 `/v1/systemone` 與 `/v1/decisions`。對回答決策問題的模型回傳 `BaseDecisionsConfig`，其餘回傳 `None`。LiteLLM 會傳入不含外掛前綴的模型 ID。未覆寫此方法的 handler 仍只提供 chat，LiteLLM 會拒絕對其模型的任何決策請求。
+
+基礎設定會把 SystemOne 請求以 bearer 金鑰送往 `<api_base>/v1/systemone`。具備該 API 的提供者只需設定其預設 API base 與金鑰變數。
+
+```python
+from litellm import CustomLLM
+from litellm.llms.base_llm.decisions.transformation import BaseDecisionsConfig
+
+
+class ExampleCloudDecisions(BaseDecisionsConfig):
+    api_key_env = ("EXAMPLE_API_KEY",)
+
+    def get_default_api_base(self):
+        return "https://api.example.com"
+
+
+class ExampleCloud(CustomLLM):
+    def decisions_config(self, model):
+        return ExampleCloudDecisions() if model == "decider-1" else None
+
+
+handler = ExampleCloud()
+```
+
+當外掛提供這些路由時，請在其目錄項目的 `features` 中列出 `Decisions`。

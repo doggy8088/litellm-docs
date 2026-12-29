@@ -344,6 +344,21 @@ print(response)
 LiteLLM.Info: "no-log request, skipping logging"
 ```
 
+#### 為 `no-log` 請求保留指標與支出 {#keep-metrics-and-spend-for-no-log-requests}
+
+預設情況下，以 `"no-log": true` 送出的請求會略過每個記錄 callback，因此它不會出現在指標、追蹤與您的其他記錄工具中。設定 `no_log_mode: redact`，即可在隱藏提示詞與回應的同時，繼續回報這些請求。
+
+```yaml
+litellm_settings:
+  no_log_mode: redact  # default is "skip"
+```
+
+使用 `redact` 時，`no-log` 請求會像開啟[訊息遮罩](#redact-messages-response-content)的請求一樣被記錄。Token、成本、延遲、模型、金鑰與團隊仍會回報，請求會計入預算與速率限制，其支出記錄列不儲存請求或回應。用戶端無法關閉此遮罩。
+
+遮罩並不涵蓋一切。工具定義、`/v1/messages` 請求的 `system` 提示詞、MCP 工具呼叫引數與結果、呼叫者送出的 metadata 與標籤、提供者錯誤文字、自訂 callback 收到的原始回應或例外，以及 LiteLLM 自己進行的模型呼叫（例如 LLM-as-a-judge 防護欄），仍可能把提示詞內容帶到您的 logger。防護欄仍會看到提示詞。
+
+`s3_v2` logger 與 pass-through 路由（例如 `/bedrock` 與 `/vertex_ai`）在兩種模式下都繼續略過 `no-log` 請求。`global_disable_no_log_param: true` 優先於 `no_log_mode`，並讓 proxy 忽略 `no-log`。
+
 ### 動態停用特定 callback {#dynamically-disable-specific-callbacks}
 
 <EnterpriseFeature />

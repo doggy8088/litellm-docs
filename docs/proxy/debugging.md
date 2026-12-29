@@ -182,6 +182,46 @@ $ litellm
 
 啟動訊息仍會印出，因為 `LITELLM_LOG` 不會篩選它們。請參閱[抑制啟動輸出](#suppress-startup-output)。
 
+## 每個 facility 的記錄層級 {#per-facility-log-levels}
+
+<SinceVersion v="1.117.0" />
+
+在 `config.yaml` 的頂層 `logging_settings` 區塊中，為 proxy 的每個部分設定不同的記錄層級。`level` 適用於每個沒有自己層級的 facility，`facilities` 則一次設定一個 facility。層級為 `DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`。沒有層級、也沒有 `level` 可退回的 facility，會保留它在沒有此區塊時的層級。
+
+```yaml showLineNumbers title="config.yaml"
+litellm_settings:
+  json_logs: true
+
+logging_settings:
+  level: WARNING
+  facilities:
+    access: INFO
+    router: DEBUG
+```
+
+| Facility | 記錄內容 |
+|----------|--------------|
+| `access` | 每個 HTTP 請求或 WebSocket 連線一行。除非它得到一個層級，否則關閉 |
+| `database` | 資料庫讀取與寫入 |
+| `proxy` | proxy 伺服器，例如驗證與請求處理 |
+| `router` | 路由、重試、備援與冷卻 |
+| `sdk` | proxy 對提供者進行的 LiteLLM SDK 呼叫 |
+| `server` | 網頁伺服器自己的 logger，例如 `uvicorn` 與 `uvicorn.error` |
+
+`--debug`、`--detailed_debug` 與 `LITELLM_LOG` 只能讓 `database`、`proxy`、`router` 與 `sdk` facility 比其設定的層級更詳細。它們永遠不會讓 facility 更安靜，也會讓 `access` 與 `server` 維持其設定的層級。
+
+使用 `json_logs: true` 時，來自這些 facility 之一的每筆記錄都帶有 `facility` 欄位，因此記錄管線可以依它篩選。
+
+### 結構化存取記錄 {#structured-access-log}
+
+給 `access` 一個層級（直接給或透過 `level`），會開啟 LiteLLM 自己的存取記錄，並關閉網頁伺服器的存取行。每個請求記錄一次，層級為 `INFO`，並附上呼叫者：
+
+```json
+{"message": "127.0.0.1 \"POST /v1/chat/completions\" 200 583.297ms user_id=default_user_id", "level": "INFO", "severity": "INFO", "timestamp": "2026-01-15T10:00:00.000000", "duration_ms": 583.297, "client_ip": "127.0.0.1", "method": "POST", "path": "/v1/chat/completions", "route": "/v1/chat/completions", "status": 200, "user_agent": "curl/7.81.0", "user_id": "default_user_id", "call_id": "7fe9c166-a639-44ae-917c-04f8fc904aa2", "facility": "access", "component": "LiteLLM Proxy.access", "logger": "access_log_middleware.py:341"}
+```
+
+當請求具備這些欄位時，記錄也帶有 `key_alias`、`key_hash`、`end_user_id`、`team_id`、`team_alias`、`org_id`、`error_type` 與 `otel_trace_id`。列在 `LITELLM_DISABLE_ACCESS_LOG_PATHS` 中的路徑會被排除。
+
 ## 抑制啟動輸出 {#suppress-startup-output}
 
 Proxy 啟動時會在其記錄器之外印出訊息，例如橫幅、意見回饋框、模型清單、`Setting Cache on Proxy` 與 Search Tools 清單。`LITELLM_LOG` 不會篩選這些訊息。若要關閉它們，請在您的環境中設定 `LITELLM_SUPPRESS_STARTUP_OUTPUT`：

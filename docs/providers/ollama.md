@@ -281,6 +281,12 @@ response = completion(
 print(response)
 ```
 
+## Ollama API 金鑰 {#ollama-api-key}
+
+對於會檢查金鑰的 Ollama 伺服器（例如 Ollama Cloud），請在部署或呼叫上設定 `api_key`，或設定 `OLLAMA_API_KEY` 環境變數。在 Admin UI 中，**Models + Endpoints** > **LLM Credentials** 底下的 Ollama 憑證，在 API base 旁有一個選填的 **API Key** 欄位。
+
+LiteLLM 會向 Ollama 伺服器查詢模型的 context window 與能力。當查詢未給 `api_base` 時，會前往 `OLLAMA_API_BASE`（或 `http://localhost:11434`），並使用第一個有設定的金鑰，順序為：傳入的 `api_key`、`OLLAMA_API_KEY`、`ollama_chat/` 模型在未設定 `litellm.api_base` 時的 `litellm.ollama_key`，然後是 `litellm.api_key`。傳入自己 `api_base` 的查詢，只會送出隨它傳入的 `api_key`。
+
 ## Ollama 模型 {#ollama-models}
 Ollama 支援的模型：https://github.com/ollama/ollama
 

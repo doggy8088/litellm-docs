@@ -6,7 +6,7 @@ description: "讓開發人員透過 LiteLLM AI 閘道，以原生 API 格式建�
 
 # Azure AI Search - 向量儲存區（Passthrough API） {#azure-ai-search---vector-store-passthrough-api}
 
-使用此功能可讓開發人員使用 Azure AI Search API，以 **原生** Azure AI Search API 格式來 **建立** 與 **搜尋** 向量儲存區，而無需提供 Azure AI 憑證。
+使用此功能可讓開發人員以 **原生** Azure AI Search API 格式，**上傳文件至** Azure AI Search 索引並**搜尋**它們，而無需提供 Azure AI 憑證。
 
 這僅供 proxy 使用。 
 
@@ -65,35 +65,27 @@ curl -L -X POST 'http://0.0.0.0:4000/v1/indexes' \
 }'
 ```
 
-這是虛擬索引，開發人員可以使用它來建立與搜尋向量儲存區。
+這是虛擬索引。`/azure_ai/indexes/dall-e-4/...` 上的每個呼叫都會到達 Azure 索引 `real-index-name-2`，因此開發人員呼叫虛擬名稱。`@odata.context` 等回應仍會指出 `real-index-name-2`。
 
-### 4. 建立具備向量儲存區權限的金鑰。  {#4-create-a-key-with-the-vector-store-permissions}
+<SinceVersion v="1.118.0" />
 
-```bash
-curl -L -X POST 'http://0.0.0.0:4000/key/generate' \
--H 'Content-Type: application/json' \
--H "Authorization: Bearer $LITELLM_API_KEY" \
--d '{
-    "allowed_vector_store_indexes": [{"index_name": "dall-e-4", "index_permissions": ["write", "read"]}],
-    "models": ["embedding-model"]
-}'
-```
+在較早版本中，proxy 會把虛擬名稱送給 Azure，因此這些呼叫會到達名為 `dall-e-4` 的 Azure 索引。
 
-讓此金鑰可存取虛擬索引與嵌入模型。
+:::info 從較早版本升級
 
-**預期回應**
+若您以虛擬名稱（此處為 `dall-e-4`）建立了 Azure 索引並把文件載入其中，升級後對虛擬名稱的呼叫將不再到達它，而是到達 `real-index-name-2`。升級前，請把 `vector_store_index` 指向持有您文件的索引，或重新上傳文件，讓它們位於 `real-index-name-2` 中。
 
-```json
-{
-    "key": "sk-my-virtual-key"
-}
-```
+:::
 
-## 開發人員流程 {#developer-flow}
+### 4. 建立索引結構。 {#4-create-the-index-schema}
 
-### 1. 使用一些文件建立向量儲存區。  {#1-create-a-vector-store-with-some-documents}
+以 master key 執行此步驟。只有 proxy 管理員金鑰可以建立、更新或刪除索引，開發人員金鑰會得到 `403`。
 
-注意：請對使用 `azure_ai` 提供者的 passthrough api 使用 '/azure_ai' 端點，該提供者位於您的 `_new_secret_config.yaml` 檔案中。 
+:::warning
+
+對 `/azure_ai/indexes/dall-e-4` 的 `PUT` 會在 Azure 中建立或重寫 `real-index-name-2`，`DELETE` 則會刪除它。多個虛擬索引可以對應到同一個 Azure 索引，因此透過其中一個刪除索引，會移除它們每一個所提供的文件。以下指令碼只會建立或更新索引，因此再次執行它會保留文件。
+
+:::
 
 ```python
 import requests
@@ -102,11 +94,6 @@ import json
 # ----------------------------
 # CONFIGURATION
 # ----------------------------
-# Azure OpenAI (for embeddings)
-AZURE_OPENAI_ENDPOINT = "http://0.0.0.0:4000"
-AZURE_OPENAI_KEY = "sk-my-virtual-key"
-EMBEDDING_DEPLOYMENT_NAME = "embedding-model"
-
 # Azure AI Search
 AZURE_AI_SEARCH_ENDPOINT = "http://0.0.0.0:4000/azure_ai" # IMPORTANT: Use the '/azure_ai' endpoint for the passthrough api to Azure 
 SEARCH_API_KEY = "sk-my-virtual-key"
@@ -117,35 +104,9 @@ INDEX_NAME = "dall-e-4"
 # Vector dimensions (text-embedding-3-large uses 3072 dimensions)
 VECTOR_DIMENSIONS = 3072
 
-# Example docs (replace with your own)
-documents = [
-    {"id": "1", "content": "Refunds must be requested within 30 days."},
-    {"id": "2", "content": "We offer 24/7 support for all enterprise customers."},
-]
-
-
 # ----------------------------
-# STEP 0 — Create Index Schema
+# Create the index schema
 # ----------------------------
-def delete_index_if_exists():
-    """Delete the index if it exists"""
-    index_url = f"{AZURE_AI_SEARCH_ENDPOINT}/indexes/{INDEX_NAME}?api-version=2024-07-01"
-    headers = {"api-key": SEARCH_API_KEY}
-
-    response = requests.delete(index_url, headers=headers)
-
-    if response.status_code == 204:
-        print(f"Deleted existing index '{INDEX_NAME}'")
-        return True
-    elif response.status_code == 404:
-        print(f"Index '{INDEX_NAME}' does not exist yet")
-        return False
-    else:
-        print(f"Delete response: {response.status_code}")
-        print(f"    Message: {response.text}")
-        return False
-
-
 def create_index():
     """Create the Azure AI Search index with proper schema"""
     index_url = f"{AZURE_AI_SEARCH_ENDPOINT}/indexes/{INDEX_NAME}?api-version=2024-07-01"
@@ -192,23 +153,80 @@ def create_index():
     response = requests.put(index_url, headers=headers, json=index_schema)
 
     if response.status_code == 201:
-        print(f"✅ Index '{INDEX_NAME}' created successfully.")
+        print(f"Index '{INDEX_NAME}' created successfully.")
         return True
     elif response.status_code == 204:
-        print(f"✅ Index '{INDEX_NAME}' updated successfully.")
+        print(f"Index '{INDEX_NAME}' updated successfully.")
         return True
     else:
-        print(f"❌ Failed to create index: {response.status_code}")
+        print(f"Failed to create index: {response.status_code}")
         print(f"    Message: {response.text}")
         return False
 
 
-# Delete and recreate the index with correct schema
+# Create the index, or update it when it already exists
 print("Setting up Azure AI Search index...")
-delete_index_if_exists()
 if not create_index():
-    print("❌ Could not create index. Exiting.")
+    print("Could not create index. Exiting.")
     exit(1)
+
+```
+
+### 5. 建立具備向量儲存區權限的金鑰。  {#5-create-a-key-with-the-vector-store-permissions}
+
+```bash
+curl -L -X POST 'http://0.0.0.0:4000/key/generate' \
+-H 'Content-Type: application/json' \
+-H "Authorization: Bearer $LITELLM_API_KEY" \
+-d '{
+    "allowed_vector_store_indexes": [{"index_name": "dall-e-4", "index_permissions": ["write", "read"]}],
+    "models": ["embedding-model"]
+}'
+```
+
+讓此金鑰可存取虛擬索引與嵌入模型。
+
+**預期回應**
+
+```json
+{
+    "key": "sk-my-virtual-key"
+}
+```
+
+## 開發人員流程 {#developer-flow}
+
+### 1. 上傳文件至索引。  {#1-upload-documents-to-the-index}
+
+注意：請對使用 `azure_ai` 提供者的 passthrough api 使用 '/azure_ai' 端點，該提供者位於您的 `_new_secret_config.yaml` 檔案中。 
+
+```python
+import requests
+import json
+
+# ----------------------------
+# CONFIGURATION
+# ----------------------------
+# Azure OpenAI (for embeddings)
+AZURE_OPENAI_ENDPOINT = "http://0.0.0.0:4000"
+AZURE_OPENAI_KEY = "sk-my-virtual-key"
+EMBEDDING_DEPLOYMENT_NAME = "embedding-model"
+
+# Azure AI Search
+AZURE_AI_SEARCH_ENDPOINT = "http://0.0.0.0:4000/azure_ai" # IMPORTANT: Use the '/azure_ai' endpoint for the passthrough api to Azure 
+SEARCH_API_KEY = "sk-my-virtual-key"
+INDEX_NAME = "dall-e-4"
+
+
+
+# Vector dimensions (text-embedding-3-large uses 3072 dimensions)
+VECTOR_DIMENSIONS = 3072
+
+# Example docs (replace with your own)
+documents = [
+    {"id": "1", "content": "Refunds must be requested within 30 days."},
+    {"id": "2", "content": "We offer 24/7 support for all enterprise customers."},
+]
 
 
 # ----------------------------
@@ -260,6 +278,7 @@ else:
     print(response.text)
 
 ```
+
 
 
 ### 2. 搜尋向量儲存區。  {#2-search-the-vector-store}

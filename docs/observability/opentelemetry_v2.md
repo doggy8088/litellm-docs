@@ -692,7 +692,11 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT="span_and_event"
 
 **MCP tool-call span**：`gen_ai.operation.name=execute_tool`、`mcp.method.name`、`mcp.session.id`、`gen_ai.tool.name`、`litellm.mcp.server.name`、`litellm.call_id`、`litellm.cost.total`。`gen_ai.tool.call.arguments` 與 `gen_ai.tool.call.result` 與提示內容共用相同的內容擷取設定閘控。
 
-**Root HTTP server span**：HTTP semconv 鍵 `http.request.method`、`http.route`、`http.response.status_code`、`url.path`，由 FastAPI instrumentation 加上標記（不是 LiteLLM 的任何 mapper）。
+**Root HTTP server span**：HTTP semconv 鍵 `http.request.method`、`http.route`、`http.response.status_code`、`url.path`，由 FastAPI instrumentation 加上標記（不是 LiteLLM 的任何 mapper）。 它也帶有[每個 span 上的請求識別](#request-identity-on-every-span)屬性，以及您在 [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span) 中列出的任何 `spend_logs_metadata` 鍵。
+
+#### 哪些防護欄執行過 {#which-guardrails-ran}
+
+v2 沒有 `metadata.applied_guardrails` 屬性。LiteLLM 記錄的每次防護欄執行，都是 server span 底下的一個 `execute_guardrail <name>` span，帶有 `litellm.guardrail.name`、`litellm.guardrail.mode` 與 `litellm.guardrail.status`。許多內建防護欄也會把自己列在 `x-litellm-applied-guardrails` 回應標頭中。兩者都沒有記錄的自訂防護欄，不會留下它執行過的跡象。
 
 每個供應商預設設定也會在這些標準鍵之上再組合一個供應商專屬 mapper，因此目的端會以其原生 schema 讀取 trace。那些各供應商表格位於對應的 [查看您的 traces](#seeing-your-traces) 分頁下。
 
@@ -873,6 +877,63 @@ curl http://localhost:4000/team/new \
 身分會在金鑰通過認證後立即附加，而較早啟動的 root HTTP server span 會在該時間點直接被蓋上。proxy 的 pre-call hook 接著會加入該請求的 `litellm.metadata.*` 鍵，並再次蓋上 server span。之後在同一個請求中啟動的每個 span 都會繼承這些屬性，包含 router span、LLM 呼叫 span、防護欄 spans、資料儲存（Redis 與 Postgres）spans，以及內部服務 spans。`auth` span 與認證期間進行的資料儲存查詢在金鑰被得知之前就已啟動，因此不會攜帶這些屬性；在任何請求之外執行的背景資料庫寫入（例如 spend log flushes）也不會。當請求在其金鑰被查出後遭到拒絕（例如因為超出預算），server span 仍會攜帶團隊與金鑰屬性。
 
 資料儲存 spans 也會自行設定 `litellm.metadata.table_name` 與 `litellm.metadata.db_operation`。這兩者來自 span mapper，而不是 `baggage_metadata_keys`，因此無論允許清單內容為何都會出現。
+
+## Server span 上的支出記錄 metadata {#spend-logs-metadata-on-the-server-span}
+
+<SinceVersion v="1.117.0" /> 在 `server_span_metadata_keys` 中列出 `spend_logs_metadata` 鍵，即可把它們複製到請求的 root HTTP server span 上。預設不複製任何內容。
+
+```yaml title="config.yaml"
+litellm_settings:
+  callbacks: ["otel"]
+
+callback_settings:
+  otel:
+    server_span_metadata_keys:
+      - spend_logs_metadata.cost_center
+      - spend_logs_metadata.guardrail_decision
+```
+
+每個列出的鍵都會落在 server span 上、且只落在該 span 上，形式為 `litellm.spend_logs_metadata.<key>`。值來自請求的 `spend_logs_metadata`，無論由誰設定：呼叫者（請求主體或 `x-litellm-spend-logs-metadata` 標頭）、金鑰或團隊已儲存的 metadata，或防護欄。
+
+與在驗證時讀取一次 metadata 的 [`baggage_metadata_keys`](#request-metadata) 不同，此設定在防護欄執行後讀取：
+
+| 請求 | 值截至 |
+|---|---|
+| 非串流 | post-call 防護欄之後、回應送出之前 |
+| 串流 | 串流開始時，以及最後一個 chunk 之後。在串流送出後執行的 post-call 防護欄就太晚了 |
+| 被阻擋或失敗 | 失敗時，因此包含阻擋防護欄的決定 |
+
+例如，使用上述設定，以及一個把 `guardrail_decision` 設為 `allow` 的 pre-call 防護欄，這個請求：
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-4o",
+    "messages": [{"role": "user", "content": "hi"}],
+    "metadata": {"spend_logs_metadata": {"cost_center": "cc-42", "note": "not listed"}}
+  }'
+```
+
+會得到一個 server span，帶有 `litellm.spend_logs_metadata.cost_center = "cc-42"` 與 `litellm.spend_logs_metadata.guardrail_decision = "allow"`。`note` 未列出，因此不會送出。
+
+:::caution
+呼叫者也可以送出列出的鍵，而當沒有防護欄覆寫它時（例如防護欄略過了請求），span 會保留呼叫者的值。只有當追蹤中有該防護欄的 `execute_guardrail <name>` span 在 server span 之前結束時，才把某個鍵視為防護欄的決定；或從一個在任何能阻擋的防護欄之前執行的 pre-call 防護欄設定該鍵。
+:::
+
+細節：
+
+- 防護欄必須寫入該路由記錄所用的 metadata 欄位：請求有 `litellm_metadata` 時用它（例如在 `/v1/messages` 上），否則用 `metadata`。
+- `spend_logs_metadata.guardrail.rule` 讀取巢狀值 `{"guardrail": {"rule": "..."}}`。若要讀取含有點的鍵，請跳脫它：`spend_logs_metadata.guardrail\.rule`。屬性會保留反斜線。
+- 數字與布林值會以文字送出，例如 `"3"` 與 `"True"`。清單、物件與空字串會被略過。
+- 值會完整送出。若您的 collector 拒絕過長的值，請設定 `OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT`。
+- 未寫成 `spend_logs_metadata.<key>` 的項目會被記錄並忽略。
+- `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` 設定同一份清單，以逗號分隔。兩者都設定時以 YAML 為準。`arize` 與 `langfuse_otel` 等預設目的地只讀取環境變數，除非 `callbacks` 中也有 `otel`。
+
+執行 proxy post-call 步驟的路由會得到這些值：chat completions、`/v1/messages`、`/v1/responses`、embeddings、圖片生成、檔案與批次。Pass-through 路由只得到其 post-call 防護欄寫入的內容，MCP 與 realtime 路由只在請求失敗時得到這些值。在驗證時被拒絕、或以 `no-log` 送出的請求，不會得到任何值。
+
+若要查看哪些防護欄執行過，請讀取防護欄 spans。請參閱[哪些防護欄執行過](#which-guardrails-ran)。
 
 ## 指標 {#metrics}
 
@@ -1265,6 +1326,7 @@ Operator 篩選涵蓋 LiteLLM 管理的 OTel v2 exporter，包括通用 OTLP、L
 | `LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS` | 請參閱[設定](#settings) | 蓋在每個 span 上的身分屬性，以逗號分隔。也可使用 `callback_settings.otel.baggage_promoted_keys`。 |
 | `LITELLM_OTEL_BAGGAGE_METADATA_KEYS` | 請參閱[設定](#settings) | 以 `litellm.metadata.<key>` 形式蓋上的請求 metadata 鍵，以逗號分隔。也可使用 `callback_settings.otel.baggage_metadata_keys`。 |
 | `LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS` | none | 蓋在 `litellm.team.metadata` 中的團隊 metadata 子鍵，以逗號分隔。也可使用 `callback_settings.otel.baggage_team_metadata_keys`。 |
+| `LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS` | none | 蓋在 server span 上的 `spend_logs_metadata.<key>` 項目，形式為 `litellm.spend_logs_metadata.<key>`，以逗號分隔。也可使用 `callback_settings.otel.server_span_metadata_keys`。請參閱 [Server span 上的支出記錄 metadata](#spend-logs-metadata-on-the-server-span)。 |
 | `MAPPER_NAMES` | `genai` | 寫在每個 span 上的屬性詞彙，以逗號分隔，例如 `genai,openinference`。也可使用 config.yaml 中的 `callback_settings.otel.mapper_names`。請參閱[屬性慣例](#attribute-conventions)與 [OpenInference 工具呼叫與 metadata](#openinference-tool-calls-and-metadata)。 |
 
 每一種 span 類型上的完整金鑰集合請參閱[Span 屬性](#span-attributes)。

@@ -10,6 +10,12 @@ import TabItem from '@theme/TabItem';
 
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 會與 Anthropic Messages API 通訊。LiteLLM 在 `/v1/messages` 提供該格式，因此兩個環境變數可將 Claude Code 指向閘道，讓它能使用您設定中的任何模型，而不只限於 Anthropic 的模型。
 
+:::tip 在本機執行、不使用 Docker 或 Postgres？
+
+若要零設定的本機設定，自動探索您 shell 中的提供者金鑰與本機 Ollama 模型，請執行 `litellm --local` 與 `lite claude --local`。請參閱[本機快速開始](../local_quick_start.md)。
+
+:::
+
 ## 快速參考 {#quick-reference}
 
 | 設定 | 值 |

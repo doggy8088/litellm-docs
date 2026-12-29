@@ -1,5 +1,5 @@
 ---
-title: "使用 LiteLLM 的 Gradium 文字轉語音 API"
+title: "使用 LiteLLM 的 Gradium 文字轉語音與語音轉文字 API"
 sidebar_label: "Gradium"
 description: "透過 Python SDK 或 AI 閘道，在 /v1/audio/speech 上使用 Gradium 生成語音，支援 OpenAI 語音對應、區域端點與按字元計費的成本追蹤。"
 ---
@@ -8,18 +8,18 @@ description: "透過 Python SDK 或 AI 閘道，在 /v1/audio/speech 上使用 G
 
 <SinceVersion v="1.112.0" />
 
-Gradium 是一家語音 AI 提供者。LiteLLM 透過與 OpenAI 相容的 `/audio/speech` 端點呼叫 Gradium 的文字轉語音 API，因此現有的 OpenAI 用戶端無需修改程式碼即可使用。
+Gradium 是一家語音 AI 提供者。LiteLLM 透過與 OpenAI 相容的 `/audio/speech` 端點呼叫 Gradium 的文字轉語音 API，並自 `v1.117.0` 起，透過 `/audio/transcriptions` 呼叫其語音轉文字 API，因此現有的 OpenAI 用戶端無需修改程式碼即可使用。
 
 | 屬性 | 詳細內容 |
 |----------|---------|
 | 說明 | 使用 Gradium 的語音 AI 模型，將文字轉換為聽起來自然的語音。 |
 | LiteLLM 上的提供者路由 | `gradium/` |
 | 提供者文件 | [Gradium TTS ↗](https://docs.gradium.ai/api-reference/endpoint/tts-post) |
-| 支援的端點 | `/audio/speech` |
+| 支援的端點 | `/audio/speech`、`/audio/transcriptions` |
 
 ## 模型 {#models}
 
-使用 `gradium/default` 採用 Gradium 的預設模型，或使用 `gradium/gradium-tts-beta` 採用 Beta 模型。`gradium/` 之後的任何其他名稱都會以 Gradium 的 `model_name` 轉發給 Gradium。成本對照表中有 `gradium/default` 與 `gradium/gradium-tts-beta` 的價格。
+使用 `gradium/default` 採用 Gradium 的預設模型，或使用 `gradium/gradium-tts-beta` 採用 Beta 模型。`gradium/` 之後的任何其他名稱都會以 Gradium 的 `model_name` 轉發給 Gradium。成本對照表中有 `gradium/default` 與 `gradium/gradium-tts-beta` 的價格。 對於語音轉文字，請使用 `gradium/default`，或使用 `gradium/stt-translate` 轉錄成另一種語言。
 
 ## 憑證與區域 {#credentials-and-regions}
 
@@ -141,8 +141,58 @@ curl http://localhost:4000/v1/audio/speech \
 
 在 SDK 中，將 `json_config={"padding_bonus": -2.0}` 傳給 `litellm.speech`。使用 OpenAI 用戶端時，請將其放在 `extra_body` 中傳入。
 
+## 語音轉文字 {#speech-to-text}
+
+<SinceVersion v="1.117.0" />
+
+`litellm.transcription` 與 proxy 的 `/v1/audio/transcriptions` 會把音訊送往 Gradium 的 `/api/speech/asr` 端點。憑證與區域與文字轉語音相同。
+
+```python showLineNumbers title="Transcribe audio with the SDK"
+import os
+
+import litellm
+
+with open("speech.wav", "rb") as audio_file:
+    response = litellm.transcription(
+        model="gradium/default",
+        file=audio_file,
+        api_key=os.environ["GRADIUM_API_KEY"],
+        api_base="https://eu.api.gradium.ai",
+    )
+print(response.text)
+```
+
+在 proxy 上，加入一個 `model: gradium/default` 的部署，如快速開始所示，這裡命名為 `gradium-stt`，然後像其他轉錄模型一樣呼叫它：
+
+```bash showLineNumbers title="curl"
+curl http://localhost:4000/v1/audio/transcriptions \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -F model="gradium-stt" \
+  -F file="@speech.wav"
+```
+
+Gradium 可讀取 WAV、Ogg Opus 與原始 PCM 音訊。LiteLLM 從檔案內容判斷格式，其次從副檔名判斷（`.wav`、`.ogg`、`.opus`、`.pcm`）。若要自己指定，請傳送 `input_format`，值為 `wav`、`opus`、`pcm`、`pcm_8000`、`pcm_16000`、`pcm_22050`、`pcm_24000`、`pcm_44100`、`pcm_48000`、`ulaw_8000`、`mulaw_8000` 或 `alaw_8000` 之一。LiteLLM 無法歸入這些格式之一的音訊會回傳 400。
+
+支援的 OpenAI 參數為 `language`、`temperature`、`response_format`（`json`、`text` 或 `verbose_json`）與 `timestamp_granularities`。未給 `language` 時，LiteLLM 會請 Gradium 偵測它。任何其他 `response_format` 都會回傳 400，除非開啟 [`drop_params`](../completion/drop_params.md)。
+
+Gradium 自己的設定放在 `json_config` 中，如文字轉語音一樣。使用 `gradium/stt-translate` 時，`target_language` 設定逐字稿的語言：
+
+```python showLineNumbers title="Transcribe into English"
+response = litellm.transcription(
+    model="gradium/stt-translate",
+    file=audio_file,
+    json_config={"target_language": "en"},
+    api_key=os.environ["GRADIUM_API_KEY"],
+    api_base="https://eu.api.gradium.ai",
+)
+```
+
+使用 OpenAI 用戶端時，請在 `extra_body` 中傳入 `json_config`。
+
 ## 成本追蹤 {#cost-tracking}
 
 Gradium 按每個輸入字元計費 1 點，包含空格，LiteLLM 也按相同的字元數計費。成本對照表將 `gradium/default` 與 `gradium/gradium-tts-beta` 定價為 XS 方案的附加點數費率，即每 10 萬點 7 美元，也就是每字元 0.00007 美元。
 
 較大的方案每點費用較低，而 Pro Voice Clone 語音每字元計費 1.2 點。LiteLLM 目前兩者皆按 XS 費率計費，因為部署的 `input_cost_per_character` 尚未改變語音呼叫的成本。Gradium 的回應也未說明使用的是哪一種語音，因此 LiteLLM 無法區分複製語音與目錄語音。
+
+語音轉文字依 Gradium 處理的音訊秒數計費，無條件進位到秒，LiteLLM 依 Gradium 自己的計量所回報的秒數計費，而不是檔案長度。成本 map 將 `gradium/default` 定價為每秒 $0.00011，`gradium/stt-translate` 為每秒 $0.000165，兩者皆依 XS 方案的加購點數費率。

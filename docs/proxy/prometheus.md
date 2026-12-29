@@ -324,6 +324,7 @@ litellm_settings:
 | 指標名稱 | 類型 | 說明 |
 |---|---|---|
 | `litellm_in_flight_requests` | Gauge | 此 uvicorn worker 目前處理中的 HTTP 請求數量。即時追蹤 pod 的佇列深度。若有多個 worker，數值會在所有存活的 worker 之間加總（`livesum`）。 |
+| `litellm_event_loop_lag_seconds` | Gauge | worker 的 event loop 落後多少秒，每秒取樣一次。接近 `0` 為健康。多個 worker 時，每個存活的 worker 有自己的序列，帶有 `pid` 標籤（`liveall`）。 |
 | `litellm_admission_admitted_requests` | Gauge | 目前持有每個 worker 的 admission slot 的請求。僅在啟用 [per-worker admission control](./server_tuning#per-worker-admission-control) 時填入。會在所有存活的 worker 之間加總（`livesum`）。 |
 | `litellm_admission_queued_requests` | Gauge | 正在等待每個 worker 的 admission slot 的請求。會在所有存活的 worker 之間加總（`livesum`）。 |
 | `litellm_admission_rejected_requests_total` | Counter | 被 admission control 拒絕並帶有 `503` 的請求，依 `reason` 標記：`queue_full`（佇列在到達時已達上限）或 `queue_timeout`（等待 `admission_queue_timeout_seconds` 仍未取得 slot）。 |
@@ -335,6 +336,12 @@ LiteLLM 會從處理程序開始時測量延遲。如果請求在 handler 執行
 ```
 high in_flight_requests + high ALB TargetResponseTime → pod overloaded, scale out
 low  in_flight_requests + high ALB TargetResponseTime → delay is pre-ASGI (event loop blocking)
+```
+
+`litellm_event_loop_lag_seconds` 直接量測 event loop 阻塞。若它持續高於數百毫秒，即使 CPU 使用率看似很低，也請擴充。取得每個 pod 中最差的 worker：
+
+```promql
+max by (pod) (litellm_event_loop_lag_seconds)
 ```
 
 您也可以直接查看目前的值，而不必使用 Prometheus：
@@ -494,6 +501,8 @@ litellm_settings:
 | `litellm_deployment_cooled_down`             | LiteLLM 負載平衡邏輯將某個部署降溫的次數。標籤：`"litellm_model_name", "model_id", "api_base", "api_provider", "exception_status"` |
 | `litellm_deployment_successful_fallbacks`           | 從主要模型 -> 備援模型的備援請求成功次數。標籤：`"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
 | `litellm_deployment_failed_fallbacks`               | 從主要模型 -> 備援模型的備援請求失敗次數。標籤：`"requested_model", "fallback_model", "hashed_api_key", "api_key_alias", "team", "team_alias", "exception_status", "exception_class", "model_id"` |
+
+對於串流請求，兩個備援計數器都在備援的串流結束時移動，而不是開始時。串流完成、或用戶端停止讀取的備援，計入 `litellm_deployment_successful_fallbacks`。串流中途中斷、或在 `/v1/messages` 或 `/v1/responses` 上送給用戶端錯誤事件的備援，計入 `litellm_deployment_failed_fallbacks`。非串流請求在備援呼叫回傳時計數。
 
 ## 請求計數指標 {#request-counting-metrics}
 

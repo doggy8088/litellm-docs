@@ -357,6 +357,8 @@ policy_attachments:
 
 帶有 `strict-opt-in` 標籤的請求只會執行 `strict-guardrail`。沒有該標籤的請求只會執行 `standard-guardrail`，而且其在 `matched_via` 與 Policy Simulator 中的 `/policies/resolve` 會以前綴 `default:`（例如 `default:scope:*`）。預設附加仍會遵守 `teams`、`keys`、`models` 和 `tags`，因此 `teams: [finance], default: true` 只會套用於未匹配到其他任何條件的 finance 請求。沒有 `default` 的附加行為完全相同。
 
+預設只會為在同一個 hook 上執行的覆寫讓路。當兩個政策都是[管線](./policy_flow_builder.md)政策、其防護欄只在其管線的 `mode` 上執行時，`pre_call` 上的預設會為符合非預設 `post_call` 管線的請求保持開啟，因此加上自己輸出檢查的團隊仍保留預設的輸入檢查。沒有管線的政策視為在每個 hook 上執行，因此會關閉其範圍內的每個預設。若要繼續略過每個預設，也請把一個沒有管線的政策附加到覆寫的範圍。 <SinceVersion v="1.117.0" />
+
 同一欄位可由 `POST /policies/attachments` 接受、由 `GET /policies/attachments/list` 回傳，並在 Admin UI 的建立附加表單中以 Default 開關呈現，且在 Attachments 分頁中以 Default 欄位呈現。
 
 ## 政策流程建構器 {#policy-flow-builder}

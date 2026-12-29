@@ -183,6 +183,48 @@ lite claude --skip-verify --resume
 
 若要固定模型，請傳入代理程式自己的模型旗標（`lite claude --model my-proxy-model`、`lite codex -m my-proxy-model` 或 `lite copilot --model my-proxy-model`），或匯出代理程式會讀取的變數（Claude Code 為 `ANTHROPIC_MODEL` / `ANTHROPIC_SMALL_FAST_MODEL`，Copilot CLI 為 `COPILOT_MODEL`）；wrapper 會保留您已設定的任何內容。代理程式所要求的模型必須存在於 proxy 上，因為請求會送到 proxy 的 `/v1/messages`（Anthropic）或 `/v1/chat/completions` 與 `/v1/responses`（OpenAI）端點。
 
+若要對零設定、不使用 Docker 或資料庫的本機 proxy 執行，請把 `--local`（以及選填的 `--local-port <port>`）傳給 `lite claude`、`lite codex`、`lite opencode`、`lite copilot` 或 `lite up`。`lite` 會附加到已在執行的 `litellm --local` 執行個體，或在安裝了 `litellm[proxy]` 時自動啟動一個，並在未傳入 `--model` 時開啟互動式模型選擇器。請參閱[本機快速開始](./local_quick_start.md)。
+
+### 連接 Claude 訂閱 {#connect-a-claude-subscription}
+
+<SinceVersion v="1.117.0" />
+
+proxy 管理員可以用一個指令，把 Claude 訂閱作為模型加入 proxy。執行它的電腦上必須安裝 Claude Code。
+
+```bash
+lite claude connect
+```
+
+它會執行官方的 `claude setup-token`，透過您的瀏覽器讓您登入，把 token 以名為 `claude-subscription` 的 `claude_subscription` 憑證儲存在 proxy 上，並在其上加入三個模型：`claude-subscription-haiku`、`claude-subscription-sonnet` 與 `claude-subscription-opus`。當它無法讀取 token 時，會請您貼上它。傳入 `--paste` 可略過登入，改貼上在另一台電腦上以 `claude setup-token` 製作的 token。
+
+`connect` 與 `reconnect` 需要 `https://` proxy URL，因為 token 的作用如同密碼。純 `http://` 只適用於同一台電腦上的 proxy。
+
+```bash
+lite claude connect work --model claude-sonnet-5-6   # choose the name, and add a model under its own name instead
+lite claude status                                   # list subscriptions, their models and expiry
+lite claude reconnect work                           # replace the token, keep the models
+lite claude disconnect work                          # remove the credential and its models
+```
+
+`--model NAME` 會把名為 NAME 的 Claude 模型以該名稱加入，取代三個預設模型，而 `--model NAME=CLAUDE_MODEL` 會在 NAME 之下加入另一個 Claude 模型，例如 `--model fast=claude-haiku-5-5`。重複此旗標可加入多個模型。以另一個名稱連接第二個帳戶以共用相同的模型名稱，router 會像其他部署一樣在它們之間負載平衡。
+
+自 `v1.117.0` 起，Anthropic 部署可以指定訂閱憑證，同時帶有自己的 API 金鑰。LiteLLM 會先使用訂閱。當 Anthropic 對訂閱回傳 429 時，請求會以部署的 API 金鑰再送出一次，訂閱會被略過，直到 429 的 `retry-after` 或 `anthropic-ratelimit-unified-reset` 標頭中的時間為止；兩者都不存在時略過 60 秒。一個萬用字元部署即可在兩者上涵蓋每個 Claude 模型。
+
+```yaml title="config.yaml"
+model_list:
+  - model_name: "anthropic/*"
+    litellm_params:
+      model: "anthropic/*"
+      api_key: os.environ/ANTHROPIC_API_KEY
+      litellm_credential_name: claude-subscription
+```
+
+只有 Anthropic 的 429 會把請求移到 API 金鑰；訂閱上的 401 或 5xx 會原樣回傳。暫停狀態保存在記憶體中，因此每個 proxy worker 會各自得知 429。
+
+token 有效期為一年，因此請在 `status` 顯示的到期日前執行 `reconnect`。`disconnect` 不會在 Anthropic 撤銷 token。請在您的 Claude 帳戶中撤銷它。
+
+把用戶端指向其中一個模型，例如 `lite claude --model claude-subscription-sonnet`。若要把這些詞之一作為提示詞傳給 Claude Code，請先放 `--`，例如 `lite claude -- status`。若要在不把 token 儲存在 proxy 上的情況下，以您自己的訂閱執行 Claude Code，請參閱[透過閘道的 Claude 訂閱](../tutorials/claude_code_gateway.md#claude-subscription)。
+
 ### `lite login` 憑證 {#the-lite-login-credential}
 
 由 `lite login` 發行的權杖是一個短效、每個工作階段各自獨立的代理程式憑證，而不是受管理的虛擬金鑰。它的範圍限定於您驗證時使用的使用者與團隊，會繼承該使用者與團隊的模型和預算，並且在 proxy 上的強制方式與同一團隊上的虛擬金鑰完全相同（防護欄、路由、記錄、支出）。支出會計入共用的團隊與使用者預算，因此執行多個代理程式（或多次登入）不會讓每個工作階段都有自己的預算；它們都會從同一份團隊與使用者額度中扣除，而且沒有獨立的每工作階段上限。

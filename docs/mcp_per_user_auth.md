@@ -38,7 +38,7 @@ curl -X POST "http://localhost:4000/v1/mcp/server/{server_id}/user-credential" \
 | 選項 | 由誰提供憑證 | 儲存位置 | 以何者為鍵 | 對沒有 `user_id` 的金鑰是否可用 |
 |---|---|---|---|---|
 | [每次請求標頭](#per-request-header-override) | 客戶端，每次請求都提供 | LiteLLM 中不會儲存 | 不適用 | 可以，於支援的驗證模式下 |
-| [具名帳戶](#named-accounts-on-a-server) (`additional_auth`) | proxy 管理員，每個帳戶設定一次 | LiteLLM 資料庫，已加密，或 `config.yaml` | 建立金鑰時所使用的帳戶 | 可以 |
+| [具名帳戶](#named-accounts-on-a-server) (`auth_profiles`) | proxy 管理員，每個帳戶設定一次 | LiteLLM 資料庫，已加密，或 `config.yaml` | 建立金鑰時所使用的帳戶 | 可以 |
 | [BYOK 伺服器](#byok-servers-per-user-api-keys) (`is_byok`) | 每位使用者，只需一次 | LiteLLM 資料庫，已加密 | `(user_id, server_id)` | 不行 |
 | [每位使用者的 env vars](#per-user-env-vars) (`env_vars` 搭配 `scope: user`) | 每位使用者，只需一次 | LiteLLM 資料庫，已加密 | `(user_id, server_id)` | 不行 |
 | [每位使用者的 OAuth](#per-user-oauth) (`auth_type: oauth2`、授權碼) | 每位使用者，透過 OAuth 流程 | LiteLLM 資料庫，已加密 | `(user_id, server_id)` | 不行 |
@@ -62,7 +62,7 @@ curl -X POST "http://localhost:4000/v1/mcp/server/{server_id}/user-credential" \
 
 <SinceVersion v="1.117.0" />
 
-伺服器可以在 `additional_auth` 中擁有多個具名的上游帳戶，而以 `object_permission.mcp_auth_profiles` 建立的金鑰，會以它所指定的帳戶身分呼叫該伺服器。該金鑰不需要 `user_id`。只有 proxy 管理員可以傳送 `additional_auth` 或 `mcp_auth_profiles`。
+伺服器可以在 `auth_profiles` 中擁有多個具名的上游帳戶，而以 `object_permission.mcp_auth_profiles` 建立的金鑰，會以它所指定的帳戶身分呼叫該伺服器。該金鑰不需要 `user_id`。只有 proxy 管理員可以傳送 `auth_profiles` 或 `mcp_auth_profiles`。
 
 每個帳戶都有一個 1 到 64 個字元的 `id`（英數字元、`_` 或 `-`），在伺服器上必須唯一（不區分大小寫），且 `default` 為保留字。靜態帳戶會將 `auth_type` 設定為 `api_key`、`bearer_token`、`basic`、`token` 或 `authorization`，並將其密鑰放在 `authentication_token` 中。OAuth 帳戶會設定 `auth_type: oauth2`，並搭配 `oauth2_flow: client_credentials`、`client_id`、`client_secret` 與 `token_url`（以及選用的 `scopes` 與 `token_endpoint_auth_method`）。伺服器最多可接受 256 個帳戶，且必須使用 HTTP 或 SSE 傳輸。BYOK、OpenAPI 與 `true_passthrough` 伺服器會拒絕它們。
 
@@ -76,7 +76,7 @@ curl -X POST "http://localhost:4000/v1/mcp/server" \
     "alias": "tickets",
     "url": "https://mcp.example.com/mcp",
     "transport": "http",
-    "additional_auth": [
+    "auth_profiles": [
       {"id": "build", "auth_type": "bearer_token", "authentication_token": "<BUILD_TOKEN>"},
       {"id": "ops", "auth_type": "api_key", "authentication_token": "<OPS_API_KEY>"}
     ]
@@ -96,9 +96,9 @@ curl -X POST "http://localhost:4000/key/generate" \
 
 `mcp_auth_profiles` 會將伺服器 ID 對應到帳戶 `id`。伺服器 ID 也必須出現在該金鑰的 `mcp_servers` 中，未知的帳戶會回傳 `400`。帳戶是在建立金鑰時選定的；`/key/update` 不會接受 `mcp_auth_profiles`。金鑰若未為某個伺服器設定項目，將使用伺服器自身的 `auth_type` 憑證。
 
-帳戶會以加密形式儲存。`PUT /v1/mcp/server` 上的 `additional_auth` 會取代清單，而未附帶密鑰傳送的帳戶會保留已儲存的密鑰。如果在金鑰仍指定某個帳戶時將其移除，該金鑰的工具呼叫將會失敗，直到帳戶被加回為止。
+帳戶會以加密形式儲存。`PUT /v1/mcp/server` 上的 `auth_profiles` 會取代清單，而未附帶密鑰傳送的帳戶會保留已儲存的密鑰。如果在金鑰仍指定某個帳戶時將其移除，該金鑰的工具呼叫將會失敗，直到帳戶被加回為止。
 
-在 `config.yaml` 中，具有 `additional_auth` 的伺服器必須固定其 [`server_id`](./mcp.md#pinning-server_id)，這是金鑰在 `mcp_auth_profiles` 中使用的 ID
+在 `config.yaml` 中，具有 `auth_profiles` 的伺服器必須固定其 [`server_id`](./mcp.md#pinning-server_id)，這是金鑰在 `mcp_auth_profiles` 中使用的 ID
 
 ```yaml title="config.yaml"
 mcp_servers:
@@ -106,7 +106,7 @@ mcp_servers:
     server_id: "tickets"
     url: "https://mcp.example.com/mcp"
     transport: "http"
-    additional_auth:
+    auth_profiles:
       - id: build
         auth_type: bearer_token
         authentication_token: os.environ/TICKETS_BUILD_TOKEN

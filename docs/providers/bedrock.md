@@ -1837,13 +1837,21 @@ GPT-5.6 及後續版本（`openai.gpt-5.6-*`、`openai.gpt-6-*`、`openai.gpt-6.
 | 在請求本文中使用 `requestMetadata`、`performanceConfig`、`serviceTier` 或 `outputConfig` | Converse | 這些 Converse 本文欄位會在 OpenAI 相容端點上被以格式錯誤的輸入拒絕 |
 | 在 `litellm_settings` 中設定 `bedrock_request_metadata_fields` | Converse，適用於每一個請求 | LiteLLM 只會將操作員的請求中繼資料寫入 Converse 本文 |
 | 以 Application inference profile ARN 作為模型 | Converse | LiteLLM 無法從 ARN 判斷其對應的前端模型 |
-| 在不含 `"supports_bedrock_runtime_chat_completions_tools_with_reasoning": true` 的成本 map（目前為 GPT-5.6、GPT-6 與 GPT-6.1 系列）中的模型上，搭配非 `"none"`（或未設定）的 `reasoning_effort` 函式 `tools` | Converse | AWS 僅在 `reasoning_effort` 為 `"none"` 時，才接受這些模型在 Chat Completions 上使用 function tools，而 GPT-6.1 根本不接受 `"none"`，因此其工具呼叫一律經由 Converse；GPT-OSS 與 Grok 帶有該旗標，且可在任何 effort 下使用工具 |
+| 搭配非 `"none"`（或未設定）`reasoning_effort` 的函式 `tools`，用在成本 map 中沒有 `"supports_bedrock_runtime_chat_completions_tools_with_reasoning": true` 的模型上（目前為 GPT-5.6、GPT-6 與 GPT-6.1 系列） | 非同步呼叫（proxy 與 `acompletion`）在模型於 `supported_endpoints` 列出 `/v1/responses` 時，走 bedrock-runtime 的原生 Responses API，首次出現在 `v1.117.0`；否則走 Converse | AWS 只在 `reasoning_effort` 為 `"none"` 時，才在 Chat Completions 上接受這些模型的函式工具，而 GPT-6.1 完全不接受 `"none"`，因此它的工具呼叫永遠不走 Chat Completions 路徑；GPT-OSS 與 Grok 帶有此旗標，在任何 effort 下都能使用工具。留在 Converse 的請求請參閱[搭配推理的函式工具](#function-tools-with-reasoning) |
 | 搭配 `"type": "json_object"` 的 `response_format`，無論是否有 LiteLLM 的 `response_schema` 鍵，適用於任何模型 | Converse | AWS 的 OpenAI 相容端點對 `json_object` 會回傳 400，除非某則訊息包含「json」一詞，因此 LiteLLM 保留 Converse 的處理方式：`response_schema` 會變成強制的 `json_tool_call` 工具，並回傳您要求的 JSON，而無 schema 的 `json_object` 則如同先前在 Converse 上的行為 |
 | JSON schema `response_format`（`{"type": "json_schema", ...}` 或 Pydantic model），在不含 `"supports_bedrock_runtime_chat_completions_response_format": true` 的成本 map 中的模型上（目前為 GPT-OSS） | Converse | AWS 在 Chat Completions 上接受 GPT-OSS 的 `response_format`，但最後仍只回傳自由文字，因此 LiteLLM 保留 Converse 的模擬方式（強制 `json_tool_call` 工具），以回傳您要求的 JSON；GPT-5.6 及更新版本與 Grok 帶有該旗標，並會原生強制 schema |
 | `stop` 序列 | Converse | Converse 會將 `stop` 轉送為 `stopSequences`，而 AWS 對這些模型會回傳 400，與此路由存在前相同；若原生送出，GPT-OSS 與 Grok 會將 `stop` 套用到其隱藏推理內容，並回傳空白內容，這比錯誤更糟 |
 | `top_k` 或 `additionalModelRequestFields` | Converse | 只有 Converse 會轉送這些模型特定欄位 |
 | `thinking` 區塊在 `/chat/completions` 上 | Converse | OpenAI 相容端點沒有 `thinking` 欄位；在 `/v1/messages` 上，LiteLLM 會將 `thinking` 對應到 `reasoning_effort`，而請求會維持原生 |
 | `bedrock/converse/<model>` | Converse | 因為您明確要求了它 |
+
+#### 搭配推理的函式工具 {#function-tools-with-reasoning}
+
+自 `v1.117.0` 起，非同步呼叫（proxy，或 SDK 中的 `acompletion`）若對這些模型之一傳送開啟推理的函式 `tools`，會送往 `https://bedrock-runtime.{region}.amazonaws.com/openai/v1/responses`，回應再轉回 Chat Completions 的形狀。較早版本會送往 Converse。這對讀取 Converse 形狀細節的呼叫者是重大變更：回應來自 AWS 的 Responses API 而非 Converse，且請求會以 `store: false` 與 `include: ["reasoning.encrypted_content"]` 送出，除非您設定 `store: true`，因此加密的推理內容會隨回應回傳。
+
+符合下列任一情況時，請求會留在 Converse：呼叫是同步的 `completion()`；模型名稱帶有區域路徑，或未在 `supported_endpoints` 列出 `/v1/responses`；請求使用舊版 `functions` 參數、非函式工具，或不符合 `[a-zA-Z0-9_-]{1,64}` 的函式名稱；它設定了大於 1 的 `n`、`seed`、`presence_penalty`、`frequency_penalty`、`logprobs`、`top_logprobs`、`logit_bias`、`modalities`、`audio`、`prediction`、`web_search_options` 或 `function_call`；它的 `extra_body` 帶有 `previous_response_id`、`instructions`、`prompt`、`max_output_tokens`、`prompt_cache_options.comparison_response_id`，或 Responses API 不接受的鍵；它傳入提供者專屬參數或 `aws_bedrock_client`；或 `reasoning_effort` 不是字串。上表其他 Converse 列仍優先適用。
+
+Bedrock 的 Responses 端點也會授權 `project/default` 資源，這是 Converse 從不檢查的。當權限範圍限於該模型與 inference profile 的主體在該資源上被拒絕時，LiteLLM 會把同一請求再送往 Converse 一次，因此這些主體仍可正常運作。
 
 在原生路由上您會看到：回應包含 AWS 自己的 `id` 與 `service_tier` 欄位，工具呼叫 id 也改為 AWS 自己的（GPT-5.6 及更新系列與 Grok 使用 `call_0`，GPT-OSS 使用 `chatcmpl-tool-...`），而不是 `tooluse_...`，`max_tokens` 會以 `max_completion_tokens` 送出，JSON schema `response_format` 會照您寫的方式傳送，`service_tier` 遵循[服務層級](#usage---service-tier)表格並以字串形式傳送層級，首次出現在 `v1.114.0-rc.1` <SinceVersion v="1.114.0" />（較早版本會照您寫的方式傳送），`n` 大於 1 不受支援（如同在 Converse），GPT-OSS 的推理會以 `reasoning_content` 回傳（LiteLLM 會將 AWS 回傳的行內 `<reasoning>...</reasoning>` 前綴拆出）且不含 Converse 專用的 `thinking_blocks` 欄位，訊息中的 `http(s)://` 圖片 URL 會由 LiteLLM 下載，並以 `data:` URL 內嵌送出，因為端點本身不會抓取遠端圖片，而 Grok 會捨棄 `reasoning_effort: "none"`（它總是會推理），同時 `low`、`medium`、`high` 與 `xhigh` 皆會照常傳送。
 

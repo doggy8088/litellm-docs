@@ -202,6 +202,7 @@ const sidebars = {
       items: [
         { type: "doc", id: "tutorials/openai_agents_sdk", customProps: { icon: "/img/integrations/openai.png" } },
         { type: "doc", id: "tutorials/claude_agent_sdk", customProps: { icon: "/img/integrations/anthropic.png" } },
+        { type: "doc", id: "tutorials/vercel_ai_sdk", label: "Vercel AI SDK (TypeScript)" },
         { type: "doc", id: "tutorials/copilotkit_sdk", customProps: { icon: "/img/integrations/copilotkit.png" } },
         { type: "doc", id: "tutorials/google_adk", customProps: { icon: "/img/integrations/google.png" } },
         { type: "doc", id: "tutorials/google_genai_sdk", customProps: { icon: "/img/integrations/google.png" } },
@@ -474,6 +475,7 @@ const sidebars = {
       items: [
         { type: "doc", id: "proxy/docker_quick_start", label: "Quickstart (Docker)" },
         { type: "doc", id: "proxy/quick_start", label: "Quickstart (litellm CLI)" },
+        { type: "doc", id: "proxy/local_quick_start", label: "Quickstart (Local / Coding Agents)" },
         { type: "doc", id: "proxy/keep_prices_up_to_date", label: "Keep Model Prices Up to Date" },
         { type: "doc", id: "benchmarks", label: "Benchmarks" },
         { type: "html", value: "Set up", className: "sidebar-group-label", defaultStyle: true },

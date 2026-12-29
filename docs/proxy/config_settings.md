@@ -277,6 +277,7 @@ router_settings:
 | callbacks | strings 陣列 | `[]` | 回呼清單 - 會在成功與失敗時執行 [Doc Proxy logging callbacks](logging), [Doc Metrics](prometheus) |
 | service_callback | object 陣列 | `[]` | 系統健康監控 - 會在指定服務上記錄 redis、postgres 失敗（例如 datadog、prometheus）[Doc Metrics](prometheus) |
 | turn_off_message_logging | boolean | `false` | 若為 true，會防止訊息與回應被記錄到回呼中，但請求中繼資料仍會被記錄。對於處理敏感資料時的隱私／合規性很有用 [Proxy Logging](logging) |
+| no_log_mode | string | `skip` | 傳送 `"no-log": true` 的請求會如何處理。`skip` 讓它不進入每個記錄 callback。`redact` 以遮罩提示詞與回應的方式記錄它，因此指標、追蹤與預算仍包含它。 <SinceVersion v="1.117.0" /> [Proxy Logging](logging#keep-metrics-and-spend-for-no-log-requests) |
 | modify_params | boolean | `false` | 若為 true，允許在請求送出到 LLM 提供者之前修改其參數 |
 | reasoning_effort_rounding | string | `up` | 請求的 `reasoning_effort` 如何對應到部署在 `model_info.reasoning_effort_levels` 中宣告的等級。`up` 會傳送至少與請求一樣強的最弱已宣告等級，`down` 則傳送至多與請求一樣強的最強已宣告等級。部署自身的 `model_info.reasoning_effort_rounding` 優先於此設定。<SinceVersion v="1.108.0" /> [進一步文件](../reasoning_content#reasoning-effort-levels) |
 | enable_preview_features | boolean | `false` | 若為 true，會啟用預覽功能 - 例如支援串流的 Azure O1 Models。|
@@ -571,6 +572,15 @@ router_settings:
 | name | string | 顯示於 worker 選擇器中的顯示名稱。必要 |
 | url | string | worker 執行個體的完整 URL，必須以 `http://` 或 `https://` 開頭。必要 |
 
+### logging_settings - 參考 {#logging_settings---reference}
+
+<SinceVersion v="1.117.0" /> 用於每個 facility 的記錄層級與結構化存取記錄的頂層鍵。請參閱[每個 facility 的記錄層級](./debugging#per-facility-log-levels)。
+
+| 名稱 | 類型 | 預設值 | 說明 |
+|------|------|---------|-------------|
+| level | string | unset | <SinceVersion v="1.117.0" /> 每個沒有自己層級的 facility 的層級：`DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`。未設定時保留 `LITELLM_LOG` 與 `--debug` 給出的層級 |
+| facilities | dict | `{}` | <SinceVersion v="1.117.0" /> 每個 facility 的層級。鍵為 `access`、`database`、`proxy`、`router`、`sdk` 與 `server`。給 `access` 一個層級會開啟結構化存取記錄 |
+
 ### scim_settings - 參考 {#scim_settings---reference}
 
 SCIM 2.0 佈建行為的頂層鍵。請參閱 [LiteLLM 的 SCIM](../tutorials/scim_litellm.md#map-scim-username-to-user_id-microsoft-entra-id)。
@@ -587,6 +597,15 @@ SCIM 2.0 佈建行為的頂層鍵。請參閱 [LiteLLM 的 SCIM](../tutorials/sc
 `router_settings` 上的設定會覆寫 `litellm_settings` 上的設定。
 
 :::
+
+proxy 管理員可以用 `PATCH /router/settings` 變更執行中 proxy 上已儲存的 router 設定。主體只接受 `router_settings`，未列出的設定保持不變，任何其他設定區段都會回傳 422。它需要資料庫，如 `POST /config/update` 一樣。 <SinceVersion v="1.117.0" />
+
+```bash
+curl -X PATCH "http://localhost:4000/router/settings" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"router_settings": {"num_retries": 1}}'
+```
 
 ```yaml
 router_settings:
@@ -1469,6 +1488,7 @@ router_settings:
 | LITELLM_ENABLE_EXPERIMENTAL_SPEND_RECONCILIATION | <SinceVersion v="1.114.2" /> 設定為 `true` 可啟用[提供者成本核對](./spend_capture_rate.md)，包括 `GET /spend/capture_rate`、排程的 `spend_capture_rate_check` 作業、其 Prometheus gauge，以及 Usage 頁面分頁。從程序環境或託管密鑰管理員讀取（最多每分鐘輪詢一次）；無法從 Admin UI 切換。**預設為 false**
 | LITELLM_EVENT_LOOP | <SinceVersion v="1.109.0" /> proxy 在預設 Uvicorn 伺服器上執行的事件迴圈。`uvloop` 是 Linux 和 macOS 上的預設。設為 `asyncio` 可改為在標準程式庫 asyncio 迴圈上執行，例如為了排除 uvloop 是 worker 崩潰的原因。任何其他值會保持 uvloop，且 Windows 一律使用 Uvicorn 自己的預設。`--run_hypercorn` 一律在 asyncio 上執行，而 `--run_gunicorn` 和 `--run_granian` 會選擇自己的迴圈並忽略此變數。在 v1.108.x 上不可用。[文件](./server_tuning#event-loop)
 | LITELLM_FAVICON_URL | LiteLLM UI favicon 的自訂 URL。設定後會覆寫預設 favicon
+| LITELLM_GATEWAY_URL | <SinceVersion v="1.115.0" /> Admin UI 在您建立金鑰後顯示為 Gateway URL 的 base URL，並用於該對話框中 agent 說明的每個端點（首次出現在 `v1.115.0-rc.1`）。當使用者把請求送往與提供 Admin UI 的主機不同的主機時設定它，例如專用的 admin 主機名稱。它接受一個 URL。未設定時，對話框顯示 Admin UI 用來存取 proxy 的位址 |
 | LITELLM_GEMINI_DEFAULT_MAX_OUTPUT_TOKENS | <SinceVersion v="1.108.0" /> 對於未傳送輸出限制的 Gemini 聊天完成、文字完成或 Responses API 請求（透過 proxy 或 Python SDK，在 Google AI Studio 或 Vertex AI（Gemini Enterprise Agent Platform）上）的輸出 token 預算。在會回傳 continuation token 的模型上，例如 Gemini 4 Argon，[長輸出](/blog/gemini-4-argon#long-outputs) 會越過 Google 的單次請求上限持續進行，直到它用完為止，在其他模型上則是單純的輸出限制。上限為成本對照表中模型的 `max_output_tokens`，或當部署自己的 `model_info.max_output_tokens` 較低時以其為準。不適用於：成本對照表中缺少的模型，或在其中被列為聊天模型以外類型的模型（例如圖片模型）；其成本對照表條目在 `supported_output_modalities` 中未包含文字的聊天模型（例如 Lyria 音樂模型）；`modalities` 要求文字以外任何內容的請求；`extra_body` 欄位含有 snake_case `generation_config` 的請求；以 `continuation_token` 繼續的請求；要求 `max_tokens` 的 `/v1/messages`；`gemini/` 或 `vertex_ai/` 模型上的原生 `:generateContent` 路由；或 Vertex AI 批次工作。請求已帶有的任何輸出限制會優先，例如它自己的 `max_tokens`、`max_completion_tokens` 或 `max_output_tokens`，或部署的 `litellm_params.max_tokens`。零、負數或不是整數的值視為未設定。低於模型自身單次請求限制的值會讓較短的答案更早被截斷，且 thinking tokens 也會計入它。較大的值會讓非串流請求執行與答案一樣長的時間，可能超過用戶端的逾時。它限制的是輸出 tokens，不是成本，因為每次 continuation 請求都會再次傳送提示。預設為未設定
 | LITELLM_GLOBAL_MAX_PARALLEL_REQUEST_RETRIES | LiteLLM 平行請求的最大重試次數
 | LITELLM_GLOBAL_MAX_PARALLEL_REQUEST_RETRY_TIMEOUT | LiteLLM 平行請求重試的逾時時間
@@ -1518,6 +1538,7 @@ router_settings:
 | LITELLM_OTEL_BAGGAGE_METADATA_KEYS | <SinceVersion v="1.88.0" /> 以逗號分隔的允許清單，列出會提升到 OTEL v2 spans 上作為 `litellm.metadata.<key>` 的請求中繼資料鍵。預設為 `user_api_key_org_id,user_api_key_user_id,user_api_key_alias,user_api_key_end_user_id,requester_ip_address`。設定它會取代預設清單。對於呼叫者在請求主體的 `metadata` 中傳送的鍵，請使用 `requester_metadata.<key>`。也可在 config.yaml 的 `callback_settings.otel` 下透過 `baggage_metadata_keys` 設定。請參閱 [OpenTelemetry v2](/docs/observability/opentelemetry_v2#request-identity-on-every-span)。
 | LITELLM_OTEL_BAGGAGE_PROMOTED_KEYS | <SinceVersion v="1.88.0" /> 以逗號分隔的清單，列出會標記在請求中每個 OTEL v2 span 上的身分屬性。預設為 `litellm.team.id,litellm.team.alias,litellm.team.metadata,litellm.api_key.hash,gen_ai.request.model,litellm.provider.model`；也接受 `litellm.end_user.id`。設定它會取代預設清單。也可在 config.yaml 的 `callback_settings.otel` 下透過 `baggage_promoted_keys` 設定。請參閱 [OpenTelemetry v2](/docs/observability/opentelemetry_v2#request-identity-on-every-span)。
 | LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS | 以逗號分隔的允許清單，列出團隊已儲存 metadata 的子鍵，會以單一 JSON 屬性 `litellm.team.metadata` 提升到 OTEL v2 spans 上。預設為空，因此在每個子鍵明確列入允許清單之前，團隊的所有自由格式 metadata 都不會傳送到您的追蹤後端。也可在 config.yaml 的 `callback_settings.otel` 下透過 `baggage_team_metadata_keys` 設定。請參閱 [OpenTelemetry v2](/docs/observability/opentelemetry_v2#team-metadata)。
+| LITELLM_OTEL_SERVER_SPAN_METADATA_KEYS | <SinceVersion v="1.117.0" /> 以逗號分隔的 `spend_logs_metadata.<key>` 項目，在防護欄執行後複製到 OTEL v2 server span 上，形式為 `litellm.spend_logs_metadata.<key>`。預設為空。也可在 config.yaml 中以 `callback_settings.otel` 底下的 `server_span_metadata_keys` 設定。請參閱 [Server span 上的支出記錄 metadata](/docs/observability/opentelemetry_v2#spend-logs-metadata-on-the-server-span)。 |
 | LITELLM_ENABLE_PYROSCOPE | 若為 true，則啟用 Pyroscope CPU profiling。設定檔會傳送至 PYROSCOPE_SERVER_ADDRESS。預設關閉。請參閱[Pyroscope profiling](/docs/proxy/pyroscope_profiling)。
 | LITELLM_ENABLE_TEAM_STALE_ALIAS_BYPASS | 當 `true` 時，若團隊的舊版 `model_aliases` 項目將公開模型名稱對應至內部 `model_name_<team_id>_<uuid>` 部署，在公開名稱已有團隊範圍的同層部署時，前置呼叫處理可略過該重寫——因此負載平衡 / `order` 會在同層部署間套用。為向後相容，預設為 `false`。請參閱[團隊範圍模型與舊版別名](./load_balancing#team-scoped-models-and-legacy-model_aliases)。當偵測到過期別名且此旗標為關閉時，proxy 可能會記錄一次性警告。
 | PYROSCOPE_APP_NAME | 回報給 Pyroscope 的應用程式名稱。當 LITELLM_ENABLE_PYROSCOPE 為 true 時為必要。無預設值。

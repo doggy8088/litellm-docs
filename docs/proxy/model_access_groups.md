@@ -252,6 +252,10 @@ curl -i http://localhost:4000/v1/chat/completions \
 </TabItem>
 </Tabs>
 
+### 團隊管理員與存取群組 {#team-admins-and-access-groups}
+
+團隊管理員只有在該群組中沒有團隊以外的模型時，才能透過 `model_info.access_groups` 把團隊模型加入存取群組。他們團隊自己的群組與新的群組名稱都可以使用。加入一個已有 proxy 全域模型或其他團隊模型的群組，會回傳 HTTP 403，`param: "access_groups"`，必須改由 proxy 管理員把模型加入該群組。對團隊管理員而言，`access_groups` 必須是群組名稱的清單。保留或移除模型既有的群組永遠允許。
+
 ## 透過 API 管理存取群組 {#managing-access-groups-via-api}
 
 :::warning[僅限資料庫模型]
