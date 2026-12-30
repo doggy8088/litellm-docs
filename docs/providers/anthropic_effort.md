@@ -325,6 +325,30 @@ litellm.completion(model="anthropic/claude-opus-4-6", messages=messages, reasoni
 
 Claude Opus 4.6、Sonnet 4.6，以及 Opus 4.5 都支援 effort 參數。與其他模型一起使用時，可能會導致該參數被忽略或產生錯誤。
 
+### 以 `drop_params` 捨棄不受支援的 effort {#dropping-an-unsupported-effort-with-drop_params}
+
+未設定 `drop_params` 時，模型不支援的 effort 會以 400 失敗，來源可能是 LiteLLM（模型缺少的等級，例如 Sonnet 4.6 上的 `xhigh`），也可能是 Anthropic（完全不支援 effort 的模型，例如 Haiku 4.5）。在呼叫上、部署的 `litellm_params` 中或全域設定 `drop_params` 後，LiteLLM 會省略 effort 並傳送其餘請求；若已設定 `output_config.format`，則會保留它。這可讓從支援 effort 的模型備援到不支援 effort 的模型時成功。
+
+```python keep-model-ids
+# effort 被捨棄，請求成功
+litellm.completion(
+    model="anthropic/claude-haiku-4-5",
+    messages=messages,
+    output_config={"effort": "low"},
+    drop_params=True,
+)
+
+# Sonnet 4.6 上 xhigh 被捨棄，請求成功
+litellm.completion(
+    model="anthropic/claude-sonnet-4-6",
+    messages=messages,
+    output_config={"effort": "xhigh"},
+    drop_params=True,
+)
+```
+
+對於 LiteLLM 不知道其模型名稱的部署，請在其 `litellm_params` 中將 `base_model` 設為其背後的 Claude 模型。呼叫層級或部署層級的 `drop_params` 接著會以該模型判斷要保留哪些 effort 等級。這適用於 Anthropic、Azure AI、Bedrock Invoke 與 Vertex AI。
+
 ## 相關功能 {#related-features}
 
 - [延伸思考](/docs/reasoning_content) - 控制 Claude 的推理流程

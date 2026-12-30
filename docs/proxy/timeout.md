@@ -366,6 +366,85 @@ print(response)
 </TabItem>
 </Tabs>
 
+### 總逾時 - 每個請求 {#total-timeout---per-request}
+
+<SinceVersion v="1.110.0" />
+
+本節談的是 proxy。在 Python SDK 中，`Router.acompletion` 不會套用 `total_timeout`，只是把它傳給提供者，而提供者可能會拒絕它。
+
+`timeout` 限制的是對提供者的一次呼叫，因此重試、重試退避、防護欄與內容審核檢查很容易就遠超過這個時間。`total_timeout` 改為限制整個請求：您可以把它放在請求本文中，或在無法變更本文時設定 `x-litellm-total-timeout` 標頭。兩者同時存在時以標頭優先，此時本文的值會被忽略（即使它無效）。此值是秒數（或包含秒數的字串），且必須為正數且有限。任何其他值（包括 `0`、`null` 或 `"ten"`）都會回傳 `400`。
+
+它適用於非串流的 `/v1/chat/completions`、`/v1/messages` 與 `/v1/responses` 請求，以及 proxy 對它們的其他路徑（例如 `/chat/completions`、`/openai/deployments/{model}/chat/completions`、`/responses`、`/openai/v1/responses`、`/cursor/chat/completions`）。`/openai/v1/chat/completions` 的 OpenAI 直通不在此列，會把該欄位傳給 OpenAI。沒有該欄位的請求與先前完全相同，該欄位也不會影響 `timeout`、`stream_timeout` 或部署自己的逾時（這些一如既往，會在總時間內限制每一次個別的提供者呼叫）。
+
+預算從請求通過驗證時開始，到回應準備好傳送時結束。它涵蓋呼叫前 hooks、發生的所有重試與備援、重試之間的等待、呼叫期間進行的內容審核檢查，以及呼叫後 hooks。驗證身分、讀取請求本文與把回應傳送給用戶端都在預算之外。超過預算的呼叫前 hook 會像其他任何步驟一樣被截斷。唯一的例外是預設的速率限制檢查，它會完成已開始的配額保留，以便釋放該保留，而 `408` 會緊接在其後回傳。
+
+當預算耗盡時，proxy 會取消上游呼叫並回應 `408`：
+
+```json
+{"error": {"message": "the request did not finish within its total_timeout of 2.0s", "type": "timeout", "param": "total_timeout", "code": "408"}}
+```
+
+在 `/v1/messages` 上，`408` 與 `400` 的拒絕會以 Anthropic 的錯誤格式回傳。超過自身 `timeout` 的提供者呼叫在這兩條路由上也會回應 `408`，因此您可以靠訊息中指明的 `total_timeout` 來區分兩者：
+
+```json
+{"type": "error", "error": {"type": "api_error", "message": "the request did not finish within its total_timeout of 2.0s"}}
+```
+
+必須等到超過預算的重試不會等待。以 `"total_timeout": 10`、`num_retries: 2`，以及只有一個部署、其上游以 `retry-after: 6` 回應 `503` 的模型群組為例。proxy 會在 6 秒時進行第一次重試，發現第二次 6 秒等待會在 10 秒之後才結束，於是立即回傳最後那個 `503`，而不是等到預算耗盡才回傳 `408`。proxy 在備援之前也會等完 `retry-after`，因此當該等待無法容納時，群組的備援也會被略過（`num_retries: 1` 時亦然）。`num_retries: 0` 的群組會立即備援。
+
+逾時之後，proxy 可能需要幾秒鐘來歸還已取消呼叫的速率限制保留與進行中計數、記錄失敗，然後執行任何失敗 hooks。因此 `408` 可能會在預算之後稍晚才到達。該清理時間不計入預算。LiteLLM 在支出追蹤中如何對逾時請求計費，取決於它停在哪裡。若停在呼叫提供者之前（例如在緩慢的呼叫前 hook 中），將不收取任何費用。若停在提供者仍在回應時，將以提示的估計成本計費。若停在提供者已回應之後（即內容審核檢查或呼叫後 hook 仍在進行時），將以提供者為該回應回報的金額計費。提供者對已取消呼叫的帳單可能與 LiteLLM 記錄的不同。
+
+串流與背景請求不受限制。在 `"stream": true` 請求或 `"background": true` 的 Responses 請求本文中帶 `total_timeout` 會回傳 `400`。大多數其他端點不會套用它。有些端點會以 `400` 拒絕它（`/v1/embeddings`），有些會丟棄它（`/v1/moderations`），有些會把它傳給提供者，而提供者可能會拒絕它（`/v1/images/generations` 與提供者直通路由）。因此只把它傳送到上述三個端點。標頭在這些請求上不論其值都會被忽略，因此透過預設標頭在每次呼叫都設定 `x-litellm-total-timeout` 的用戶端，其串流請求仍能不受限制地通過。
+
+<Tabs>
+<TabItem value="body" label="請求本文">
+
+```shell
+curl http://0.0.0.0:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "what color is red"}],
+    "total_timeout": 10
+  }'
+```
+
+</TabItem>
+<TabItem value="header" label="標頭">
+
+```shell
+curl http://0.0.0.0:4000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "x-litellm-total-timeout: 10" \
+  -d '{
+    "model": "{{openai_small}}",
+    "messages": [{"role": "user", "content": "what color is red"}]
+  }'
+```
+
+</TabItem>
+<TabItem value="openai" label="OpenAI v1.0.0+">
+
+```python
+import openai
+
+client = openai.OpenAI(api_key="anything", base_url="http://0.0.0.0:4000", max_retries=0)
+
+response = client.chat.completions.create(
+    model="{{openai_small}}",
+    messages=[{"role": "user", "content": "what color is red"}],
+    extra_body={"total_timeout": 10},
+)
+```
+
+</TabItem>
+</Tabs>
+
+OpenAI 與 Anthropic SDK 預設會將 `408` 重試兩次，而那些重試中的每一次都是新請求，有自己的預算與自己的帳單。設定 `max_retries=0` 可讓呼叫者的整體等待留在預算內。這也會停用 SDK 對 `429` 與 `5xx` 回應的重試，因此當您想讓其他呼叫保留其重試時，只應在帶有預算的呼叫上以 `client.with_options(max_retries=0)` 設定它，或像範例那樣設定在用戶端上。
+
+
 ## 測試逾時處理  {#testing-timeout-handling}
 
 若要測試您的 retry/fallback 邏輯是否能處理逾時，您可以將 `mock_timeout=True` 設為測試用途。 

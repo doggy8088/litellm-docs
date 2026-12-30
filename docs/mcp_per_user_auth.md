@@ -96,6 +96,8 @@ curl -X POST "http://localhost:4000/key/generate" \
 
 `mcp_auth_profiles` 會將伺服器 ID 對應到帳戶 `id`。伺服器 ID 也必須出現在該金鑰的 `mcp_servers` 中，未知的帳戶會回傳 `400`。帳戶是在建立金鑰時選定的；`/key/update` 不會接受 `mcp_auth_profiles`。金鑰若未為某個伺服器設定項目，將使用伺服器自身的 `auth_type` 憑證。
 
+`GET /key/info` 與 `GET /key/list` 會將該對應以 `object_permission.mcp_auth_profiles` 的形式，回傳給 proxy 管理員或唯讀 proxy 管理員。其他所有呼叫者只會收到不含該對應的回應。將金鑰送回 `/key/update` 時，請勿包含 `mcp_auth_profiles`。
+
 帳戶會以加密形式儲存。`PUT /v1/mcp/server` 上的 `auth_profiles` 會取代清單，而未附帶密鑰傳送的帳戶會保留已儲存的密鑰。如果在金鑰仍指定某個帳戶時將其移除，該金鑰的工具呼叫將會失敗，直到帳戶被加回為止。
 
 在 `config.yaml` 中，具有 `auth_profiles` 的伺服器必須固定其 [`server_id`](./mcp.md#pinning-server_id)，這是金鑰在 `mcp_auth_profiles` 中使用的 ID

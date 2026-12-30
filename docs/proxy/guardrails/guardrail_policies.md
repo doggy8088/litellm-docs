@@ -1,13 +1,13 @@
 ---
 title: "適用於團隊、金鑰與模型的防護欄政策"
-sidebar_label: "[Beta] 防護欄政策"
+sidebar_label: "防護欄政策"
 description: "在 LiteLLM AI 閘道上將防護欄分組為政策，並全域、依模型或依團隊或金鑰（Enterprise）附加，支援繼承與預設值。"
 ---
 import Image from '@theme/IdealImage';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# [Beta] 防護欄政策 {#beta-guardrail-policies}
+# 防護欄政策 {#guardrail-policies}
 
 使用政策來分組防護欄，並控制哪些防護欄會針對特定團隊、金鑰或模型執行。
 

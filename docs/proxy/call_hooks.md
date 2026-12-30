@@ -414,6 +414,8 @@ class CustomHeaderLogger(CustomLogger):
 proxy_handler_instance = CustomHeaderLogger()
 ```
 
+Proxy 會在送出前清理它回傳的標頭。非字串值（例如 `{"x-callback-count": 5}`）會以其字串形式送出，因此 `None` 會以字串 `None` 送出。標頭名稱會以小寫送出，並以不區分大小寫的方式比對。因此若兩個回呼分別回傳 `Retry-After` 與 `retry-after`，回應中只會有一行 `retry-after`，值來自第二個回呼。回呼標頭也會取代 Proxy 自身同名的標頭。`Set-Cookie` 保留其拼寫，因為一個回應可以包含多個 cookie。任何名稱或值不是 HTTP 能承載的標頭（例如值中含有換行）會直接被捨棄。
+
 ## 進階 - 依呼叫者隱藏模型列表中的模型 {#advanced---hide-models-from-the-model-listing}
 
 `async_pre_call_hook` 可以在請求時拒絕某個模型，但該模型仍會顯示在 `GET /v1/models` 中，因此用戶端的模型選擇器會列出之後才以 403 失敗的項目。`async_filter_listed_models` 補上了這個缺口。它會在模型列表路由上執行，使用呼叫者原本會看到的模型名稱，並回傳要保留的子集合。隨附於 [PR #43027](https://github.com/BerriAI/litellm/pull/43027)

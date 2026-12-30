@@ -1,8 +1,8 @@
 ---
-title: "LiteLLM v1.116.0rc1 新增 Google Cloud 上的 Claude 並修復 pip Admin UI"
-description: "新增 Google Cloud 上的 Claude、具帳號備援的 Claude 訂閱 OAuth 與啟動時 salt key 輪替，並還原 pip 安裝的 Admin UI。"
-slug: "v1-116-0-rc-1"
-date: 2026-12-23T05:52:02
+title: "LiteLLM v1.116.0 新增 Google Cloud 上的 Claude 與代理程式記憶體"
+description: "新增 Google Cloud 上的 Claude、具內容搜尋的 beta 代理程式記憶體、具帳號備援的 Claude 訂閱 OAuth 與啟動時 salt key 輪替。"
+slug: "v1-116-0"
+date: 2026-12-29T23:56:17
 authors:
   - name: Krrish Dholakia
     title: CEO, LiteLLM
@@ -33,26 +33,26 @@ docker run \
 -e DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<dbname> \
 -e STORE_MODEL_IN_DB=True \
 -p 4000:4000 \
-docker.litellm.ai/berriai/litellm:1.116.0-rc.1
+docker.litellm.ai/berriai/litellm:1.116.0
 ```
 
 </TabItem>
 <TabItem value="pip" label="Pip">
 
 ```bash
-pip install 'litellm[proxy]==1.116.0rc1'
+pip install 'litellm[proxy]==1.116.0'
 ```
 
 </TabItem>
 </Tabs>
 
-此版本發佈為 [`ghcr.io/berriai/litellm:v1.116.0-rc.1`](https://github.com/BerriAI/litellm/pkgs/container/litellm)。請參閱 [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.116.0-rc.1) 與完整的 [releases 頁面](https://github.com/BerriAI/litellm/releases)。
+此版本發佈為 [`ghcr.io/berriai/litellm:v1.116.0`](https://github.com/BerriAI/litellm/pkgs/container/litellm)。請參閱 [GitHub release](https://github.com/BerriAI/litellm/releases/tag/v1.116.0) 與完整的 [releases 頁面](https://github.com/BerriAI/litellm/releases)。
 
-發佈的 GitHub 標籤為 `v1.116.0-rc.1`。本說明將它與前一個 release candidate `v1.115.0-rc.2` 比較。已回溯移植到 1.115 發行線並已在 `v1.115.0` 出貨的變更予以省略。此版本新增四個資料庫遷移，用於 artifact 留言與代理程式記憶體。`v1.116.0-rc.1` 標籤指向 [`60aa2ce`](https://github.com/BerriAI/litellm/commit/60aa2ce0ee369bde6d7f666ca9545b3f64d66175)。
+本說明將 `v1.116.0` 與 [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) 比較，並省略 `v1.115.0` 已出貨的變更。在 rc.1 之後加入發行線的變更位於[在 v1.116.0-rc.1 切版後納入](#included-after-the-v11160-rc1-cut)。此版本新增四個資料庫遷移，用於 artifact 留言與代理程式記憶體。`v1.116.0` 標籤指向 [`ebddb94`](https://github.com/BerriAI/litellm/commit/ebddb944097ff8699a4b6c9478b7f08287c2cbcb)。
 
 :::danger 破壞性變更
 
-自最新穩定版 [`v1.115.0`](https://github.com/BerriAI/litellm/releases/tag/v1.115.0) 以來，升級時需要採取行動的變更。
+自 [`v1.115.0`](/release_notes/v1.115.0/v1-115-0) 以來，升級時需要採取行動的變更。
 
 **設有自訂價格的部署現在會以提供者回傳的總成本計費（若提供者有回傳）。**設定 `litellm_settings.custom_pricing_overrides_provider_returned_cost: true` 可繼續以您的自訂價格計費。請參閱 [PR #59332](https://github.com/BerriAI/litellm/pull/59332)。
 
@@ -66,20 +66,46 @@ pip install 'litellm[proxy]==1.116.0rc1'
 
 如果您從 `v1.115.0` 之前的版本升級，也請閱讀 [v1.115.0 破壞性變更](/release_notes/v1.115.0/v1-115-0)。
 
+每個 [`v1.115.1`](/release_notes/v1.115.1/v1-115-1) 中的變更也都在 `v1.116.0` 中。{/* keep-version-note */}
+
 ## 重點摘要 {#key-highlights}
 
-`v1.116.0rc1` 是 1.116.0 目前的 release candidate。
-
 - **其他提供者**：新增 Anthropic 管理的 Google Cloud 上 Claude（`claude.googleapis.com`）提供者 - [PR #57694](https://github.com/BerriAI/litellm/pull/57694)
-- **Anthropic**：為 Anthropic 部署新增 Claude 訂閱 OAuth 憑證，並具備帳號備援 - [PR #59837](https://github.com/BerriAI/litellm/pull/59837)、[PR #59895](https://github.com/BerriAI/litellm/pull/59895)
-- **部署**：修復 pip 安裝時 `/ui` 回傳 404 的問題，原因是 PyPI wheel 出貨時未包含 Admin UI，此問題自 v1.114.0 起發生 - [PR #60755](https://github.com/BerriAI/litellm/pull/60755)
-- **部署**：新增啟動時以 `LITELLM_MIGRATE_FROM_SALT_KEY` 輪替 `LITELLM_SALT_KEY`，並保留已儲存的憑證 - [PR #58756](https://github.com/BerriAI/litellm/pull/58756)
+- **Anthropic**：為 Anthropic 部署新增 Claude 訂閱 OAuth 憑證，並具備帳號備援。請使用官方 Claude Code 用戶端，因為在測試中，一般 HTTP 請求得到了 429 - [PR #59837](https://github.com/BerriAI/litellm/pull/59837)、[PR #59895](https://github.com/BerriAI/litellm/pull/59895)
+- **Anthropic**：新增 Anthropic API 上 `claude-opus-5-6` 與 `claude-sonnet-5-6` 的定價與限制 - [PR #60229](https://github.com/BerriAI/litellm/pull/60229)
+- **Anthropic**：修復 Claude 在文字後再次思考、然後呼叫工具時出現的 400 `Invalid signature in thinking block` - [PR #60994](https://github.com/BerriAI/litellm/pull/60994)、[PR #61090](https://github.com/BerriAI/litellm/pull/61090)、[PR #61320](https://github.com/BerriAI/litellm/pull/61320)
+- **部署**：新增啟動時以 `LITELLM_MIGRATE_FROM_SALT_KEY` 輪替 `LITELLM_SALT_KEY`，並保留已儲存的憑證。[請先停止每一個 proxy 執行個體](/docs/proxy/master_key_rotations#rotating-the-salt-key)，因為不支援滾動式重新啟動 - [PR #58756](https://github.com/BerriAI/litellm/pull/58756)
 - **代理程式**：新增具內容搜尋與原生 MCP 工具的 beta 記憶體，並與 `/v1/memory` 並行 - [PR #59860](https://github.com/BerriAI/litellm/pull/59860)、[PR #60050](https://github.com/BerriAI/litellm/pull/60050)
+- **其他**：新增閱讀器中 artifact 的串接留言，代理程式可以閱讀、處理與解決它們 - [PR #59871](https://github.com/BerriAI/litellm/pull/59871)、[PR #60049](https://github.com/BerriAI/litellm/pull/60049)
 - **記錄與可觀測性**：新增透過 OTLP 推送 proxy 運作指標，作為多 worker Prometheus 抓取的替代方案 - [PR #57416](https://github.com/BerriAI/litellm/pull/57416)
 - **防護欄**：新增在已設定的防護欄初始化失敗時拒絕啟動 proxy 的選項 - [PR #56623](https://github.com/BerriAI/litellm/pull/56623)
 - **Messages API**：修復 `/v1/messages` 上強制網路搜尋重複執行直到迴圈上限，並計費約 3 倍輸入 token 的問題 - [PR #58672](https://github.com/BerriAI/litellm/pull/58672)
-- **路由與備援**：修復在 `model_group_alias` 中對應的 `-latest` 名稱回傳 400，或命中並計費錯誤模型的問題，此問題自 v1.114.0 起發生 - [PR #59338](https://github.com/BerriAI/litellm/pull/59338)
-- **防護欄**：修復 Presidio `output_parse_pii` 將串流 chat 回應扣留到生成完成為止的問題 - [PR #58821](https://github.com/BerriAI/litellm/pull/58821)
+
+## 在 v1.116.0-rc.1 切版後納入 {#included-after-the-v11160-rc1-cut}
+
+- **Anthropic**：新增 Anthropic API 上 `claude-opus-5-6` 與 `claude-sonnet-5-6` 的定價與限制 - [PR #60229](https://github.com/BerriAI/litellm/pull/60229)
+- **Anthropic**：修復 Claude 在文字後再次思考、然後呼叫工具時出現的 400 `Invalid signature in thinking block` - [PR #60994](https://github.com/BerriAI/litellm/pull/60994)、[PR #61090](https://github.com/BerriAI/litellm/pull/61090)、[PR #61320](https://github.com/BerriAI/litellm/pull/61320)
+- **Anthropic**：修復重新傳送的 Claude 回合在文字後思考時出現的 400（透過第二個 proxy 或在串流被截斷後），此問題自 v1.115.1 起發生 - [PR #61642](https://github.com/BerriAI/litellm/pull/61642)、[PR #61861](https://github.com/BerriAI/litellm/pull/61861)
+- **Anthropic**：修復壓縮攔截縮短歷程時，思考回合後續請求出現的 400，此問題自 v1.116.0-rc.1 起發生 - [PR #61271](https://github.com/BerriAI/litellm/pull/61271)
+- **AWS Bedrock**：修復 Converse 上 Claude 在文字後再次思考、然後呼叫工具時出現的 400 `Invalid signature in thinking block` - [PR #61118](https://github.com/BerriAI/litellm/pull/61118)、[PR #61365](https://github.com/BerriAI/litellm/pull/61365)
+- **AWS Bedrock**：修復 Converse 上 Claude 回合在 thinking 區塊前方有提示快取文字時出現的 400，此問題自 v1.115.1 起發生 - [PR #61394](https://github.com/BerriAI/litellm/pull/61394)
+- **AWS Bedrock**：修復在 AWS 缺乏 `web_search` 的區域中，`/v1/responses` 帶 `web_search` 時出現的 400，`drop_params` 現在會丟棄該工具 - [PR #61254](https://github.com/BerriAI/litellm/pull/61254)、[PR #61514](https://github.com/BerriAI/litellm/pull/61514)、[PR #61651](https://github.com/BerriAI/litellm/pull/61651)、[PR #61770](https://github.com/BerriAI/litellm/pull/61770)
+- **Vertex AI 與 Gemini**：修復 Gemini 搜尋引用涵蓋非 ASCII 與多部分回答中錯誤文字的問題 - [PR #61733](https://github.com/BerriAI/litellm/pull/61733)、[PR #61855](https://github.com/BerriAI/litellm/pull/61855)、[PR #61978](https://github.com/BerriAI/litellm/pull/61978)
+- **Responses API**：修復在 `/v1/responses` 上使用 Claude 5.6 模型進行多步驟工具呼叫時出現的 400 `Invalid signature in thinking block` - [PR #60872](https://github.com/BerriAI/litellm/pull/60872)
+- **Responses API**：修復較舊 Claude 模型在程式碼執行或遠端 MCP 加上用戶端工具呼叫後，後續請求出現的 400，此問題自 v1.115.1 起發生 - [PR #61280](https://github.com/BerriAI/litellm/pull/61280)、[PR #61628](https://github.com/BerriAI/litellm/pull/61628)、[PR #61859](https://github.com/BerriAI/litellm/pull/61859)、[PR #61972](https://github.com/BerriAI/litellm/pull/61972)、[PR #62303](https://github.com/BerriAI/litellm/pull/62303)
+- **Responses API**：修復較舊 Claude 模型在 thinking 區塊之間寫入文字的已儲存工具對話出現的 400，此問題自 v1.115.1 起發生 - [PR #61715](https://github.com/BerriAI/litellm/pull/61715)、[PR #61870](https://github.com/BerriAI/litellm/pull/61870)
+- **Responses API**：修復用戶端（例如 Open WebUI）重新分組 thinking 與文字時，Claude 5.6 後續請求出現的 400 - [PR #61246](https://github.com/BerriAI/litellm/pull/61246)、[PR #61813](https://github.com/BerriAI/litellm/pull/61813)
+- **Responses API**：修復串流在文字後恢復推理時，將文字與推理合併到較早項目的問題 - [PR #61709](https://github.com/BerriAI/litellm/pull/61709)
+- **Responses API**：修復 Claude 網路搜尋串流使 OpenAI Python SDK 當機，以及檔案搜尋回答在一句話後被截斷的問題 - [PR #61670](https://github.com/BerriAI/litellm/pull/61670)、[PR #61848](https://github.com/BerriAI/litellm/pull/61848)
+- **MCP**：修復 Claude 4.x 上由 LiteLLM 執行的 MCP 工具在 Claude 於 thinking 區塊之間寫入文字時出現的 400，此問題自 v1.115.1 起發生 - [PR #61570](https://github.com/BerriAI/litellm/pull/61570)
+- **MCP**：修復 MCP 用戶端在每個請求傳送不同標頭時 worker 記憶體成長的問題，此問題自 v1.106.0 起發生 - [PR #62116](https://github.com/BerriAI/litellm/pull/62116)
+- **路由與備援**：修復 Responses 與 Messages 呼叫的 `silent_model` 副本遺失已記錄請求、標籤與 `anthropic-beta` 的問題，此問題自 v1.115.0 起發生 - [PR #61680](https://github.com/BerriAI/litellm/pull/61680)、[PR #61851](https://github.com/BerriAI/litellm/pull/61851)、[PR #61971](https://github.com/BerriAI/litellm/pull/61971)、[PR #62063](https://github.com/BerriAI/litellm/pull/62063)
+- **成本追蹤與定價**：修復橋接的 Gemini 與 Interactions 串流在得知成本之前就傳送 `x-litellm-response-cost` 的問題 - [PR #60183](https://github.com/BerriAI/litellm/pull/60183)、[PR #61473](https://github.com/BerriAI/litellm/pull/61473)、[PR #61753](https://github.com/BerriAI/litellm/pull/61753)
+- **效能**：修復重疊請求逐一讀取 HashiCorp Vault 與 CyberArk 機密的問題，此問題自 v1.115.0 起發生 - [PR #61667](https://github.com/BerriAI/litellm/pull/61667)
+- **部署**：修復開啟 PgBouncer 且資料庫使用者沒有密碼時，支出記錄收集器 sidecar 未啟動的問題，此問題自 v1.115.1 起發生 - [PR #61441](https://github.com/BerriAI/litellm/pull/61441)
+- **部署**：將綑綁的 PgBouncer 從 1.26.0 變更為 1.26.2，它會拒絕空密碼的登入 - [PR #61154](https://github.com/BerriAI/litellm/pull/61154)
+
+`Invalid signature in thinking block` 的修復與 PgBouncer 更新也出貨於 [`v1.114.3`](/release_notes/v1.114.3/v1-114-3) 與 [`v1.115.1`](/release_notes/v1.115.1/v1-115-1)。{/* keep-version-note */}
 
 ## 新模型／更新模型 {#new-models--updated-models}
 
@@ -609,4 +635,4 @@ pip install 'litellm[proxy]==1.116.0rc1'
 
 ## 完整變更記錄 {#full-changelog}
 
-https://github.com/BerriAI/litellm/compare/v1.115.0-rc.2...v1.116.0-rc.1
+https://github.com/BerriAI/litellm/compare/v1.115.0...v1.116.0

@@ -665,6 +665,7 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT="span_and_event"
 |---|---|
 | `gen_ai.response.id`, `gen_ai.response.model` | 成功時 |
 | `gen_ai.response.finish_reasons` | 成功時（字串陣列） |
+| `gen_ai.response.cached` | 回覆來自 LiteLLM 回應快取時為 `true`；快取未命中時不設定 |
 | `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` | 成功時 |
 | `gen_ai.input.messages`, `gen_ai.output.messages` | 啟用內容擷取時 |
 | `gen_ai.system_instructions` | 啟用內容擷取時，且存在 system prompt 時 |
@@ -692,7 +693,25 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT="span_and_event"
 
 **MCP tool-call span**：`gen_ai.operation.name=execute_tool`、`mcp.method.name`、`mcp.session.id`、`gen_ai.tool.name`、`litellm.mcp.server.name`、`litellm.call_id`、`litellm.cost.total`。`gen_ai.tool.call.arguments` 與 `gen_ai.tool.call.result` 與提示內容共用相同的內容擷取設定閘控。
 
-**Root HTTP server span**：HTTP semconv 鍵 `http.request.method`、`http.route`、`http.response.status_code`、`url.path`，由 FastAPI instrumentation 加上標記（不是 LiteLLM 的任何 mapper）。 它也帶有[每個 span 上的請求識別](#request-identity-on-every-span)屬性，以及您在 [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span) 中列出的任何 `spend_logs_metadata` 鍵。
+**Root HTTP server span**：HTTP semconv 鍵 `http.method`、`http.route`、`http.status_code`、`http.target`，由 FastAPI instrumentation 加上標記（不是 LiteLLM 的任何 mapper）。若要改用目前的 OpenTelemetry 名稱，請設定 [`OTEL_SEMCONV_STABILITY_OPT_IN=http`](#http-attribute-names)。此 span 也帶有[每個 span 上的請求識別](#request-identity-on-every-span)屬性，以及您在 [`server_span_metadata_keys`](#spend-logs-metadata-on-the-server-span) 中列出的任何 `spend_logs_metadata` 鍵。
+
+#### server span 上的 HTTP 屬性名稱 {#http-attribute-names}
+
+FastAPI instrumentation 預設使用較舊的 OpenTelemetry HTTP 名稱。在 proxy 上設定此變數並重新啟動，即可將 server span 切換為目前的名稱：
+
+```shell
+OTEL_SEMCONV_STABILITY_OPT_IN=http
+```
+
+| 預設 | 設定 `OTEL_SEMCONV_STABILITY_OPT_IN=http` 時 |
+|---|---|
+| `http.method` | `http.request.method` |
+| `http.status_code` | `http.response.status_code` |
+| `http.target` | `url.path` |
+| `http.scheme` | `url.scheme` |
+| `http.route` | `http.route` |
+
+新名稱會取代舊名稱，因此設定此變數時，請更新任何讀取舊名稱的查詢。此變數接受以逗號分隔的清單，因此請將 `http` 加入您已設定的任何值中。
 
 #### 哪些防護欄執行過 {#which-guardrails-ran}
 
@@ -1320,6 +1339,7 @@ Operator 篩選涵蓋 LiteLLM 管理的 OTel v2 exporter，包括通用 OTLP、L
 | `OTEL_ENVIRONMENT_NAME` | none | `deployment.environment` 資源屬性（例如 `production`）。 |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | 提示詞/回應擷取：`no_content`、`span_only`、`event_only`、`span_and_event`。 |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | 要從追蹤中排除的以逗號分隔路徑（子字串比對）。設為 `""` 可追蹤所有內容。 |
+| `OTEL_SEMCONV_STABILITY_OPT_IN` | none | 設為 `http`，即可在 server span 上使用目前的 HTTP 名稱，例如 `http.response.status_code`。請參閱 [HTTP 屬性名稱](#http-attribute-names)。 |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | 也發出 GenAI client 指標（持續時間、token 用量、成本、串流計時）。請參閱[指標](#metrics)。 |
 | `OTEL_METRIC_EXPORT_INTERVAL` | `5000` | 指標匯出的頻率，單位為毫秒。請參閱 [指標匯出的頻率](#how-often-metrics-are-exported)。 |
 | `LITELLM_OTEL_LEGACY_COMPAT` | `true` | 也發出舊版 Traceloop 金鑰名稱下的屬性。請參閱[屬性慣例](#attribute-conventions)。 |

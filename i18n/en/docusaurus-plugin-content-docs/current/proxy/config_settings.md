@@ -974,7 +974,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GALADRIEL_API_BASE | Base URL for Galadriel. Default is https://api.galadriel.com/v1
 | GDC_API_BASE | Base URL for GDC
 | GDC_API_KEY | API key for GDC
-| GIGACHAT_ACCESS_TOKEN | Pre-issued access token for GigaChat, used directly instead of exchanging credentials at `GIGACHAT_AUTH_URL`
+| GIGACHAT_ACCESS_TOKEN | Pre-issued access token for GigaChat which is used directly rather than having the credentials exchanged at `GIGACHAT_AUTH_URL`. A call that brings its own credentials (i.e. an `api_key` on the deployment or in the request which is different from the host's `GIGACHAT_CREDENTIALS`, `GIGACHAT_API_KEY`, `litellm.api_key` and `litellm.gigachat_key`, or its own `gigachat_access_token`) will authenticate using those instead.
 | GIGACHAT_API_BASE | Base URL for GigaChat
 | GIGACHAT_API_KEY | Credentials for GigaChat, read after `GIGACHAT_CREDENTIALS` and exchanged for an access token at `GIGACHAT_AUTH_URL`
 | GIGACHAT_AUTH_URL | OAuth token endpoint used to exchange GigaChat credentials for an access token. Defaults to the GigaChat production auth URL
@@ -1022,6 +1022,8 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OR_API_KEY | API key for OpenRouter, read after `OPENROUTER_API_KEY`
 | OVHCLOUD_API_BASE | Base URL for OVHcloud AI Endpoints
 | PARALLEL_AI_API_BASE | Base URL for the Parallel AI search provider
+| PARETO_API_BASE | Base URL for Pareto Inference. Default is https://api.paretoinference.com/v1 <SinceVersion v="1.117.0" />
+| PARETO_API_KEY | API key for Pareto Inference <SinceVersion v="1.117.0" />
 | PERPLEXITY_API_BASE | Base URL for Perplexity. Default is https://api.perplexity.ai
 | PG_VECTOR_API_BASE | Base URL for a pgvector vector store
 | PG_VECTOR_API_KEY | API key for a pgvector vector store
@@ -1280,7 +1282,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | GCE_METADATA_HOST | <SinceVersion v="1.109.0" /> Host, or host:port with no scheme, of the Google Cloud metadata server that `oidc/google/` secret references get ID tokens from. Google's client libraries read it too. Default is `metadata.google.internal`. [Doc on OIDC in a model's api_key](./model_management#using-oidc-as-a-models-api_key)
 | GCE_METADATA_TIMEOUT | <SinceVersion v="1.109.0" /> Seconds each read from the Google Cloud metadata server waits when a model's `api_key` is an `oidc/google/` secret reference. Google's client libraries read it too. Default is 3, which is also used when the value is not a positive number. [Doc on OIDC in a model's api_key](./model_management#using-oidc-as-a-models-api_key)
 | GOOGLE_SECRET_MANAGER_PROJECT_ID | Project ID for Google Secret Manager
-| GRACEFUL_SHUTDOWN_TIMEOUT | Seconds the proxy waits for in-flight requests to drain on shutdown (SIGTERM or the `/health/drain` preStop hook) before proceeding with teardown. **Default is 30**
+| GRACEFUL_SHUTDOWN_TIMEOUT | Seconds the proxy waits for in-flight requests to drain on shutdown (i.e. on receipt of a SIGTERM, SIGINT (such as one Ctrl-C) or the `/health/drain` preStop hook) before commencing teardown. An MCP tool call that completes within this window will return its result to the client, whilst idle MCP streams will close upon receipt of the signal. **Default is 30**
 | GCS_BATCH_BUCKET_NAME | GCS bucket used by Vertex AI files and batches. Takes precedence over GCS_BUCKET_NAME so batch data can live apart from the logging bucket
 | GCS_BUCKET_NAME | Name of the Google Cloud Storage bucket
 | GCS_MOCK | Enable mock mode for GCS integration testing. When set to true, intercepts GCS API calls and returns mock responses without making actual network calls. Default is false
@@ -1673,7 +1675,7 @@ Size for the total number of waiting requests across deployments and workers. Te
 | OTEL_METRIC_EXPORT_INTERVAL | <SinceVersion v="1.114.0" /> How often OpenTelemetry metrics are exported, in milliseconds. Default `5000`. A value that is not a finite number of at least `1000` keeps `5000` and logs a warning. See [OpenTelemetry v2](/docs/observability/opentelemetry_v2#how-often-metrics-are-exported).
 | OTEL_IGNORE_CONTEXT_PROPAGATION | When true, ignore parent span context propagation (inbound `traceparent` headers and any active span) so every LiteLLM trace is its own root. Default `false`
 | OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT | Controls whether prompts and completions are captured in OpenTelemetry traces. Accepts `NO_CONTENT` (default per spec), `SPAN_ONLY`, `EVENT_ONLY`, `SPAN_AND_EVENT`, or the boolean form (`true` maps to `EVENT_ONLY`, `false` to `NO_CONTENT`)
-| OTEL_SEMCONV_STABILITY_OPT_IN | Set to `gen_ai_latest_experimental` to emit spans following the latest [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/). Renames the LLM-call span to `{operation} {model}`, suppresses `raw_gen_ai_request`, adds `gen_ai.provider.name`, and consolidates events. Comma-separable per OTEL spec
+| OTEL_SEMCONV_STABILITY_OPT_IN | Set to `gen_ai_latest_experimental` to emit spans following the latest [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/). Renames the LLM-call span to `{operation} {model}`, suppresses `raw_gen_ai_request`, adds `gen_ai.provider.name`, and consolidates events. With OTel v2, `http` switches the server span to the current [HTTP attribute names](/docs/observability/opentelemetry_v2#http-attribute-names). Comma-separable per OTEL spec
 | USE_OTEL_LITELLM_REQUEST_SPAN | When `true`, the proxy emits a discrete `litellm_request` span per LLM call as a child of the `Received Proxy Server Request` span. Default `false` (changed in v1.81.0); LLM-call attributes are set directly on the proxy root span. See [Why don't I see a `litellm_request` span?](/docs/observability/opentelemetry_integration#why-dont-i-see-a-litellm_request-span)
 | DEBUG_OTEL | When `true`, prints OpenTelemetry exporter and span-creation diagnostics to stderr. Useful when traces aren't reaching your backend. Default `false`
 | PAGERDUTY_API_KEY | API key for PagerDuty Alerting

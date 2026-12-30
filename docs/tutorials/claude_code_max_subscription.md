@@ -56,7 +56,7 @@ claude
 
 傳送：**Reply with exactly Hello.**
 
-您應該會收到一句問候。在儀表板中開啟 **Logs**，在您的虛擬金鑰下找到成功的工作階段。開啟它以檢視模型、token 與成本。
+您應該會收到一句問候。在儀表板中開啟 **Logs**，在您的虛擬金鑰下找到成功的工作階段。開啟它以檢視模型與 token。當您的方案涵蓋該請求時，成本為 $0；請參閱[限制與計費](#attribution-and-cost)。
 
 ### 確認訂閱使用情況 {#seeing-which-requests-were-billed-to-a-seat}
 
@@ -64,30 +64,29 @@ claude
 
 ## 每位使用者的連線 {#per-user-connections}
 
-proxy 管理員也可以要求每位開發人員先連接自己的 Claude Code 用戶端，才轉送其訂閱流量。每個請求因此需要開發人員的虛擬金鑰、LiteLLM 核發的個人連線 token，以及 Claude Code 送出的訂閱登入。這需要具備資料庫的 proxy。
+proxy 管理員也可以要求每位開發人員先連接自己的 Claude Code 用戶端，才轉送其訂閱流量。每個請求因此需要開發人員的虛擬金鑰，以及 Claude Code 送出的訂閱登入。這需要具備資料庫的 proxy。
 
 以 proxy 管理員身分，開啟 **Models + Endpoints** > **LLM Credentials**，為 Anthropic 加入一個憑證，並選擇 **Claude Code per user**。名稱只能包含字母、數字、底線與連字號，憑證不持有 API 金鑰或其他值。
 
-每位開發人員以自己的 LiteLLM 使用者帳戶登入儀表板，在 **Your connections** 底下找到該憑證，並點選 **Connect**。連線 token 只會顯示一次。內部使用者可以連接，自 `v1.117.0` 起，以自己身分登入的 proxy 管理員與 org 管理員也可以。master key、UI 使用者名稱與密碼登入，以及唯讀角色會得到 HTTP 403，因為它們不是某一個人的帳戶。透過 API 的相同呼叫是 `POST /credentials/{credential_name}/user_connection`，帶開發人員的虛擬金鑰且無主體；它回傳 `connection_token` 與 `base_path`。
+每位開發人員以自己的 LiteLLM 使用者帳戶登入儀表板，在 **Your connections** 底下找到該憑證，並點選 **Connect**。內部使用者可以連接，自 `v1.117.0` 起，以自己身分登入的 proxy 管理員與 org 管理員也可以。master key、UI 使用者名稱與密碼登入，以及唯讀角色會得到 HTTP 403，因為它們不是某一個人的帳戶。透過 API 的相同呼叫是 `POST /credentials/{credential_name}/user_connection`，帶開發人員的虛擬金鑰且無主體；它回傳 `base_path`。較早的版本還會核發連線 token，每個請求都必須在 `x-litellm-claude-connection-token` 中傳送它。proxy 不再核發或檢查它，因此升級後請從 `ANTHROPIC_CUSTOM_HEADERS` 移除該標頭。
 
-以 `claude auth login` 登入，移除任何 API 金鑰、auth token 與 `apiKeyHelper` 覆寫，然後以分開兩行的兩個標頭，把 Claude Code 指向憑證的路由。對於名為 `personal` 的憑證：
+以 `claude auth login` 登入，移除任何 API 金鑰、auth token 與 `apiKeyHelper` 覆寫，然後把 Claude Code 指向憑證的路由，並在 `x-litellm-api-key` 中帶您的虛擬金鑰。對於名為 `personal` 的憑證：
 
 ```bash
 unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY
 export ANTHROPIC_BASE_URL="http://localhost:4000/anthropic/claude-code/personal"
-export ANTHROPIC_CUSTOM_HEADERS="x-litellm-api-key: Bearer sk-<your-litellm-virtual-key>
-x-litellm-claude-connection-token: <your-connection-token>"
+export ANTHROPIC_CUSTOM_HEADERS="x-litellm-api-key: Bearer sk-<your-litellm-virtual-key>"
 
 claude
 ```
 
-該路由只接受 `POST /v1/messages` 與 `POST /v1/messages/count_tokens`，並把它們轉送給 Anthropic。連線 token 缺失、已撤銷或屬於其他使用者的請求會得到 HTTP 403。未在 `x-litellm-api-key` 中帶虛擬金鑰、帶有 `x-api-key` 標頭，或沒有訂閱登入的請求會得到 HTTP 401。在 **Your connections** 底下點選 **Disconnect**，會從下一個請求起撤銷 token，再次點選 **Connect** 會核發新的 token。
+該路由只接受 `POST /v1/messages` 與 `POST /v1/messages/count_tokens`，並把它們轉送給 Anthropic。尚未連接或已中斷連接的使用者所發出的請求會得到 HTTP 403。未在 `x-litellm-api-key` 中帶虛擬金鑰、帶有 `x-api-key` 標頭，或沒有訂閱登入的請求會得到 HTTP 401。在 **Your connections** 底下點選 **Disconnect**，會從下一個請求起關閉該使用者的存取權，點選 **Connect** 則會再次開啟。
 
 ## 限制與計費 {#attribution-and-cost}
 
 您的 Claude 方案決定模型存取權與配額。閘道的歸因請使用 LiteLLM 虛擬金鑰的使用者與團隊，訂閱成員資格則請使用 Claude 的管理主控台。
 
-**LiteLLM 以 Anthropic API 的定價回報成本，訂閱請求也是如此。** 請將這些金額用於以 API 等值美元計算的[預算](../proxy/virtual_keys.md)。Anthropic 透過您的方案對訂閱請求收費；API 計費的支出請從使用已設定 API 憑證的資料列計算。
+**預設情況下，LiteLLM 會為您的 Claude 方案所涵蓋的請求記錄 $0** <SinceVersion v="1.112.0" />。記錄仍會顯示它們的 token，但這些請求不會為支出或[預算](../proxy/virtual_keys.md)新增模型成本。若要限制它們，請在虛擬金鑰上設定請求或 token 速率限制。當 Anthropic 將請求計入用量點數而非您方案的額度時，LiteLLM 會以 API 費率為它定價，且它會計入預算。
 
 請讓每位開發者遵循 [Anthropic 的使用條款](https://code.claude.com/docs/en/legal-and-compliance)，以自己的訂閱登入。Team 與 Enterprise 的管理仍在 Claude 的管理主控台中進行；使用 [`forceLoginOrgUUID`](https://code.claude.com/docs/en/authentication#restrict-login-to-your-organization) 可將 Claude Code 限制為僅能登入您的組織。
 

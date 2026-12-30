@@ -10,6 +10,8 @@ LiteLLM 支援的特殊標頭。
 
 `x-litellm-timeout` Optional[float]：請求的逾時時間（秒）。
 
+`x-litellm-total-timeout` Optional[float]：整個請求最多可花費的時間（秒）（包括重試與 hooks）。適用於非串流的 `/v1/chat/completions`、`/v1/messages` 與 `/v1/responses` 請求及其各種其他 proxy 路徑。在串流與背景請求，以及不適用它的端點上會被忽略。其優先順序高於請求本文中的 `total_timeout`。[深入瞭解](./timeout#total-timeout---per-request) <SinceVersion v="1.110.0" />
+
 `x-litellm-priority` Optional[int]：此請求的 [scheduler](../scheduler#priority-header) 佇列優先順序。值越小越先執行。其優先順序高於請求本文中的 `priority`。<SinceVersion v="1.109.0" />
 
 `x-litellm-stream-timeout` Optional[float]：取得回應第一個區塊的逾時時間（秒）（僅適用於串流請求）。[示範影片](https://www.loom.com/share/8da67e4845ce431a98c901d4e45db0e5)

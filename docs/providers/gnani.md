@@ -1,26 +1,26 @@
 ---
-title: "透過 LiteLLM 使用 Gnani 語音轉文字"
+title: "透過 LiteLLM 使用 Gnani Evon 聊天與 Prisma 語音轉文字"
 sidebar_label: "Gnani"
-description: "使用 Gnani Prisma v3.0 與 v2.5 轉錄音訊：透過 litellm.transcription()、LiteLLM AI 閘道上與 OpenAI 相容的 /audio/transcriptions 端點，或即時透過 /v1/realtime WebSocket。"
+description: "在 /chat/completions、/v1/messages 與 /v1/responses 上與 Gnani Evon v3.5 聊天，並使用 Gnani Prisma v3.0 與 v2.5 轉錄音訊：透過 litellm.transcription()、/audio/transcriptions，或 LiteLLM AI 閘道上的 /v1/realtime WebSocket。"
 ---
 
 # Gnani {#gnani}
 
 <SinceVersion v="1.112.0" />
 
-LiteLLM 支援 Gnani 的 Prisma REST 語音轉文字 API，可處理單一最長 30 秒的錄音，Proxy 也會透過與 OpenAI 相容的 `/v1/realtime` WebSocket 將即時音訊串流至 Gnani（[見下文](#realtime-transcription)）。
+LiteLLM 在 `/chat/completions`、`/v1/messages` 與 `/v1/responses` 上支援 Gnani 的 Evon v3.5 聊天模型（[見下文](#evon-chat)）。它也支援 Gnani 的 Prisma REST 語音轉文字 API，可處理單一最長 30 秒的錄音，Proxy 也會透過與 OpenAI 相容的 `/v1/realtime` WebSocket 將即時音訊串流至 Gnani（[見下文](#realtime-transcription)）。
 
 | 屬性 | 詳細內容 |
 |-------|-------|
-| 說明 | Gnani 的 Prisma 模型可轉錄印度語系與英語語音，包括混合語言音訊。 |
+| 說明 | Gnani 的 Evon v3.5 是具備推理與工具呼叫的聊天模型。Gnani 的 Prisma 模型可轉錄印度語系與英語語音，包括混合語言音訊。 |
 | LiteLLM 上的提供者路由 | `gnani/` |
-| 支援的模型 | `gnani/prisma-v3.0`、`gnani/prisma-v2.5`、`gnani/timbre-v3.0`、`gnani/timbre-v2.5` |
-| 提供者文件 | [Gnani REST 參考 ↗](https://docs.gnani.ai/api/STT/speech-to-text) |
-| 支援的 OpenAI 端點 | `/audio/transcriptions`、`/audio/speech` <SinceVersion v="1.114.0" />、`/realtime`（僅轉錄，Proxy） |
+| 支援的模型 | `gnani/evon-v3.5`（聊天）、`gnani/prisma-v3.0` 與 `gnani/prisma-v2.5`（語音轉文字）、`gnani/timbre-v3.0` 與 `gnani/timbre-v2.5`（文字轉語音） |
+| 提供者文件 | [Evon 聊天參考](https://docs.gnani.ai/api/LLM/chat-completions)、[Prisma REST 參考](https://docs.gnani.ai/api/STT/speech-to-text) |
+| 支援的端點 | Evon 使用 `/chat/completions`、`/v1/messages` 與 `/v1/responses` <SinceVersion v="1.118.0" />。Prisma 使用 `/audio/transcriptions` 與 `/realtime`（僅轉錄，Proxy）。Timbre 使用 `/audio/speech` <SinceVersion v="1.114.0" />。 |
 
 Gnani 接受 WAV、MP3、OGG、FLAC、AAC 與 M4A。上傳時請保留正確的副檔名，因為 Gnani 會依檔名選擇解碼器。對於記憶體中的壓縮音訊，請傳入例如 `("clip.mp3", audio_bytes)` 的元組。
 
-請將 `GNANI_API_KEY` 設為您的 Gnani 金鑰，或傳入 `api_key`。若要使用不同的提供者主機，請設定 `GNANI_API_BASE` 或傳入 `api_base`。LiteLLM 會在其後附加 `/stt/v3`，預設主機為 `https://api.vachana.ai`。
+請將 `GNANI_API_KEY` 設為您的 Gnani 金鑰，或傳入 `api_key`。若要使用不同的提供者主機，請設定 `GNANI_API_BASE` 或傳入 `api_base`。LiteLLM 會為 Prisma 在其後附加 `/stt/v3`，預設主機為 `https://api.vachana.ai`。
 
 ## 快速開始 {#quick-start}
 
@@ -203,7 +203,7 @@ general_settings:
 
 `api_key` 會退回使用 `GNANI_API_KEY`。`api_base` 會退回使用 `GNANI_API_BASE`，再退回使用 `https://api.vachana.ai`。它必須是 `https://` 或 `wss://` 網址（LiteLLM 會將金鑰放入 WebSocket 交握中）。LiteLLM 會透過 `wss://` 連線，並在路徑後附加 `/stt/v3/stream`。請在部署的 `extra_headers` 中設定 Gnani 連線選項（例如 `format`、`x-idle-timeout-sec`）。
 
-成本對照表中沒有 Gnani 的價格，因此請將您的合約費率設為 `input_cost_per_second`，以便追蹤花費並執行金鑰與團隊預算。
+成本對照表中沒有 Prisma 的價格，因此請將您的合約費率設為 `input_cost_per_second`，以便追蹤花費並執行金鑰與團隊預算。
 
 ```bash showLineNumbers title="Start LiteLLM Proxy"
 litellm --config config.yaml
@@ -331,3 +331,111 @@ model_list:
 ```
 
 OpenAI 的 `response_format` 值 `mp3`（預設）、`wav`、`pcm`（24 kHz 線性 PCM，以 `audio/pcm` 回傳）與 `opus`（OGG 容器）會映射至 Gnani 的 `audio_config`。`alloy` 等 OpenAI 語音名稱也會映射至所選 Timbre 模型的預設語音，您也可以直接傳入 Gnani 語音名稱。Gnani 專屬的 `language` 或 `audio_config` 覆寫值請透過 `extra_body` 傳入（或在 Python 中以關鍵字引數傳入）。超出模型支援範圍的速度值（`timbre-v3.0` 為 0.8 至 1.2）會引發 `400`，除非設定了 `drop_params`。
+
+## Evon 聊天 {#evon-chat}
+
+<SinceVersion v="1.118.0" />
+
+Gnani 的 Evon v3.5 聊天模型以 `gnani/evon-v3.5` 在 `/chat/completions` 上執行。Proxy 也會將 `/v1/messages` 與 `/v1/responses` 的請求轉換為聊天完成，藉此在這兩個端點上提供該模型。串流、工具呼叫、`reasoning_effort`，以及帶有 `json_schema` 的 `response_format` 都可運作，Gnani 會將模型的推理以 `reasoning_content` 回傳。
+
+Evon 使用與 Prisma 及 Gnani 的 Timbre 文字轉語音模型相同的 `GNANI_API_KEY`。預設主機為 `https://api.vachana.ai`。`GNANI_API_BASE` 與 `api_base` 接受裸主機，也就是 Prisma 使用的同一個值，LiteLLM 只會為 Evon 加上 `/v1`。已以 `/v1` 結尾的基礎位址不會再加第二個 `/v1`。以 `/chat/completions` 結尾的完整 URL 會原樣使用，這正是將 Evon 指向閘道路徑的方式。
+
+### SDK {#sdk}
+
+```python
+import os
+
+import litellm
+
+os.environ["GNANI_API_KEY"] = ""
+
+response = litellm.completion(
+    model="gnani/evon-v3.5",
+    messages=[{"role": "user", "content": "Explain UPI payments in two sentences."}],
+    reasoning_effort="low",
+    max_tokens=2048,
+)
+print(response.choices[0].message.reasoning_content)
+print(response.choices[0].message.content)
+```
+
+### Proxy {#proxy}
+
+將以下內容存為 `config.yaml`，設定 `GNANI_API_KEY` 與 `LITELLM_MASTER_KEY`，並以 `litellm --config config.yaml` 啟動 Proxy。
+
+```yaml
+model_list:
+  - model_name: evon
+    litellm_params:
+      model: gnani/evon-v3.5
+      api_key: os.environ/GNANI_API_KEY
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+```
+
+以 LiteLLM 金鑰送出聊天請求。
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "evon",
+    "messages": [{"role": "user", "content": "Reply with only the capital of Karnataka."}],
+    "reasoning_effort": "none",
+    "max_tokens": 64
+  }'
+```
+
+Evon 的回答會在 `choices[0].message.content` 中回傳。Anthropic 與 Responses API 用戶端可以將相同的 `model` 送至 `/v1/messages` 或 `/v1/responses`。
+
+### 推理與輸出上限 {#reasoning-and-output-limits}
+
+Evon 預設會推理，因此未設定 `reasoning_effort` 的短 `max_tokens` 可能全部花在推理上，回傳時沒有回答文字。請傳入 `reasoning_effort: "none"` 關閉推理，或給 `max_tokens` 更多空間。Evon 接受 `none`、`minimal`、`low`、`medium` 與 `high`。
+
+Gnani 的隨用隨付方案將輸出上限設為 16,384 個 token，`max_tokens` 更大時會回傳 400。Claude Code 在 `/v1/messages` 上預設要求 32,000 個輸出 token，因此在將它指向 Evon 之前，請先設定 `CLAUDE_CODE_MAX_OUTPUT_TOKENS=16384`。
+
+### 網頁搜尋 {#web-search}
+
+Evon 可以搜尋網頁。將 OpenAI 的 `web_search_options` 送至 `/chat/completions`、將 `{"type": "web_search"}` 工具送至 `/v1/responses`，或將 Anthropic 的 `web_search_20250305` 工具送至 `/v1/messages`，LiteLLM 就會把 Gnani 的 `{"type": "web_search"}` 工具與請求中的任何函式工具一起送出。Gnani 的工具不接受任何設定，因此 LiteLLM 會捨棄 `search_context_size` 與 `user_location`，`allowed_domains`、`max_uses` 等網域限制也不會送達 Gnani。Gnani 會將它讀取的搜尋結果以輸入 token 計費，因此執行搜尋的請求回報的 `prompt_tokens` 會遠多於問題本身。
+
+```bash
+curl http://localhost:4000/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "evon",
+    "messages": [{"role": "user", "content": "What is the weather in Mumbai right now?"}],
+    "web_search_options": {},
+    "reasoning_effort": "none",
+    "max_tokens": 300
+  }'
+```
+
+Gnani 會為來源編號，並在回答中以 `[1]` 或 `[1](url)` 引用。在 `/chat/completions` 與 `/v1/responses` 上，LiteLLM 會將每個被引用的來源以 `url_citation` 註解回傳，其 `start_index` 與 `end_index` 涵蓋該引用；完整的來源清單（含摘要片段）在 `/chat/completions` 上保留於 `provider_specific_fields.web_search` 之下。串流回應與 `/v1/messages` 不會取得這些註解。
+
+Gnani 允許每位使用者每天搜尋 10 次，於 IST 午夜重置，用完後會回覆 `429`，因此只在需要最新資訊的請求上送出搜尋。
+
+當請求強制使用某個函式時，Gnani 無法搜尋。當 `tool_choice` 為 `required` 且請求中帶有函式工具、或 `tool_choice` 指定了某個函式，或有函式名為 `search` 或 `web_search` 時，LiteLLM 會回傳 400。設定 `drop_params` 時，LiteLLM 會捨棄搜尋並送出請求的其餘部分。強制搜尋本身是可行的：以 `tool_choice` 指定 `web_search` 工具，或在沒有其他工具時使用 `required`。
+
+### Gnani 會拒絕的設定 {#settings-gnani-rejects}
+
+Gnani 會拒絕 `audio`，以及任何不是 `["text"]` 的 `modalities` 值，因此 LiteLLM 會在請求送達 Gnani 之前回傳指出該設定的 400。使用 [`drop_params`](/docs/completion/drop_params) 時，LiteLLM 會捨棄那些設定並送出請求的其餘部分。
+
+```yaml
+model_list:
+  - model_name: evon
+    litellm_params:
+      model: gnani/evon-v3.5
+      api_key: os.environ/GNANI_API_KEY
+
+litellm_settings:
+  drop_params: true
+```
+
+使用此設定時，設定了 `"modalities": ["text", "audio"]` 的 `evon` 請求會取得 Evon 的文字回覆，而不是 400。在 SDK 中，請將 `drop_params=True` 傳入 `litellm.completion`。
+
+### 定價 {#pricing}
+
+Gnani 以 INR 計費。LiteLLM 為 Evon 設定的 USD 價格，是由 [Gnani 的價格](https://app.gnani.ai/voice/pricing) 換算而來：每百萬個輸入 token 為 INR 14、每百萬個快取輸入 token 為 INR 4、每百萬個輸出 token 為 INR 55，因此隨著盧比匯率變動，LiteLLM 追蹤的花費可能會與您的 Gnani 帳單產生落差。

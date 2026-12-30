@@ -172,6 +172,8 @@ guardrails:
 
 Bedrock 直通（pass-through）請求會從所呼叫的 Bedrock 動作回報其串流狀態，因此 `stream_scope` 對它們的控管方式與原生路由相同。
 
+A2A 的 `message/stream` 請求計為串流，`message/send` 請求計為非串流，因此 `stream_scope` 對 A2A 代理的控管方式與原生路由相同。
+
 #### 驗證 {#validation}
 
 `stream_scope` 的值若不是 `streaming`、`non_streaming` 或 `both`（或對應表的鍵不是模式名稱），在建立與更新時會被以 `422` 拒絕。啟動時，無論是從設定檔載入還是從已儲存的資料庫列載入，無效的 `stream_scope` 都會被忽略並記錄警告日誌，防護欄會以預設的 `both` 範圍繼續執行。

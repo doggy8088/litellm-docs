@@ -60,7 +60,7 @@ User speaks into mic
 | 模式 | 說明 |
 |------|-------------|
 | `realtime_input_transcription` | 在每次語音輪次轉錄後、LLM 回應前執行 |
-| `pre_call` | 在用戶端以 `conversation.item.create` 加入的每則文字訊息與工具輸出上執行，於其到達模型之前 |
+| `pre_call` | 在用戶端以 `conversation.item.create` 加入的每則文字訊息與工具輸出上執行，也在用戶端於 `session.update` 與 `response.create` 中送出的 `instructions` 上執行，於它們到達模型之前 |
 
 <SinceVersion v="1.110.0" /> 若 `pre_call` 防護欄是遮蔽文字而非封鎖它，它只會將遮蔽後的文字傳給模型，取代原文。您無法遮蔽語音輪次，因為模型已經聽到了音訊。
 
@@ -229,6 +229,8 @@ guardrails:
         - keyword: "secret-project"
           action: BLOCK
 ```
+
+同一個防護欄會在提供者將套用 `instructions` 時，將 `session.update` 或 `response.create` 中的 `instructions` 當作 `system` 訊息篩查。在 OpenAI 與 Azure OpenAI 上，它也會篩查已儲存提示詞 `prompt.variables` 中的文字值。封鎖時會送給用戶端一個 `guardrail_violation` 錯誤，並捨棄整個事件，因此該 `session.update` 或 `response.create` 的任何部分都不會到達模型，且會計入 `end_session_after_n_fails`。遮蔽型防護欄會改寫文字，事件則繼續進行。`skip_system_message_in_guardrail` 會讓 instructions 不受篩查。若防護欄本身無法連線，用戶端會收到一個類型為 `guardrail_error` 的 `error` 事件，工作階段也會關閉。
 
 `skip_system_message_in_guardrail` 與 `skip_tool_message_in_guardrail` 也可以在 `litellm_settings` 中為每個防護欄設定，如[防護欄快速開始](/docs/proxy/guardrails/quick_start#skip-system-messages-in-guardrail-evaluation)所述。
 

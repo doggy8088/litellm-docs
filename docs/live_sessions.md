@@ -110,7 +110,7 @@ wss://litellm-domain/v1/live/sessions/{session.id}/attach
 
 請使用建立該工作階段的 LiteLLM 金鑰連線。其他金鑰會讓 socket 以代碼 1008 關閉，並顯示 `Unknown session`。
 
-LiteLLM 對 WebRTC 工作階段的計費方式與 WebSocket 工作階段相同。代理會以自己的連線加入每個工作階段，讀取提供者回報的秒數；無法加入的工作階段會得到 `503` 且不會啟動。[WebRTC 指南](/docs/proxy/realtime_webrtc#billing-and-limits)涵蓋速率限制、重新連線，以及同樣適用於此處的 `meter_webrtc_calls` 設定。
+LiteLLM 對 WebRTC 工作階段的計費方式與 WebSocket 工作階段相同。代理會以自己的連線加入每個工作階段，讀取提供者回報的秒數；無法加入的工作階段會得到 `503` 且不會啟動。提供者此時已經建立該工作階段，因此 proxy 接著會結束它，並將提供者為其回報的秒數，計費給提出要求的金鑰。若這一步失敗，proxy 會掛斷該工作階段並記錄警告，因為提供者對該工作階段的收費屆時將不歸屬於任何金鑰。[WebRTC 指南](/docs/proxy/realtime_webrtc#billing-and-limits)涵蓋速率限制、重新連線，以及同樣適用於此處的 `meter_webrtc_calls` 設定。
 
 ## 驗證與錯誤 {#auth-and-errors}
 

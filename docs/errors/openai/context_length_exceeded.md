@@ -38,7 +38,7 @@ import TabItem from '@theme/TabItem';
 
 LiteLLM 偵測來自 OpenAI 的上下文視窗錯誤字串，並拋出 `litellm.ContextWindowExceededError`（`litellm.BadRequestError` 與 `openai.BadRequestError` 的子類別）。
 
-由於它是專屬的例外類別，LiteLLM Router 會在一般 `fallbacks` 之前，透過 `context_window_fallbacks` 路由 `ContextWindowExceededError`，讓過大的請求直接備援到上下文視窗較大的模型，而不重試同一個太小的模型。
+由於它是專屬的例外類別，LiteLLM Router 會在一般 `fallbacks` 之前，透過相符的 `context_window_fallbacks` 項目路由 `ContextWindowExceededError`，讓過大的請求直接備援到上下文視窗較大的模型，而不必重試同一個太小的模型。若 `retry_policy` 設定了 `BadRequestErrorRetries` 或 `DefaultRetries`，情況會不同：它對該錯誤的重試會先執行，最終可能仍落在同一個模型上。
 
 ## 修復：以 `context_window_fallbacks` 路由過大的提示詞 {#fix-route-oversized-prompts-with-context_window_fallbacks}
 

@@ -119,6 +119,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 <Image img={require('../../../img/llm_judge_ui_dropdown.png')} />
 
+若要變更已儲存的防護欄，請從 Guardrails 頁面開啟它，前往 Settings 分頁並點選 Edit Settings。表單會顯示已儲存的 Judge Model、Minimum Score to Pass、On Failure 動作與 Evaluation Criteria，當然，儲存時只會送出您變更過的欄位。
+
 從 Playground 看到的被封鎖回應；裁判的拒絕會終止串流：
 
 <Image img={require('../../../img/llm_judge_playground_blocked.png')} />

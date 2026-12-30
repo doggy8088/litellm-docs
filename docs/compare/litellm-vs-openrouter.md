@@ -4,6 +4,9 @@ sidebar_label: "LiteLLM vs OpenRouter"
 description: "比較 LiteLLM（自架開源 AI 閘道）與 OpenRouter（託管模型彙整服務）在架構、計費、VPC 資料駐留、延遲，以及兩者並用方面的差異。"
 ---
 
+import QuickStartBox from '@site/src/components/QuickStartBox';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
+
 # LiteLLM vs OpenRouter {#litellm-vs-openrouter}
 
 {/* keep-version-note */}
@@ -11,6 +14,29 @@ description: "比較 LiteLLM（自架開源 AI 閘道）與 OpenRouter（託管�
 [LiteLLM](https://github.com/BerriAI/litellm) 與 OpenRouter 都為應用程式提供單一與 OpenAI 相容的 API，涵蓋數十個 LLM 提供者，但它們解決的是不同的營運問題。OpenRouter 是託管的管理式彙整服務，透過 `openrouter.ai` 代理流量並集中計費。LiteLLM 是自架的開源 AI 閘道，執行於您自己的基礎架構內，並呼叫您直接的提供者帳戶（OpenAI、Anthropic、AWS Bedrock、Azure OpenAI、Google Vertex AI，或自架的 vLLM/SGLang），請求路徑中沒有第三方 proxy。
 
 您不必二選一：LiteLLM 也支援 [OpenRouter 作為提供者](/docs/providers/openrouter)，因此您可以透過 OpenRouter 路由長尾模型，同時保留 LiteLLM 作為您管理預算、虛擬金鑰與直接雲端端點的中央閘道。
+
+<QuickStartBox variant="gateway" showTitle={false} heading="在本機執行 LiteLLM" source="compare-openrouter">
+
+約一分鐘內在 `http://localhost:4000/ui` 啟動自架閘道與 Admin UI，或參閱完整的 [Docker 快速入門](/docs/proxy/docker_quick_start)。
+
+</QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM GitHub 儲存庫',
+      path: 'BerriAI/litellm',
+      description: '查看自架 AI 閘道原始碼、虛擬金鑰、預算，以及 100 多種提供者整合。',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: '版本與變更記錄',
+      path: 'BerriAI/litellm/releases',
+      description: '查看釘選的 Docker 映像標籤、已簽署的版本與閘道更新。',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
 
 ## 架構與功能比較 {#architecture-and-feature-comparison}
 

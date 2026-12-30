@@ -163,6 +163,8 @@ print(image)
 }
 ```
 
+當提供者回報是哪個模型生成影像時，回應也會帶有 `model`。對於您要求的別名，OpenAI 可能回傳帶日期的快照，例如 `gpt-image-2-2026-04-21`。LiteLLM 在 SDK 與 proxy 上都會原樣回傳提供者傳送的值；提供者未傳送時，則不包含該欄位。[影像編輯](./image_edits.md) 也以相同方式回傳。
+
 ## OpenAI 影像生成模型 {#openai-image-generation-models}
 
 ### 用法 {#usage}

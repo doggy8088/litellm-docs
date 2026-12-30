@@ -30,6 +30,10 @@ LITELLM_OTEL_V2=true
 
 v1 記錄器會自行建立根 span，並將其命名為 `Received Proxy Server Request`。v2 則讓 FastAPI instrumentation 擁有根 span，並以路由為其命名，例如 `POST /v1/chat/completions`，且會在其上標記 `http.route`。任何以字面值 `Received Proxy Server Request` 為篩選條件的已儲存查詢或警示，都需要改為使用路由名稱或 `http.route`。
 
+### 根 span 上的 HTTP 屬性名稱 {#the-http-attribute-names-on-the-root-span}
+
+v1 會在根 span 上放 `http.request.method`、`http.response.status_code` 與 `url.path`。v2 預設改為傳送較舊的名稱 `http.method`、`http.status_code` 與 `http.target`，且 `LITELLM_OTEL_LEGACY_COMPAT` 不會改變這一點。讀取 `http.response.status_code` 的警示會在沒有錯誤的情況下停止符合。為保留 v1 名稱，請在啟用 v2 時設定 `OTEL_SEMCONV_STABILITY_OPT_IN=http`。請參閱 [server span 上的 HTTP 屬性名稱](./opentelemetry_v2#http-attribute-names)。
+
 ### 防護欄 span 移動 {#the-guardrail-span-moves}
 
 在 v1 中，防護欄 span 是 `litellm_request` span 的子項。在 v2 中，它是 LLM 呼叫 span 的同層項目，直接位於請求根之下，因為前置呼叫防護欄是在 LLM 呼叫存在之前執行的。若查詢是透過從推論 span 往下走來找出防護欄 span，則應改為指向請求根。

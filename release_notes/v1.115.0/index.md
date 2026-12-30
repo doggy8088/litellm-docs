@@ -98,7 +98,7 @@ pip install 'litellm[proxy]==1.115.0'
 
 若您從 `v1.114.0` 之前的版本升級，也請閱讀 [v1.114.0 重大變更](/release_notes/v1.114.0/v1-114-0)。
 
-1.114 修補版本的兩個變更尚未進入 `v1.115.0`。它們是來自 [`v1.114.2`](/release_notes/v1.114.2/v1-114-2) 的 `scim_settings.attribute_mapping.userName` 設定，以及來自 [`v1.114.1`](/release_notes/v1.114.1/v1-114-1) 在 `/v1/messages`、`generateContent` 與 Interactions 上的 FireRouter 回應標頭。兩者都在 [`v1.116.0-rc.1`](/release_notes/v1.116.0rc1/v1-116-0-rc-1) 中。{/* keep-version-note */}
+1.114 修補版本的兩個變更尚未進入 `v1.115.0`。它們是來自 [`v1.114.2`](/release_notes/v1.114.2/v1-114-2) 的 `scim_settings.attribute_mapping.userName` 設定，以及來自 [`v1.114.1`](/release_notes/v1.114.1/v1-114-1) 在 `/v1/messages`、`generateContent` 與 Interactions 上的 FireRouter 回應標頭。兩者都在 [`v1.115.1`](/release_notes/v1.115.1/v1-115-1) 與 [`v1.116.0`](/release_notes/v1.116.0/v1-116-0) 中。{/* keep-version-note */}
 
 ## 重點摘要 {#key-highlights}
 

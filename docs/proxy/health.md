@@ -184,8 +184,11 @@ general_settings:
 | `video_generation` | 影片生成 |
 | `image_edit` | 影像編輯 |
 | `anthropic_messages` | `/v1/messages` |
+| `interactions` | Interactions API |
 
 Bedrock Mantle 只透過 Anthropic Messages API 提供 Claude 模型，因此 `bedrock_mantle/anthropic.claude-*` 部署在 `mode` 未設定時，會以 `anthropic_messages` 進行探測，而不是聊天完成。明確指定的 `mode` 仍然優先
+
+成本對照表中某模型的資料列若僅將 `/v1beta/interactions` 列為其唯一支援的端點（例如 Gemini Omni 模型），在 `mode` 未設定時，會透過 Interactions API 進行探測。LiteLLM 會在設定了 `health_check_model` 時讀取該模型的資料列，否則讀取 `litellm_params.model` 的資料列。探測會以 `store: false` 傳送輸入 `Reply with only the word OK.`，並省略部署的 `stream` 與 `background` 設定。Test Connect 也接受 `interactions` 作為 mode。
 
 對於萬用字元路由（`*` 位於 `litellm_params.model` 中），請將 `health_check_model` 設為探測應呼叫的具體模型。當萬用字元路由上的 `mode` 未設定時，`max_tokens` 會在探測請求中維持未設定。
 

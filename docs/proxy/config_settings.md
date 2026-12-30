@@ -983,7 +983,7 @@ router_settings:
 | GALADRIEL_API_BASE | Galadriel 的基礎 URL。預設為 https://api.galadriel.com/v1
 | GDC_API_BASE | GDC 的基礎 URL
 | GDC_API_KEY | GDC 的 API 金鑰
-| GIGACHAT_ACCESS_TOKEN | 事先發行的 GigaChat 存取權杖，會直接使用，而不是在 `GIGACHAT_AUTH_URL` 交換憑證
+| GIGACHAT_ACCESS_TOKEN | 事先發行的 GigaChat 存取權杖，會直接使用，而不是將憑證在 `GIGACHAT_AUTH_URL` 交換。本身帶有憑證的呼叫（即部署上或請求中的 `api_key` 與主機的 `GIGACHAT_CREDENTIALS`、`GIGACHAT_API_KEY`、`litellm.api_key` 及 `litellm.gigachat_key` 不同，或本身帶有 `gigachat_access_token`）會改以那些憑證驗證。
 | GIGACHAT_API_BASE | GigaChat 的基礎 URL
 | GIGACHAT_API_KEY | GigaChat 的憑證，會先讀取再到 `GIGACHAT_CREDENTIALS`，並在 `GIGACHAT_AUTH_URL` 交換為存取權杖
 | GIGACHAT_AUTH_URL | 用來將 GigaChat 憑證交換為存取權杖的 OAuth 權杖端點。預設為 GigaChat 生產驗證 URL
@@ -1032,6 +1032,8 @@ router_settings:
 | OR_API_KEY | OpenRouter 的 API 金鑰，於 `OPENROUTER_API_KEY` 之後讀取
 | OVHCLOUD_API_BASE | OVHcloud AI Endpoints 的基礎 URL
 | PARALLEL_AI_API_BASE | Parallel AI 搜尋提供者的基礎 URL
+| PARETO_API_BASE | Pareto Inference 的基礎 URL。預設為 https://api.paretoinference.com/v1 <SinceVersion v="1.117.0" />
+| PARETO_API_KEY | Pareto Inference 的 API 金鑰 <SinceVersion v="1.117.0" />
 | PERPLEXITY_API_BASE | Perplexity 的基礎 URL。預設為 https://api.perplexity.ai
 | PG_VECTOR_API_BASE | pgvector 向量儲存的基礎 URL
 | PG_VECTOR_API_KEY | pgvector 向量儲存的 API 金鑰
@@ -1293,7 +1295,7 @@ router_settings:
 | GCE_METADATA_HOST | <SinceVersion v="1.109.0" /> Google Cloud metadata 伺服器的主機，或不含 scheme 的 host:port，`oidc/google/` 機密參照會從它取得 ID tokens。Google 的用戶端程式庫也會讀取它。預設為 `metadata.google.internal`。[在模型的 api_key 中使用 OIDC 的文件](./model_management#using-oidc-as-a-models-api_key)
 | GCE_METADATA_TIMEOUT | <SinceVersion v="1.109.0" /> 當模型的 `api_key` 是 `oidc/google/` 機密參照時，每次從 Google Cloud metadata 伺服器讀取的等待秒數。Google 的用戶端程式庫也會讀取它。預設為 3，當值不是正數時也會使用它。[在模型的 api_key 中使用 OIDC 的文件](./model_management#using-oidc-as-a-models-api_key)
 | GOOGLE_SECRET_MANAGER_PROJECT_ID | Google Secret Manager 的專案 ID
-| GRACEFUL_SHUTDOWN_TIMEOUT | proxy 在關閉時等待進行中的請求排空所花的秒數（SIGTERM 或 `/health/drain` preStop hook）後，再繼續進行收尾。**預設為 30**
+| GRACEFUL_SHUTDOWN_TIMEOUT | proxy 在關閉時等待進行中的請求排空所花的秒數（即收到 SIGTERM、SIGINT（例如一次 Ctrl-C）或 `/health/drain` preStop hook 時），之後再開始收尾。在此期間內完成的 MCP 工具呼叫會將結果回傳給用戶端，閒置的 MCP 串流則會在收到訊號時關閉。**預設為 30**
 | GCS_BATCH_BUCKET_NAME | Vertex AI 檔案與批次使用的 GCS bucket。其優先於 GCS_BUCKET_NAME，因此批次資料可以與記錄 bucket 分開存放
 | GCS_BUCKET_NAME | Google Cloud Storage bucket 的名稱
 | GCS_MOCK | 啟用 GCS 整合測試的 mock 模式。設定為 true 時，會攔截 GCS API 呼叫並回傳 mock 回應，而不進行實際網路呼叫。預設為 false
@@ -1692,7 +1694,7 @@ router_settings:
 | OTEL_METRIC_EXPORT_INTERVAL | <SinceVersion v="1.114.0" /> OpenTelemetry 指標匯出的頻率，單位為毫秒。預設 `5000`。不是大於等於 `1000` 的有限數值會維持 `5000` 並記錄警告。請參閱 [OpenTelemetry v2](/docs/observability/opentelemetry_v2#how-often-metrics-are-exported)。
 | OTEL_IGNORE_CONTEXT_PROPAGATION | 當為 true 時，忽略父 span context propagation（傳入的 `traceparent` 標頭以及任何作用中的 span），使每個 LiteLLM trace 都成為自己的根。預設 `false`
 | OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT | 控制是否在 OpenTelemetry traces 中擷取 prompts 與 completions。可接受 `NO_CONTENT`（依規格預設）、`SPAN_ONLY`、`EVENT_ONLY`、`SPAN_AND_EVENT`，或布林形式（`true` 對應 `EVENT_ONLY`，`false` 對應 `NO_CONTENT`）
-| OTEL_SEMCONV_STABILITY_OPT_IN | 設為 `gen_ai_latest_experimental` 以發出遵循最新 [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) 的 spans。將 LLM 呼叫 span 重新命名為 `{operation} {model}`，抑制 `raw_gen_ai_request`，新增 `gen_ai.provider.name`，並整合事件。依 OTEL 規格可用逗號分隔
+| OTEL_SEMCONV_STABILITY_OPT_IN | 設為 `gen_ai_latest_experimental` 以發出遵循最新 [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) 的 spans。將 LLM 呼叫 span 重新命名為 `{operation} {model}`，抑制 `raw_gen_ai_request`，新增 `gen_ai.provider.name`，並整合事件。使用 OTel v2 時，`http` 會將伺服器 span 切換為目前的 [HTTP 屬性名稱](/docs/observability/opentelemetry_v2#http-attribute-names)。依 OTEL 規格可用逗號分隔
 | USE_OTEL_LITELLM_REQUEST_SPAN | 當為 `true` 時，proxy 會為每次 LLM 呼叫發出獨立的 `litellm_request` span，作為 `Received Proxy Server Request` span 的子 span。預設 `false`（於 v1.81.0 變更）；LLM 呼叫屬性會直接設定在 proxy 根 span 上。請參閱 [為什麼我看不到 `litellm_request` span？](/docs/observability/opentelemetry_integration#why-dont-i-see-a-litellm_request-span)
 | DEBUG_OTEL | 當為 `true` 時，會將 OpenTelemetry exporter 與 span 建立診斷輸出到 stderr。當 traces 沒有送達後端時很有用。預設 `false`
 | PAGERDUTY_API_KEY | PagerDuty Alerting 的 API 金鑰

@@ -150,9 +150,10 @@ export default function LiteLLMFlow({copyCommand = true, agentPrompt = true, hig
                   ? t('已複製啟動指令', 'Start command copied')
                   : t('複製啟動 LiteLLM Gateway 的指令', 'Copy the command that starts the LiteLLM Gateway')
               }
-              onClick={() => {
-                copyHub(GATEWAY_COMPOSE);
-                track('docs_install_copied', {kind: 'gateway', source: 'docs-index-figure'});
+              onClick={async () => {
+                if (await copyHub(GATEWAY_COMPOSE)) {
+                  track('docs_install_copied', {kind: 'gateway', source: 'docs-index-figure'});
+                }
               }}>
               <img className={styles.monoLight} src={monoBlue} alt="" width="52" height="52" />
               <img className={styles.monoDark} src={monoWhite} alt="" width="52" height="52" />

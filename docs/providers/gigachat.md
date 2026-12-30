@@ -52,6 +52,10 @@ os.environ['GIGACHAT_SCOPE'] = "GIGACHAT_API_PERS"  # or GIGACHAT_API_B2B for bu
 
 您的憑證可在此取得：https://developers.sber.ru/studio/
 
+若主機也設定了 `GIGACHAT_ACCESS_TOKEN`，該權杖只會用於本身沒有憑證的呼叫。本身帶有 `api_key`（設定在 Proxy 部署上，或傳入 SDK 呼叫）且該金鑰與主機的 `GIGACHAT_CREDENTIALS`、`GIGACHAT_API_KEY` 不同（在 SDK 中也與 `litellm.api_key`、`litellm.gigachat_key` 不同），或本身帶有 `gigachat_access_token` 的呼叫，會以那些憑證鑄造權杖，用於聊天、嵌入與圖片上傳。呼叫上帶了錯誤的憑證會收到 GigaChat 的 401，不會退回使用主機權杖。
+
+在 Proxy 上，請求主體中的 `gigachat_auth_url` 會被拒絕，除非管理員已選擇允許用戶端憑證（`general_settings.allow_client_side_credentials: true`，或在部署上設定 `configurable_clientside_auth_params`），這與 `api_base` 所需的選擇加入相同。設定了該欄位的請求也必須同時送出自己的 `api_key` 或 `gigachat_access_token`。
+
 ## 範例用法 {#sample-usage}
 
 ```python

@@ -537,7 +537,7 @@ router_settings:
 
 若第一個 `chat` 部署回傳上下文視窗錯誤，路由器會嘗試其 `order: 2` 部署。改為在 `context_window_fallbacks` 下加入 `- chat: [large-context]`，則會在重試處理之後將該錯誤直接送至 `large-context`。
 
-同級重試、順序故障轉移與跨群組備援是各自獨立的操作。同級重試會在重試預算內，於目前群組與目前順序層級中選擇另一個符合資格的部署。設定 `num_retries: 0` 會停用這些重試，但不會停用順序或跨群組故障轉移。順序故障轉移會前進到後續的順序。上下文視窗備援會切換群組。`enable_weighted_failover` 對於上下文視窗錯誤與內容政策錯誤仍不適用。
+同級重試、順序故障轉移與跨群組備援都是各自獨立的操作。同級重試會在重試預算內，挑選同一群組、同一順序層級中的另一個符合資格的部署。`num_retries: 0` 會停用同級重試，但不會停用順序或跨群組故障轉移。設定了 `BadRequestErrorRetries` 或 `DefaultRetries` 的重試政策將接管同級重試（除非請求本身帶有 `num_retries: 0`）。順序故障轉移會移到下一個順序。上下文視窗備援會切換群組。`enable_weighted_failover` 對於上下文視窗錯誤與內容政策錯誤仍不適用。
 
 這些規則適用於 LiteLLM 分類為 `ContextWindowExceededError` 的錯誤，包括提供者的拒絕。`enable_pre_call_checks` 還會在聯絡提供者之前檢查已宣告的輸入限制。現有的 `max_fallbacks` 限制仍會約束該鏈。備援部署仍必須接受該提示，並通過存取、健康狀態與其他路由檢查。
 
@@ -545,9 +545,11 @@ router_settings:
 
 <SinceVersion v="1.113.0" />
 
-啟用 `enable_pre_call_checks: true` 後，提供者回報的上下文視窗錯誤會先在同一群組內的另一個部署上重試。這些重試會計入 `num_retries`，且發生在後續的 `order` 層級與通用 `fallbacks` 之前。當某個部署的 `max_input_tokens` 實際上大於提供者帳號實際接受的上限時，這項機制特別有用：呼叫前檢查會放行該提示，隨後提供者卻拒絕了它。
+啟用 `enable_pre_call_checks: true` 後，提供者回報的上下文視窗錯誤會先在同一群組內的另一個部署上重試。這些重試會計入 `num_retries`，且發生在後續的 `order` 層級與通用 `fallbacks` 之前。當某個部署的 `max_input_tokens` 大於提供者帳號所允許的上限時，這項機制特別有用：呼叫前檢查會放行該提示，隨後提供者卻拒絕了它。
 
-重試會跳過所有提供被拒模型的部署（因為它們都會拒絕同一個提示）。若某個部署的 `max_input_tokens` 大於被拒部署的上限，仍會嘗試該部署。路由器會從 `model_info.base_model` 讀取模型，否則從 `model` 讀取，並會把 Bedrock 區域前綴（例如 `us.`）視為其基礎模型。同一模型的兩個 Azure 部署必須具備相同的 `base_model`，才會一起被跳過。相符的 `context_window_fallbacks` 規則仍優先於重試，而對單一部署 ID 的呼叫不會重試。若重試全部失敗，請求會回傳第一個上下文視窗錯誤。
+重試會跳過所有提供被拒模型的部署（因為它們都會拒絕同一個提示）。後續的 `order` 層級不會以這種方式篩選，因此被拒模型的 `order: 2` 部署仍會收到該提示。若某個部署的 `max_input_tokens` 大於被拒部署的上限，仍會嘗試該部署。路由器會從 `model_info.base_model` 讀取模型，否則從 `model` 讀取，並會把 Bedrock 區域前綴（例如 `us.`）視為其基礎模型。同一模型的兩個 Azure 部署必須具備相同的 `base_model`，才會一起被跳過。相符的 `context_window_fallbacks` 規則仍優先於重試，而對單一部署 ID 的呼叫不會重試。若重試全部失敗，請求會回傳第一個上下文視窗錯誤。
+
+群組的 `model_group_retry_policy` 項目（若無，則為路由器的 `retry_policy`）在設定了 `BadRequestErrorRetries` 或 `DefaultRetries` 時，會接管上下文視窗錯誤的這些規則。它的重試在未啟用 `enable_pre_call_checks` 時也會執行，發生在相符的 `context_window_fallbacks` 規則之前，也適用於對單一部署 ID 的呼叫，且可以落在被拒模型的另一個部署或同一個部署上。若全部失敗，路由器會從最後一次重試的錯誤接續處理，如同處理任何其他失敗一樣。相符的 `context_window_fallbacks` 規則仍會服務最後一次重試也撞上上下文視窗的提示；但最後一次重試回傳的 401 或 429 會略過該規則，改前往群組後續的 `order` 層級與通用 `fallbacks`，若兩者皆無則回傳給呼叫者。計數為 0（`BadRequestErrorRetries: 0`，或 `DefaultRetries: 0` 且未設定 `BadRequestErrorRetries`）會關閉所有這些重試（包括重試到另一個模型的重試），傳送 `num_retries: 0` 的請求亦然。
 
 在此範例中，Bedrock 部署宣告了 100 萬 token 的視窗，但帳號實際接受的輸入 token 更少。
 

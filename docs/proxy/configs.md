@@ -610,7 +610,7 @@ $ litellm --config /path/to/config.yaml
 
 ### 設定自訂 tokenizer {#set-custom-tokenizer}
 
-如果您使用 [`/utils/token_counter` 端點](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post)，並且想為某個模型設定自訂 huggingface tokenizer，您可以在 `config.yaml` 中這麼做
+若要使用 Hugging Face tokenizer 計算某個模型的 token，請在部署的 `model_info` 中設定 `custom_tokenizer`。`/v1/messages/count_tokens`、`/v1/responses/input_tokens` 與 [`/utils/token_counter`](https://docs.litellm.ai/api-reference/#tag/llm~20utils/token_counter_utils_token_counter_post) 在本機計數時都會使用它。
 
 ```yaml
 model_list:
@@ -629,10 +629,19 @@ model_list:
 **規格**
 ```
 custom_tokenizer: 
-  identifier: str # huggingface model identifier
-  revision: str # huggingface model revision (usually 'main')
+  identifier: str # huggingface repo id，例如 deepseek-ai/DeepSeek-V3-Base
+  revision: Optional[str] # huggingface model revision（預設 'main'）
   auth_token: Optional[str] # huggingface auth token 
 ```
+
+`revision` 與 `auth_token` 可以省略或設為 null。對於使用 `main` 修訂版的公開 repo，只需 repo id 即可。 <SinceVersion v="1.118.0" />
+
+```yaml
+    model_info:
+      custom_tokenizer: deepseek-ai/DeepSeek-V3-Base
+```
+
+每個 worker 會在第一次計數時下載 tokenizer（同時最多 64 個自訂 tokenizer）。若下載在開始 30 秒後仍在進行，該 worker 上的計數會回傳 503，並附上 tokenizer 仍在載入的訊息，直到下載完成，從那時起便會使用它。若下載失敗，計數會回傳 503，並附上訊息，請您確認 Proxy 能連到 Hugging Face，且 repo id、修訂版與 `auth_token` 都正確。5 秒後的第一次計數會再次嘗試。兩個 503 回應都會帶有 `Retry-After: 5` 標頭。既不是 repo id、也不是帶有 `identifier` 的對應表的值，會回傳 500，並在回應中包含 `model_info.custom_tokenizer`。
 
 ## 一般設定 `general_settings`（DB 連線等） {#general-settings-general_settings-db-connection-etc}
 

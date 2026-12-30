@@ -6,6 +6,8 @@ description: "透過 LiteLLM 從 Python SDK 或 AI 閘道呼叫任何 AWS Bedroc
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import QuickStartBox from '@site/src/components/QuickStartBox';
+import GitHubSourceCard from '@site/src/components/GitHubSourceCard';
 
 # AWS Bedrock {#aws-bedrock}
 所有 Bedrock 模型（Anthropic、Meta、Deepseek、Mistral、Amazon 等）皆受支援
@@ -19,6 +21,30 @@ import TabItem from '@theme/TabItem';
 | Rerank Endpoint | `/rerank` |
 | Pass-through Endpoint | [支援](../pass_through/bedrock.md) |
 | Error Guides | [ThrottlingException (429)](/docs/errors/bedrock/throttling-exception)、[AccessDeniedException (403)](/docs/errors/bedrock/access-denied-exception)、[ValidationException (400)](/docs/errors/bedrock/validation-exception)、[ServiceUnavailable 與逾時](/docs/errors/bedrock/service-unavailable-timeout) |
+
+<QuickStartBox variant="gateway" showTitle={false} heading="搭配 Bedrock 在本機執行 LiteLLM" source="provider-bedrock">
+
+在 `http://localhost:4000/ui` 本機啟動與 OpenAI 相容的 AI 閘道，接著在 Admin UI 或 `config.yaml` 中加入您的 AWS Bedrock 模型。完整的 proxy 設定請參閱 [Docker 快速入門](/docs/proxy/docker_quick_start)。
+
+</QuickStartBox>
+
+<GitHubSourceCard
+  items={[
+    {
+      title: 'LiteLLM GitHub 儲存庫',
+      path: 'BerriAI/litellm',
+      description: '探索開源 AI 閘道、Python SDK 與 AWS Bedrock 提供者支援。',
+      href: 'https://github.com/BerriAI/litellm',
+    },
+    {
+      title: '版本與變更記錄',
+      path: 'BerriAI/litellm/releases',
+      description: '查看近期新增的 Bedrock 模型、Docker 映像標籤與版本說明。',
+      href: 'https://github.com/BerriAI/litellm/releases',
+    },
+  ]}
+/>
+
 
 LiteLLM 需要在您的系統上安裝 `boto3`，才能處理 Bedrock 請求
 ```shell

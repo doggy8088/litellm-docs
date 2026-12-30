@@ -13,6 +13,8 @@ import Image from '@theme/IdealImage';
 
 **您可以將 litellm.RouterConfig 作為 `user_config` 傳遞，請在此查看所有支援的參數 https://github.com/BerriAI/litellm/blob/main/litellm/types/router.py **
 
+Redis 設定是例外。`user_config` 設定了 `redis_url`、`redis_host`、`redis_port`、`redis_password` 或 `redis_db` 的請求會收到 401 Authentication Error（與其他所有被拒絕的請求欄位相同），因為 Proxy 連接的 Redis 是由 Proxy 管理員選定的。`user_config` 建立的路由器會將其路由狀態保留在每個 Proxy worker 上。`cache_responses: true` 會使用 Proxy 管理員設定的回應快取；在沒有回應快取的 Proxy 上，它不會快取任何內容。 <SinceVersion v="1.118.0" />
+
 :::
 
 <Tabs>
