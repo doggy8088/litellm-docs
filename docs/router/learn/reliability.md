@@ -74,8 +74,7 @@ router 的 `num_retries: 0` 不會阻止它。該原則也會繞過上述清單�
 
 每個備援清單都是一個由單鍵 dict 組成的清單，每個 dict 將一個模型群組對應到一個要依序嘗試的模型群組
 清單，例如 `fallbacks=[{"gpt-4o": ["claude-sonnet", "gpt-4o-mini"]}]`。目標也可以是一個 dict，
-例如 `{"model": "gpt-4o-mini", "temperature": 0}`，它的其他鍵會覆寫該跳的請求參數。
-`default_fallbacks=["gpt-4o-mini"]` 會成為萬用項目 `{"*": ["gpt-4o-mini"]}`。router 會先查詢正在
+例如 `{"model": "gpt-4o-mini", "temperature": 0}`，它的其他鍵會覆寫該跳的請求參數。當該跳在團隊自己儲存在資料庫中的模型上執行時（帶有 `model_info.team_id`、經由 API 或 UI 加入的部署），router 會略過該 dict 的憑證、端點、標頭與帳號欄位，其中包括 `litellm_credential_name`、`api_key`、`api_base`、`headers`、`extra_headers`、`extra_body`、`organization`、`api_version`，以及雲端區域與專案欄位，讓團隊模型以其自身憑證執行。其他鍵（例如 `temperature`）仍會套用，而在 config.yaml 中定義的團隊模型會像以前一樣取得每個鍵。若要在團隊模型上保留其中一個值，請將它設定在團隊模型本身。 <SinceVersion v="1.118.0" /> `default_fallbacks=["gpt-4o-mini"]` 會成為萬用項目 `{"*": ["gpt-4o-mini"]}`。router 會先查詢正在
 服務的群組，然後查詢請求所要求的群組，因此備援目標自己的備援會在下一跳套用。這些清單來自 router 的
 引數，或者當 router 沒有設定任何清單時，來自動態快照中的處理程序設定。請求也可以攜帶自己的
 `fallbacks`，它對該請求優先。

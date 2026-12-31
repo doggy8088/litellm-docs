@@ -148,6 +148,30 @@ curl --location 'http://0.0.0.0:4000/chat/completions' \
 '
 ```
 
+## 部署前檢查您的設定 {#check-your-config-before-you-deploy}
+
+<SinceVersion v="1.118.0" />
+
+設定 linter 會在不啟動 proxy 的情況下讀取 `config.yaml`，並回報問題，例如拼錯的鍵、未知的路由策略、指向 `model_list` 中不存在之模型群組的備援，以及未設定的環境變數。它包含在 `litellm` pip 套件與 proxy Docker 映像中。
+
+```shell
+python -m litellm.proxy.lint_config config.yaml
+```
+
+每項發現都會給出行號、嚴重程度與設定項目。
+
+```text
+config.yaml:7: warning: litellm_settings.drop_parms: unknown key, did you mean "drop_params"?
+0 error(s), 1 warning(s)
+```
+
+當命令發現錯誤時會以代碼 1 結束，否則以代碼 0 結束，因此您可以在 CI 中執行它。
+
+| 旗標 | 說明 |
+|------|------|
+| `--strict` | 警告與錯誤都以代碼 1 結束。 |
+| `--require-explicit-prices` | 當模型省略 LiteLLM 模型成本對照表中有記載的價格時，回報錯誤。 |
+
 ## config.yaml 與資料庫設定 {#configyaml-vs-database-settings}
 
 <SinceVersion v="1.103.0" />

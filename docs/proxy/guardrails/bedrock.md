@@ -151,6 +151,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 `pre_call` 與 `during_call` 防護欄除了檢查請求的文字，也會檢查請求附加的內容。這涵蓋 `/v1/chat/completions`、`/v1/messages`、`/v1/responses` 以及 Bedrock Converse 直通端點（`/bedrock/model/{model}/converse`），包括工具結果中回傳的附件。會縮小掃描訊息範圍的設定（例如 `experimental_use_latest_role_message_only`）也會以相同方式縮小附件檢查的範圍。
 
+[Decisions 路由](/docs/decisions) 也涵蓋在內。在 `/v1/decisions` 上，`input` 中的內容部分會以與 `/v1/responses` 相同的方式檢查：內嵌 base64 PNG 或 JPEG 的 `input_image` 會被掃描，而以 URL 傳送的圖片、WebP 或 GIF 圖片與 `input_file` 會回傳 HTTP 400。最上層 `documents` 清單中的每個項目也都會回傳 HTTP 400，在 `/v1/decisions`、`/v1/systemone` 與 `/v1beta/decisions` 皆然。設定 `skip_unscannable_attachments: true` 可讓這些全部未經掃描通過。在 `/v1/systemone` 與 `/v1beta/decisions` 上以 `images` 或 `assets` 傳送的圖片不會被檢查。
+
 | 附件 | 處理方式 |
 |---|---|
 | 內嵌 base64 PNG 或 JPEG，大小上限 4 MB、單邊上限 8000 像素 | 以圖片形式傳送至 ApplyGuardrail。被封鎖的圖片會回傳 HTTP 400 |

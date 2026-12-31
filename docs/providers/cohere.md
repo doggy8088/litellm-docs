@@ -242,6 +242,28 @@ model_list:
 
 將兩個範例價格換成您的合約價格（單位為每 token 的美元價格）。其他定價欄位請參閱 [自訂定價](../proxy/custom_pricing)。
 
+## 思考輸出 {#thinking-output}
+
+Cohere 的推理模型（例如 `command-a-reasoning-08-2025`）會將其思考回傳在 `message.reasoning_content` 中，並將推理 token 數回傳在 `usage.completion_tokens_details.reasoning_tokens` 中 <SinceVersion v="1.118.0" />。思考也會在 `/v1/messages` 與 `/v1/responses` 上回傳，無論是否串流。
+
+```python showLineNumbers title="Read the thinking and reasoning tokens"
+from litellm import completion
+
+response = completion(
+    model="cohere_chat/command-a-reasoning-08-2025",
+    messages=[{"role": "user", "content": "What is 17 * 23?"}],
+)
+
+print(response.choices[0].message.reasoning_content)
+print(response.usage.completion_tokens_details.reasoning_tokens)
+```
+
+在下一輪將 assistant 訊息連同其 `reasoning_content` 或 `thinking_blocks` 一併傳回，LiteLLM 會將思考傳遞給 Cohere（針對其已知會推理的模型）。對於成本對照表未列的模型，請在部署的 `model_info` 中設定 `supports_reasoning: true`。
+
+`reasoning_effort: "none"` 會關閉思考。`minimal`、`low`、`medium`、`high`、`xhigh` 與 `max` 等級會開啟思考，並帶有以 `max_tokens` 為上限的 token 預算。
+
+當回應帶有 `usage.prompt_tokens` 與 `usage.completion_tokens` 時，它們是 Cohere 計費的 token（其 `billed_units`），因此支出會與您的 Cohere 發票一致。`prompt_tokens` 可能遠低於模型實際讀取的 token 數。
+
 ## 嵌入 {#embedding}
 
 ```python

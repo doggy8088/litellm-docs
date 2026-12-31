@@ -340,6 +340,17 @@ response2 = await litellm.acompletion(
 print(response2.choices[0].message.content)  # Should mention "Alice"
 ```
 
+## 引用 {#citations}
+
+非串流的回答會將其 URL 引用保留在 `message.annotations` 中。其他任何類型的 annotations（例如 agent 引用已上傳檔案時回傳的 `file_citation` 與 `file_path` 項目）會以 agent 傳送時的原樣回傳在 `message.provider_specific_fields["annotations"]` 中 <SinceVersion v="1.118.0" />。較早版本會以 500 回應這類回覆。
+
+```python showLineNumbers title="Read URL and file citations"
+message = response.choices[0].message
+
+print(message.annotations)  # [{"type": "url_citation", "url_citation": {...}}]
+print(message.provider_specific_fields["annotations"])  # [{"type": "file_citation", "file_citation": {"file_id": "assistant-notes"}, ...}]
+```
+
 ## 提供者特定參數 {#provider-specific-parameters}
 
 Azure AI Foundry Agents 支援可傳入的額外參數，以自訂代理程式呼叫。

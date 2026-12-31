@@ -58,6 +58,27 @@ litellm_settings:
 
 在 v1.103.0 至 v1.108.x 中，有一個錯誤會使這些請求忽略 `litellm_settings` 中的 `drop_params: false`，此問題已在 v1.109.0 修正。
 
+### 成本對照表未列模型的工具參數 {#tool-params-on-models-missing-from-the-cost-map}
+
+LiteLLM 以 JSON 定義的供應商（例如 [NanoGPT](../providers/nano-gpt.md)）會為成本對照表中沒有條目的聊天模型保留 `tools`、`tool_choice` 與其他工具參數 <SinceVersion v="1.118.0" />。較早版本會在 `drop_params` 下捨棄這些參數，因此新模型只會以純文字回答。成本對照表有列的模型仍遵循其 `supports_function_calling` 值。
+
+若供應商拒絕未列模型的工具，請求現在會收到供應商的錯誤。若要繼續為該模型捨棄工具參數，請在其 `model_info` 中設定 `supports_function_calling: false`。這適用於該模型的每個部署。
+
+```yaml
+model_list:
+  - model_name: my-model
+    litellm_params:
+      model: nano-gpt/my-new-model
+      api_key: os.environ/NANOGPT_API_KEY
+    model_info:
+      supports_function_calling: false
+
+litellm_settings:
+    drop_params: true
+```
+
+若只要在單一部署上捨棄，請在其 `litellm_params` 的 `additional_drop_params` 中列出：`["tools", "tool_choice", "parallel_tool_calls", "functions", "function_call"]`。
+
 ## 在 `completion(..)` 中傳入 drop_params {#pass-drop_params-in-completion}
 
 在呼叫特定模型時直接傳入 drop_params 
@@ -129,6 +150,19 @@ response = litellm.completion(
 </Tabs>
 
 **additional_drop_params**：List 或 null - 這是一個您希望在呼叫模型時移除的 openai 參數清單。
+
+`additional_drop_params` 接受參數名稱清單。若請求傳送其他形式（例如單一字串、數字，或清單中含非字串項目），會收到 `400` 回應，且其 `param` 為 `additional_drop_params` <SinceVersion v="1.118.0" />：
+
+```json
+{
+  "error": {
+    "message": "litellm.BadRequestError: additional_drop_params must be a list of parameter names, such as [\"temperature\"].",
+    "type": "invalid_request_error",
+    "param": "additional_drop_params",
+    "code": "400"
+  }
+}
+```
 
 ### 巢狀欄位移除 {#nested-field-removal}
 

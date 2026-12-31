@@ -60,7 +60,61 @@ pip install 'litellm[proxy]==1.116.0'
 
 **`POST /model/update` 現在遵循與 `PATCH /model/{model_id}/update` 相同的規則。**傳送 `null` 不再重設或移除 `litellm_params` 金鑰，請改為在 `litellm_params_to_remove` 中列出該金鑰。該路由過去忽略的 `model_info` 欄位（例如 `team_id`）現在會生效。請參閱 [PR #59472](https://github.com/BerriAI/litellm/pull/59472)。
 
-**當您從設定中移除限制時，Terraform `litellm_team` 資源會在 proxy 上保留該限制。**請以 `clear_fields` 清除限制。設為 `0` 的限制過去會被丟棄，現在會被送出，因此請移除您不想強制執行的任何 `0` 限制。請參閱 [PR #58581](https://github.com/BerriAI/litellm/pull/58581)。
+**當您從設定中移除限制時，Terraform `litellm_team` 資源會在 proxy 上保留該限制。**請以 `clear_fields` 清除限制。在 `litellm_team` 與 `litellm_key` 上，設為 `0` 的限制過去會被丟棄，現在會被送出，因此請移除您不想生效的任何 `0` 限制。請參閱 [PR #58581](https://github.com/BerriAI/litellm/pull/58581)。
+
+**設定 `litellm_settings.public_mcp_hub_strict_whitelist: false` 的部署，不再在公開 MCP hub 上列出未發布的 MCP 伺服器。**該設定已被移除，因此 `GET /public/mcp_hub` 只會列出 `available_on_public_internet: true`（預設值）且其伺服器 ID 在 `litellm_settings.public_mcp_servers` 中的伺服器。對於任何其他伺服器，Admin UI 的 **AI Hub** > **MCP Hub** 分頁會顯示 Unlisted，`GET /v1/mcp/server` 會回傳 `mcp_info.is_public: false`。若要讓伺服器保持列出，您需要從 Admin UI 的 **MCP Servers** 頁面或 `GET /v1/mcp/server` 複製其伺服器 ID，將其加入設定中的 `public_mcp_servers`，並重新啟動 proxy。您的設定屆時會優先於 Admin UI 中可能已儲存的任何清單，因此它必須包含您想保持列出的每個伺服器。在 `config.yaml` 中定義且沒有 `server_id` 的伺服器，會有一個由其名稱、URL、傳輸、驗證類型與別名構成的 ID，因此若您想防止該 ID 在編輯其中任一欄位時變更，必須在其上設定 `server_id`。在 `store_model_in_db: true` 且設定中沒有清單時，您可以在 Admin UI 的 **AI Hub** > **MCP Hub** > **Manage MCP Hub Visibility** 之下發布伺服器。依用戶端 IP 的工具存取不受影響。請參閱 [PR #58719](https://github.com/BerriAI/litellm/pull/58719)。
+
+**Supabase 記錄整合已被移除。**在 `success_callback`、`failure_callback` 或 `input_callback` 中有 `"supabase"`，請求仍會成功，只是沒有任何列會送到 Supabase，也不會有警告。`litellm.modify_integration` 也已被移除，因此呼叫它會得到 `AttributeError`，匯入它會得到 `ImportError`。升級前，請將該記錄移至[自訂 callback](/docs/observability/custom_callback)（它會收到相同的成功與失敗事件）或 `generic_api`。`s3` 與 `dynamodb` 記錄器只記錄成功。請參閱 [PR #59218](https://github.com/BerriAI/litellm/pull/59218)。
+
+**OpenAI 與 Azure Assistants API 已被移除。**`litellm.create_thread`、`litellm.run_thread`、`litellm.get_assistants`、其他 Assistants SDK 與 Router 函式，以及 proxy 的 `/assistants`／`/threads` 路由都已消失。您需要在升級前移至 [Responses API](/docs/response_api) 或 Azure AI Foundry Agents，並使用 OpenAI 的 [Assistants 遷移指南](https://platform.openai.com/docs/assistants/migration)。仍提供 Assistants API 的自架伺服器，在 `OPENAI_API_BASE` 指向它之後，可經由 `/openai` pass-through 存取，這也會改變每個未設定 `api_base` 的 `openai/` 部署的預設 `api_base`。請參閱 [PR #58361](https://github.com/BerriAI/litellm/pull/58361)。
+
+**LiteLLM Wrapped 已被移除，因此 `GET /wrapped/summary` 現在回傳 404。**回顧不再出現在 Admin UI 中。請在升級前停止呼叫該路由。請參閱 [PR #59589](https://github.com/BerriAI/litellm/pull/59589)。
+
+**使用 `embedContent` 的 Vertex 嵌入模型（例如 `vertex_ai/gemini-embedding-2` 與 `vertex_ai/gemini-embedding-2-preview`）現在會為每個輸入回傳一個嵌入。**這涵蓋成本對照表或其 `model_info` 中 `uses_embed_content: true` 的每個 `vertex_ai/` 模型。像 `input=[text, image]` 這樣的扁平清單過去會回傳單一合併向量。若要回傳單一合併向量，您需要在升級時將輸入包在單一內層清單中 `input=[[text, image]]`（v1.115.0 會拒絕巢狀形式）。請參閱 [PR #58106](https://github.com/BerriAI/litellm/pull/58106)。
+
+**決策模型需要 `mode: decisions`。**`mode: evaluation` 不再是可辨識的模型模式，因此 Terraform 會拒絕它，Admin UI 決策模型選擇器可能停止顯示那些模型（它們仍會回答 decisions 呼叫）。請在升級前將 `mode: evaluation` 重新命名為 `mode: decisions`。請參閱 [PR #59037](https://github.com/BerriAI/litellm/pull/59037)。
+
+**當路由從其 URL 取得的模型不是金鑰、JWT、團隊、使用者、客戶或專案可使用的模型時，請求現在會收到 403。**只允許 `gpt-4o` 的金鑰，以 `"model": "gpt-4o"` 呼叫 `POST /openai/deployments/other-model/chat/completions` 時，過去會到達 `other-model`。依模型預算現在也適用於 URL 的模型。若 JWT 包含多個團隊，支出也可能依 URL 選擇的模型導向不同團隊。請在升級前檢查您的用戶端送出的部署名稱與每個模型清單，或設定 `litellm_settings.check_url_model_against_key_models: false` 以保留舊檢查。請參閱 [PR #57188](https://github.com/BerriAI/litellm/pull/57188)。
+
+**帶有 `model_info.base_model` 的部署現在會在供應商在其 usage 區塊中回傳總成本時，以該總成本計費。**只在 usage 區塊中得到該總額的呼叫（例如經由上游 LiteLLM proxy 或 OpenRouter 的串流呼叫）過去會以 base model 費率計費，而回報的總額為 `0` 現在會以 $0 計費。單獨的 `litellm_settings.custom_pricing_overrides_provider_returned_cost: true` 不會帶回 base model 費率，因為 `base_model` 不是自訂價格。您可以將 base model 的 token 費率複製到部署上作為自訂價格並開啟該設定，來帶回它。該設定屆時會讓每個帶有自訂價格的部署都以該價格計費，而非供應商的總額。請參閱 [PR #59528](https://github.com/BerriAI/litellm/pull/59528)。
+
+**`/v1/messages` 現在會在思考區塊屬於不同對話時，回傳供應商的 400。**LiteLLM 過去會剝除每個思考區塊、重試並回答 200。Claude Code 會以捨棄其過時思考來處理此 400，但其他重新傳送來自另一段對話之思考的用戶端，需要自行捨棄它，或傳送 `thinking.block_binding.prefix_mismatch_behavior: "drop_block"`（它會保留 200）。請參閱 [PR #59824](https://github.com/BerriAI/litellm/pull/59824)。
+
+**GPT-4.1 與 GPT-4.1 mini 的 Azure 部署，以及名稱為 `gpt-4o` 或 `azure/gpt-4o` 的 GPT-4o（直接指名或經由 `base_model`），現在會將 `service_tier` 轉送給 Azure。**這也涵蓋指向 Azure OpenAI `api_base` 的那些模型的 `azure_ai/` 部署，雖然 `azure/us-gov/` 之下的 `base_model` 仍會捨棄它。過去在預設層級以 `service_tier: "flex"` 與 `drop_params: true` 執行的請求，現在會在沒有 flex 的部署上收到 Azure 400，而 GPT-4.1 與 GPT-4.1 mini 上的 `"priority"` 現在會以 priority 費率計費。請在部署上設定 `additional_drop_params: ["service_tier"]` 以繼續捨棄它，因為在設定了 `base_model` 的部署上，`model_info.supports_service_tier: false` 會被忽略。請參閱 [PR #59165](https://github.com/BerriAI/litellm/pull/59165)。
+
+**`openai_like/`、LM Studio、llamafile、Databricks 與 JSON 設定供應商上的嵌入呼叫，現在會將 `dimensions`、`normalized` 或 `instruct` 等 `extra_body` 欄位傳送給供應商。**在 LM Studio、llamafile 與 JSON 設定供應商上，LiteLLM 過去會巢狀處理的 `instruct` 等最上層欄位現在也會被傳送。相同的呼叫可能回傳不同的向量，因此升級前儲存的向量將不再與新向量相符。請重新嵌入已儲存的向量，或移除那些欄位以保留舊輸出。請參閱 [PR #59746](https://github.com/BerriAI/litellm/pull/59746)。
+
+**`/key/delete` 的團隊成員權限現在有效。**在 v1.115.0 上該核取方塊沒有作用，現在已勾選它的團隊的每個成員與服務帳號都可以刪除該團隊的金鑰。若成員不應能刪除金鑰，請在升級前取消勾選它，並從預設團隊權限中移除 `/key/delete`，讓新團隊不會取得它：在您的設定有 `default_team_params.team_member_permissions` 時於其中移除（該情況下設定檔優先），否則在 Admin UI 的 Default Team Settings 之下移除。請參閱 [PR #59280](https://github.com/BerriAI/litellm/pull/59280)。
+
+**在 Enterprise proxy 上，在 Admin UI 中 Disabled Callbacks 之下有 S3 或 SQS 的虛擬金鑰，現在會停止該記錄。**在 S3 中有冷儲存的 proxy 上，停用 S3 的金鑰會失去其帶有 `previous_response_id` 的 Responses API 呼叫，以及其在 Logs 頁面上的請求／回應主體。若金鑰需要其中任一項，您需要在升級前清除 Disabled Callbacks 選擇器中的 S3，並也從 Admin UI 中金鑰的 Metadata 方塊刪除它，或將金鑰的完整 `metadata`（移除 `s3`）傳送給 `/key/update`（該呼叫會取代整個物件）。請參閱 [PR #59212](https://github.com/BerriAI/litellm/pull/59212) 與 [PR #59224](https://github.com/BerriAI/litellm/pull/59224)。
+
+**`ollama_chat/` 模型上的 `frequency_penalty` 現在會設定 Ollama 的 frequency penalty，而非其 repeat penalty。**輸出會在沒有錯誤的情況下改變。開啟 `drop_params` 時，`ollama/` 與 `ollama_chat/` 模型上的 `presence_penalty` 現在會送到 Ollama，而非被捨棄。若要維持舊取樣，請傳送 `repeat_penalty` 而非 `frequency_penalty`。請參閱 [PR #59234](https://github.com/BerriAI/litellm/pull/59234)。
+
+**Gemini 與 Vertex AI 網頁搜尋引用在 `url_citation` annotations 中，現在以 Unicode code points 而非 UTF-8 bytes 給出位置。**將它們從 bytes 轉換的應用程式現在會轉換兩次，並在非 ASCII 回答上標示錯誤文字。請在與升級相同的部署中移除該轉換。JavaScript 會將某些字元（例如 emoji）算作兩個位置，而 `vertex_ai_grounding_metadata` 仍以 bytes 計算。請參閱 [PR #61733](https://github.com/BerriAI/litellm/pull/61733)。
+
+**在 `LITELLM_OTEL_V2=true` 且 `OTEL_SEMCONV_STABILITY_OPT_IN` 中有 `gen_ai_latest_experimental` 時，OpenTelemetry gen_ai 訊息屬性現在會在每個 v2 目的地使用 semantic conventions 的 role 與 parts 形式。**從那些屬性讀取訊息 `content` 或 `tool_calls` 的程式碼將不再能找到它們，因為兩者都已移入 `parts`。升級前，請確保您的程式碼同時讀取兩種形式，或從 `OTEL_SEMCONV_STABILITY_OPT_IN` 移除 `gen_ai_latest_experimental`。請參閱 [PR #59167](https://github.com/BerriAI/litellm/pull/59167)。
+
+**橋接至 Chat Completions 的非串流 `/v1/responses` 呼叫，現在會為沒有引數的工具呼叫回傳 `"arguments": "{}"`，過去它們回傳 `""`。**請更新檢查空字串的用戶端。請參閱 [PR #59761](https://github.com/BerriAI/litellm/pull/59761)。
+
+**`litellm.encode` 與 `litellm.decode` 現在會為 gpt-4o 與更新的 OpenAI 模型使用與 `token_counter` 相同的 tokenizer。**從 v1.115.0 儲存的 token ID 會解碼為不同文字，因此請重新編碼它們。對於您保留但沒有其文字的 ID，請先以 `litellm.decode(model="gpt-3.5-turbo", ...)` 解碼它們。請參閱 [PR #58812](https://github.com/BerriAI/litellm/pull/58812)。
+
+**在 `alerting: ["email"]` 時，金鑰建立電子郵件現在包含可用的金鑰。**這涵蓋 Admin UI 中的新電子郵件開關、帶有 `send_invite_email: true` 的 API 呼叫，以及批次金鑰建立。請設定 `EMAIL_INCLUDE_API_KEY=false`` 以讓金鑰不進入電子郵件。請參閱 [PR #58887](https://github.com/BerriAI/litellm/pull/58887)。
+
+**串流 `/v1/responses` 的 `response.content_part.done` 事件，對於 `reasoning_text` 部分，現在只在 `text` 中攜帶推理，沒有 `reasoning` 鍵。**讀取那些部分上 `reasoning` 鍵的用戶端必須改讀 `text`。請參閱 [PR #59201](https://github.com/BerriAI/litellm/pull/59201)。
+
+**`POST /organization/new` 現在會為它無法讀取的 `budget_duration`（例如 `""`）回傳 400。**請傳送 `null` 或省略該欄位以表示沒有持續時間。請參閱 [PR #58863](https://github.com/BerriAI/litellm/pull/58863)。
+
+**Grok、GPT 5.6 與更新版本，以及 LiteLLM 過去經由 Invoke 呼叫的模型（例如 Mistral 7B、Mixtral 與 Cohere Command R）的 `bedrock/converse_like/` 部署，現在需要將 `api_base` 設為模型的完整 Converse URL。**使用裸主機 `api_base` 時它們會得到 404，沒有 `api_base` 時會以 `api_base is required` 失敗。請設定完整的 Converse URL，或使用 `bedrock/<model>`。請參閱 [PR #58400](https://github.com/BerriAI/litellm/pull/58400)。
+
+**在 GPT-5 名稱之後加上路徑的部署（例如 `openai/gpt-5/prod`）不再取得 GPT-5 的參數規則。**它現在會傳送 `max_tokens`，OpenAI 會回答 400。請將模型名稱放在最後，如 `openai/prod/gpt-5-mini`，或傳送 `max_completion_tokens`。請參閱 [PR #59235](https://github.com/BerriAI/litellm/pull/59235)。
+
+**Claude Code 的計費標頭現在會到達 `/v1/messages` 防護欄。**帶有 `--workload` 或自訂請求名稱的 Claude Code 請求，在 Bedrock Guardrails、Gray Swan、Straiker 的 v1 API 或遮罩防護欄之後，現在會讓該標頭被掃描，因此比對它的篩選器可以封鎖請求，或遮罩標頭內比對到的字詞。請在升級前檢查防護欄的字詞篩選器與 Claude Code 的 workload 及請求名稱。請參閱 [PR #55336](https://github.com/BerriAI/litellm/pull/55336)。
+
+**在 Azure 或 Bedrock 上呼叫新 Claude 模型的較舊 Claude Code，現在會收到供應商要求升級的 400。**LiteLLM 過去會以剝除 Claude Code 計費標頭區塊來隱藏它。請升級 Claude Code。請參閱 [PR #59901](https://github.com/BerriAI/litellm/pull/59901)。
+
+**`during_call` 模式的 Bedrock 防護欄現在會掃描 `/v1/embeddings` 輸入。**這會增加延遲與 Bedrock 成本，嵌入呼叫現在會因不良的防護欄 ID 得到 400，並在 Bedrock 節流時得到 429。若要掃描聊天但不掃描嵌入，請經由 policy attachment 上的 `models` 清單、policy 上對 `model` 的 `condition`，或聊天部署的 `guardrails`，依模型套用防護欄，而非套用在金鑰、團隊、請求上或以 `default_on` 套用。請參閱 [PR #59756](https://github.com/BerriAI/litellm/pull/59756)。
+
+**帶有已設定價格的 Hugging Face 部署現在會以該價格計費。**有預算的金鑰或團隊可能開始在過去免費的呼叫上得到 `budget_exceeded`（422）。請參閱 [PR #59773](https://github.com/BerriAI/litellm/pull/59773)。
 
 :::
 

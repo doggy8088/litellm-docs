@@ -75,6 +75,8 @@ proxy 管理員可以在 Admin UI 的 **Settings > Telemetry**（`/ui/telemetry`
 
 提供者 pass-through 請求會被計數，但其列目前沒有提供者、提供者嘗試次數或 token 計數，但您模型清單上模型的 Bedrock 與 GigaChat 請求除外。大多數會記錄在其前綴之下，因此 `/anthropic/v1/messages` 會顯示為 `/anthropic`。以 LLM 路由形式結尾的 pass-through 路徑會改記錄在該路由之下，因此 `/openai/v1/chat/completions` 會顯示為 `/chat/completions`，看起來像是一個未呼叫任何提供者的原生請求。
 
+供應商 pass-through 之下的批次、檔案、微調與其他管理呼叫（例如 `/azure/openai/batches`、`/openai_passthrough/v1/files` 或 `/anthropic/v1/messages/batches`）不會計入，也不會留下任何列。
+
 **請求列**針對每個不同的組合保存一列：
 
 | 欄位 | 意義 |

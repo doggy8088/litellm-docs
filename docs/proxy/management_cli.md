@@ -256,10 +256,13 @@ lite logout             # clear the keychain entry and the token file, and revok
 
   ```bash
   lite models list
-  lite models add {{openai_large}} --param model=openai/{{openai_large}} --param api_key=sk-123
-  lite models update <model-id> -p api_key=sk-456 -i id=<model-id>
+  lite models add {{openai_large}} --param model=openai/{{openai_large}} --param api_key=sk-your-key --param max_tokens=2048
+  lite models update <model-id> -p rpm=100 -p tags='["prod"]' -i id=<model-id>
   lite models delete <model-id>
   ```
+
+- `lite models add` 需要 `-p model=<provider>/<model>`，即該名稱路由到的上游模型，沒有它會以錯誤結束 <SinceVersion v="1.118.0" />。
+- 在 `add` 與 `update` 上，讀起來像數字、`true` 或 `false`，或 JSON 清單或物件的 `-p` 值會以該類型儲存，因此 `-p max_tokens=2048` 會儲存數字，`-p tags='["prod"]'` 會儲存清單。接受文字的參數（例如 `user`）會保留您輸入的文字。若要為任何其他參數傳送看起來像數字的文字，請將值以雙引號包住，例如 `-p guardrailVersion='"1"'`。裸 `null` 會被拒絕。
 
   [使用的 API（OpenAPI）](https://docs.litellm.ai/api-reference/#tag/model~20management)
 

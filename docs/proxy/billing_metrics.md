@@ -110,6 +110,8 @@ docker run \
 
 計數會與 Admin UI 使用量頁面上的 **successful requests** 數字一致。
 
+經由供應商 pass-through 傳送的批次、檔案、微調與其他管理呼叫不會計入，與原生路由相同。例如 `/azure/openai/batches`、`/openai_passthrough/v1/files`、`/anthropic/v1/messages/batches` 與 `/vertex_ai/v1/projects/{project}/locations/{location}/batchPredictionJobs`。經由相同 pass-through 前綴的推論仍會計入。
+
 ## 常見問題 {#faq}
 
 **這會影響 proxy 效能嗎？** 在預設設定下沒有顯著影響。每個請求的成本約為 1.6 微秒。

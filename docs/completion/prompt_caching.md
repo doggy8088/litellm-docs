@@ -660,6 +660,22 @@ curl -X POST http://localhost:4000/chat/completions \
 
 也支援上述模型的跨區域推論設定檔。
 
+#### 為成本對照表不認識的模型保留快取 TTL {#keep-a-cache-ttl-on-a-model-the-cost-map-does-not-know}
+
+LiteLLM 只會為已知接受 TTL 的模型將 `cache_control` 標記上的 `ttl`（`"5m"` 或 `"1h"`）轉送給 Bedrock，否則會捨棄它，讓 Bedrock 套用其 5 分鐘預設值。這適用於 `bedrock` 與 `bedrock_mantle` 部署上的 `/v1/messages` 與 Converse 呼叫。當模型的成本對照表條目設定了 `bedrock_supports_prompt_cache_ttl`，或以 `cache_creation_input_token_cost_above_1hr` 為 1 小時快取寫入定價時，該模型即視為接受 TTL。對於成本對照表尚未列出的模型，請在部署的 `model_info` 中設定該旗標 <SinceVersion v="1.118.0" />。部署的值會優先讀取，因此 `false` 會捨棄呼叫者的 TTL，即使成本對照表將該模型列為支援。
+
+```yaml
+model_list:
+  - model_name: claude-profile
+    litellm_params:
+      model: bedrock/arn:aws:bedrock:us-east-1:<account-id>:application-inference-profile/<profile-id>
+    model_info:
+      bedrock_supports_prompt_cache_ttl: true
+      cache_creation_input_token_cost_above_1hr: 0.000006
+```
+
+只有 `true` 或 `false` 有效，LiteLLM 會為任何其他值記錄警告。在 `model_info` 中有 1 小時價格但沒有該旗標，並不會保留 TTL。若部署設定了該旗標，卻在 `model_info` 或成本對照表中都沒有 1 小時快取寫入價格，router 載入它時會記錄警告，因為 LiteLLM 屆時會估算其 1 小時快取寫入的費用。
+
 #### 控制 Bedrock Converse 快取點 {#control-bedrock-converse-cache-points}
 
 LiteLLM 會依下列順序決定 Converse 請求是否帶有 `cachePoint` 區塊。Bedrock 上的 OpenAI 系列模型絕不會帶有它們。接著，當部署的 `model_info` 或成本對應表將 `supports_bedrock_converse_cache_point` 設為 `true` 或 `false` 時，由該設定決定，部署的值優先。否則由模型的 `supports_prompt_caching` 決定，而成本對應表未列出的模型，例如應用程式推論設定檔 ARN，則會繼續帶有它們。對於會自行快取但拒絕 `cachePoint` 欄位的模型，請將此旗標設為 `false`（成本對應表已對 Kimi K3 這麼做）；對於推論設定檔 ARN 或比成本對應表更新的模型，請設為 `true`。在沒有提示快取的模型上將它設為 `true`，會讓 Bedrock 回應 400。
@@ -674,6 +690,17 @@ model_list:
 ```
 
 `supports_bedrock_converse_cache_point` 需要包含 [PR #52180](https://github.com/BerriAI/litellm/pull/52180) 的 LiteLLM 版本。從 v1.106.0 到該版本為止，Bedrock 會依 `supports_prompt_cache_breakpoint` 來做這個決定，因此在那裡設為 `false` 會關閉該模型的快取。修復之後，Bedrock 會忽略 `supports_prompt_cache_breakpoint`，而仍設定它、卻未設定 `supports_bedrock_converse_cache_point` 的 Bedrock 部署，每個模型會記錄一次警告。請把 Bedrock 的停用或啟用設定移到 `supports_bedrock_converse_cache_point`，以維持原有行為。
+
+Bedrock Converse 上的 Claude 會對緊接在 txt、csv 或其他非 PDF 文件之後的 `cachePoint` 回應 400，除非同一則訊息中已有較早的 `cachePoint`。對於 ID 中指明 Claude 的模型，LiteLLM 會將該 `cachePoint` 移到訊息末尾，或將其捨棄並記錄警告 <SinceVersion v="1.118.0" />。隱藏模型的 ID（例如 application inference profile ARN）會原樣傳遞。對於這類 ID 之後的 Claude 部署，您需要在 application inference profile 上設定 `base_model`，或將該旗標設為 `false`：
+
+```yaml
+model_list:
+  - model_name: claude-profile
+    litellm_params:
+      model: bedrock/converse/arn:aws:bedrock:us-east-1:<account-id>:application-inference-profile/<profile-id>
+    model_info:
+      bedrock_supports_converse_cache_point_after_non_pdf_document: false
+```
 
 請參閱 [AWS Bedrock prompt caching 文件](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) 以取得完整支援模型與區域清單。
 

@@ -24,7 +24,7 @@ LITELLM_OTEL_V2=true
 
 ## 變更內容 {#what-changes}
 
-這些差異都不會是靜默的；每一項都可以在儀表板中搜尋到，因此請遷移依賴它的查詢。
+其中有些變更會讓儀表板或警示在沒有錯誤的情況下變空。請在您儲存的查詢中搜尋下方每一項，並遷移依賴它的查詢。
 
 ### 根 span 名稱 {#the-root-span-name}
 
@@ -50,13 +50,82 @@ v1 會透過屬性程式碼中的分支，根據回呼名稱挑選提供者屬�
 
 v1 會以明確的逐 span 程式碼，將團隊與金鑰身分標記到每個 span 上。v2 則先將一小組允許清單中的身分值一次性寫入 OpenTelemetry Baggage，接著由 span processor 將其複製到每個 span 上。這通常對儀表板是不可見的，因為產生的鍵（`litellm.team.id`、`litellm.api_key.hash` 等）概念相同；差異在於現在這組值是明確且可設定的允許清單。請參閱 [身分 baggage](/docs/observability/opentelemetry_v2)。
 
+### legacy compat 未涵蓋的名稱 {#names-legacy-compat-does-not-cover}
+
+`LITELLM_OTEL_LEGACY_COMPAT=true` 會保留許多 v1 span 屬性，但不包括這些。讀取其中之一的追蹤查詢會在沒有錯誤的情況下變空，因此請在開啟 v2 時更新它。
+
+| v1 span 屬性 | 在 v2 上使用 |
+|---|---|
+| `litellm.model_group` | `gen_ai.request.model` |
+| `metadata.user_api_key_team_id` | `litellm.team.id` |
+| `metadata.user_api_key_team_alias` | `litellm.team.alias` |
+| `metadata.user_api_key_hash` | `litellm.api_key.hash` |
+| `metadata.user_api_key_alias`、`_user_id`、`_org_id` 與 `_end_user_id` | `litellm.metadata.` 之下的相同鍵，例如 `litellm.metadata.user_api_key_alias` |
+| `metadata.requester_metadata` | `litellm.metadata.<key>`，針對您[允許清單](./opentelemetry_v2#request-metadata)中的每個鍵 |
+| `error.code`、`error.llm_provider`、`error.stack_trace` 與 `error.provider_specific_fields` | `litellm.provider.` 之下的相同名稱，例如 `litellm.provider.error.code` |
+| `guardrail_name`、`guardrail_mode`、`guardrail_status` 與 `guardrail_response` | `litellm.guardrail.name`、`.mode`、`.status` 與 `.response` |
+| `gen_ai.input.messages` 與 `gen_ai.output.messages` | 相同名稱，在您設定 [`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only`](./opentelemetry_v2#capturing-prompts--responses) 之後 |
+| `hidden_params` | 無替代項目 |
+
+`gen_ai.request.model` 的意義也會改變。在 v1 LLM span 上它是供應商的模型，在 v2 上它是模型群組。 <SinceVersion v="1.118.0" /> 若要在 LLM span 上保留 v1 的名稱與意義，請設定 `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true`。
+
+### 相同名稱之下改變的值 {#values-that-change-under-the-same-name}
+
+Legacy compat 會在 span 上保留 `gen_ai.system`，但有些值是新的。請更新使用這些值的追蹤篩選器：
+
+| v1 值 | v2 值 |
+|---|---|
+| `azure` | `azure.ai.openai` |
+| `azure_ai` | `azure.ai.inference` |
+| `bedrock` | `aws.bedrock` |
+| `gemini` | `gcp.gemini` |
+| `vertex_ai`、`vertex_ai_beta` | `gcp.vertex_ai` |
+| `mistral` | `mistral_ai` |
+| `watsonx` | `ibm.watsonx.ai` |
+| `xai` | `x_ai` |
+| `cohere_chat` | `cohere` |
+| `text-completion-openai` | `openai` |
+
+在 LLM span 上，`gen_ai.operation.name` 會從 `acompletion` 變為 `chat`，從 `aembedding` 變為 `embeddings`。`llm.is_streaming` 只會為串流呼叫傳送，因此篩選 `False` 會找不到任何結果。
+
+### 指標 {#metrics}
+
+指標保留 v1 的 `gen_ai.system` 與 `gen_ai.request.model` 值，以及金鑰雜湊、金鑰別名、使用者 ID、團隊 ID、團隊別名與組織 ID 的 `metadata.user_api_key_*` 標籤。只使用這些的查詢仍可運作。
+
+v2 會捨棄其他每個 `metadata.*` 標籤，例如使用者電子郵件、終端使用者與請求者 IP 位址。若要加入呼叫者傳送的鍵，請使用 [`metric_metadata_keys`](./opentelemetry_v2#add-caller-metadata-keys-to-metrics)。
+
+`gen_ai.client.operation.duration` 現在也會計入失敗的呼叫，並帶有 `error.type` 標籤。若要與您的 v1 數字一致，請排除帶有 `error.type` 的序列。
+
 ### 成功狀態 {#success-status}
 
 v1 會將成功的 span 狀態設為 `OK`。v2 則保留為 `UNSET`，這是與 FastAPI server span 相符的 semantic-convention 預設值，只有在真正發生錯誤時才會設為 `ERROR`。以狀態 `OK` 為依據的警示，應改為統計非錯誤 span。
 
+### 成本屬性名稱 {#cost-attribute-names}
+
+v2 會重新命名 LLM span 上的成本屬性，且永遠不傳送舊名稱，即使設定 `LITELLM_OTEL_LEGACY_COMPAT=true` 也是如此。讀取舊名稱的追蹤查詢會在沒有錯誤的情況下變空。
+
+| v1 | v2 |
+|---|---|
+| `gen_ai.cost.total_cost` | `litellm.cost.total` |
+| `gen_ai.cost.input_cost` | `litellm.cost.input` |
+| `gen_ai.cost.output_cost` | `litellm.cost.output` |
+| `gen_ai.cost.cache_read_cost` | `litellm.cost.cache_read` |
+| `gen_ai.cost.cache_creation_cost` | `litellm.cost.cache_creation` |
+| `gen_ai.cost.tool_usage_cost` | `litellm.cost.tool_usage` |
+| `gen_ai.cost.original_cost` | `litellm.cost.original` |
+| `gen_ai.cost.discount_*`、`gen_ai.cost.margin_*` | `litellm.cost.discount_*`、`litellm.cost.margin_*` |
+| `gen_ai.cost.guardrail_cost` | `litellm.cost.guardrail`，在防護欄 span 上 |
+| `gen_ai.cost.reasoning_cost` | 不傳送。它是 `litellm.cost.output` 的一部分 |
+
+在每個 proxy 都執行 v2 之前，請讓每個成本查詢同時讀取兩個名稱。
+
+v2 也會在大多數失敗呼叫上將 `litellm.cost.total` 傳送為 `0`，而 v1 通常什麼都不傳送。請將失敗呼叫排除在成本平均與計數之外。
+
+`gen_ai.usage.cost` 指標保留其名稱，因此建立在其上的面板與警示不需變更。
+
 ## 在切換期間保留舊的屬性名稱 {#more-than-one-collector}
 
-v2 預設附帶一個舊版相容 mapper（`LITELLM_OTEL_LEGACY_COMPAT=true`），會在 canonical keys 之外，額外以較舊的 Traceloop key 名稱（`gen_ai.system`、`gen_ai.usage.prompt_tokens`、`gen_ai.usage.completion_tokens`、`llm.is_streaming` 等）輸出相同資料。這就是能夠逐步遷移的原因：啟用 v2 後，讀取舊 token 數與提供者 key 的儀表板仍可正常運作。您可以依自己的步調，將每個查詢遷移到 canonical `gen_ai.*` keys，然後將 `LITELLM_OTEL_LEGACY_COMPAT=false` 設為停用以移除重複項目。
+v2 預設附帶一個舊版相容 mapper（`LITELLM_OTEL_LEGACY_COMPAT=true`），會在 canonical keys 之外，額外以較舊的 Traceloop key 名稱（`gen_ai.system`、`gen_ai.usage.prompt_tokens`、`gen_ai.usage.completion_tokens`、`llm.is_streaming` 等）輸出相同資料。這就是能夠逐步遷移的原因：啟用 v2 後，讀取舊 token 數與提供者 key 的儀表板仍可正常運作。它不涵蓋[成本名稱](#cost-attribute-names)。您可以依自己的步調，將每個查詢遷移到 canonical `gen_ai.*` keys，然後將 `LITELLM_OTEL_LEGACY_COMPAT=false` 設為停用以移除重複項目。
 
 ### 不只一個 collector {#keep-the-old-attribute-names-during-the-cutover}
 
@@ -66,7 +135,7 @@ v1 沒有 collector 清單。若要從 LiteLLM 本身匯出至第二個 collecto
 
 1. 在 staging 中啟用 v2，設定 `LITELLM_OTEL_V2=true`，並保持 `legacy_compat` 開啟（預設值）。
 2. 確認 traces 有送達，且樹狀結構正確：每個請求有一個 server span，LLM 呼叫 span 位於其下方，防護欄則為同層項目。
-3. 針對變更後的 span 名稱與成功狀態變更，更新儀表板與警示。
+3. 針對變更後的 span 名稱、[成本屬性名稱](#cost-attribute-names)與成功狀態變更，更新儀表板與警示。
 4. 將屬性查詢從舊版 key 名稱遷移到 canonical `gen_ai.*` keys。
 5. 將 `LITELLM_OTEL_LEGACY_COMPAT=false` 設為停用，並確認沒有任何問題。
 6. 推出至 production。

@@ -611,6 +611,8 @@ curl -i http://localhost:4000/v1/chat/completions \
 
 可用來將額外參數傳遞給護欄 API 呼叫，例如成功閾值之類的項目。**[請參閱 `guardrails` 規格以了解更多細節](/docs/proxy/guardrails/quick_start#guardrails-request-parameter)**
 
+[Presidio](./pii_masking_v2#set-language-per-request) 會忽略請求的 `extra_body`，只掃描其自身防護欄設定所指定的內容。
+
 設定 `guardrails={"aporia-pre-guard": {"extra_body": {"success_threshold": 0.9}}}` 以傳遞額外參數給護欄
 
 在此範例中，`success_threshold=0.9` 會被傳遞到 `aporia-pre-guard` 護欄請求主體

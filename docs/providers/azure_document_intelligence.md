@@ -478,6 +478,69 @@ response = litellm.ocr(
 print(f"Cost: ${response._hidden_params.get('response_cost', 0)}")
 ```
 
+<SinceVersion v="1.118.0" /> Azure 也會為付費附加功能（`ocrHighResolution`、`formulas` 與 `styleFont`）收費，每項功能每 1,000 頁 $6.00，Query Fields（`queryFields`）則為每 1,000 頁 $10.00。LiteLLM 會將這些加入記錄的成本。每項付費附加功能會依每個已分析頁面計算一次（無論它被列出多少次）。Query Fields 需要在 `features` 中有 `queryFields`，Azure 會對未附上它就傳送的 `queryFields` 欄位清單回應 400。在 `prebuilt-layout` 上，LiteLLM 會將每個已分析頁面都算作 Query Fields 頁面。在其他每個模型上（包括自訂模型），LiteLLM 會依 Azure 擷取的每份文件計算一個 Query Fields 頁面，且僅在請求也包含 `queryFields` 清單時。`prebuilt-contract` 不計算任何頁面，因為 Azure 不會在其上執行 Query Fields。`barcodes`、`languages` 與 `keyValuePairs` 都是免費的。回應的 `usage_info` 會以 `pages_processed_add_on`（即頁數 × 付費附加功能數，因此 2 頁、三項附加功能的呼叫會顯示 6）與 `pages_processed_query_fields` 顯示計數。proxy 的 JSON 回應會省略為零的計數，SDK 會將其讀為 `None`。
+
+成本對照表在 `prebuilt-read` 與 `prebuilt-layout` 上為附加功能定價，並在 `prebuilt-layout` 上為 Query Fields 定價。若要為不同模型定價或使用您自己的費率，請在部署上設定它們。在成本對照表沒有頁面價格的模型上（例如 `prebuilt-invoice`），您還需要設定 `ocr_cost_per_page`。否則其頁面會以 $0 記錄。部署自身的費率會逐鍵取代成本對照表費率，因此您需要將 `ocr_add_on_cost_per_page` 與 `ocr_query_fields_cost_per_page` 設為 `0`，才能停止附加功能與 Query Fields 的計費。
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: azure-di-invoice
+    litellm_params:
+      model: azure_ai/doc-intelligence/prebuilt-invoice
+      api_base: os.environ/AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT
+      api_key: os.environ/AZURE_DOCUMENT_INTELLIGENCE_API_KEY
+      ocr_cost_per_page: 0.01
+      ocr_add_on_cost_per_page: 0.006
+      ocr_query_fields_cost_per_page: 0.01
+    model_info:
+      mode: ocr
+```
+
+對 `azure-di-invoice` 的請求若帶有 `"features": ["ocrHighResolution", "queryFields"]` 與 `"queryFields": ["Total"]`，在一份 2 頁發票上會記錄約 $0.042（2 頁 @ $0.01、2 頁高解析度 @ $0.006，以及找到的一份發票的 1 個 Query Fields 頁面）。預設回應會省略 Azure 的 `documents`，因此 `Total` 答案只會在 `"req_format": "native"` 時回來。該回應是 Azure 的原始主體，沒有 `usage_info`。成本標頭與 spend log 仍有該成本。
+
+<Tabs>
+<TabItem value="sdk" label="SDK">
+
+```python showLineNumbers title="Layout Model - SDK"
+import litellm
+import os
+
+os.environ["AZURE_DOCUMENT_INTELLIGENCE_API_KEY"] = "your-api-key"
+os.environ["AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT"] = "https://your-resource.cognitiveservices.azure.com"
+
+response = litellm.ocr(
+    model="azure_ai/doc-intelligence/prebuilt-layout",
+    document={
+        "type": "document_url",
+        "document_url": "https://example.com/document.pdf"
+    }
+)
+```
+
+</TabItem>
+<TabItem value="proxy" label="Proxy Config">
+
+```yaml showLineNumbers title="proxy_config.yaml"
+model_list:
+  - model_name: azure-layout
+    litellm_params:
+      model: azure_ai/doc-intelligence/prebuilt-layout
+      api_key: os.environ/AZURE_DOCUMENT_INTELLIGENCE_API_KEY
+      api_base: os.environ/AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT
+    model_info:
+      mode: ocr
+```
+
+**Usage:**
+```bash
+curl -X POST http://localhost:4000/ocr \
+  -H "Authorization: Bearer your-api-key" \
+  -d '{"model": "azure-layout", "document": {"type": "document_url", "document_url": "https://example.com/doc.pdf"}}'
+```
+
+</TabItem>
+</Tabs>
+
 ## 其他資源 {#additional-resources}
 
 - [Azure Document Intelligence 文件](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/)

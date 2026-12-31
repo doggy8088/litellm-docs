@@ -1,14 +1,22 @@
 # 輪換 Master Key {#rotating-the-master-key}
 
-主金鑰是 proxy 的管理員憑證；它用於驗證管理 API 呼叫，並讓您登入 Admin UI。在某些部署中，它也是用來在資料庫中加密靜態儲存憑證的金鑰：proxy 會用 `LITELLM_SALT_KEY` 為儲存的資料（模型 `litellm_params`、憑證、MCP 伺服器憑證、資料庫中儲存的環境變數）進行簽章（當其已設定時），而只有在未設定 salt key 時才會退回使用主金鑰。您如何輪替主金鑰，取決於它扮演哪些角色；若處理錯誤，可能會讓您儲存的憑證無法讀取，因此在執行任何操作前，請先閱讀與您設定相符的情況。
+主金鑰用於驗證管理請求。當 `LITELLM_SALT_KEY` 未設定時，proxy 也會使用主金鑰加密已儲存的憑證。輪替任一把金鑰之前，請先備份資料庫。
+
+| 您要輪替什麼？ | 程序 |
+| --- | --- |
+| 主金鑰，未設定 salt key | [在啟動時輪替主金鑰](#rotate-master-at-startup) |
+| 主金鑰，已設定 salt key | [變更主金鑰並保留目前的 salt key](#if-you-use-a-salt-key-recommended-setup) |
+| 現有的 salt key | [檢查您的版本，然後輪替 salt key](#rotating-the-salt-key) |
+
+**規劃維護時段。** 兩種啟動時遷移都會在 proxy 提供流量之前，在主要資料庫上重新加密已儲存的值。僅以資料庫總大小估算重新啟動時間並不準確。例如，[v1.110.4 主金鑰輪替](https://github.com/BerriAI/litellm/blob/v1.110.4/litellm/proxy/db/master_key_migration.py) 會略過 spend logs，但會讀取模型憑證，並檢查金鑰、使用者與團隊資料列上的 metadata。即使需要更新的資料列很少，大型資料表也可能需要時間掃描。對於大型部署，請在具有相同 proxy 版本、且資料庫與 proxy 資源相當的隔離還原環境上演練。計時從重新啟動到就緒，並成功請求一個儲存在資料庫中的模型。
 
 :::warning
 
-如果您設定了 [salt key](./prod.md#set-the-salt-key)，proxy 會使用 salt key 來解密儲存的憑證，而不是主金鑰。在 v1.112.0 之前，在那種設定下不要使用 `POST /key/regenerate` 和 `new_master_key` 來輪替主金鑰。在這些版本上，該呼叫會以新的主金鑰重新加密所有內容，但 proxy 仍會用 salt key 解密，因此所有儲存的憑證都會變得無法讀取，部署也可能被鎖死。該呼叫會讓儲存的憑證繼續以 salt key 加密 <SinceVersion v="1.112.0" />，因此它們仍可讀取。在每個版本上，請遵循下方的 salt-key 章節，它不會使用該呼叫。
+若您已經使用 [salt key](./prod.md#set-the-salt-key)，請[在您的部署中變更主金鑰](#if-you-use-a-salt-key-recommended-setup)，並讓 salt key 保持不變。在此設定下避免使用搭配 `new_master_key` 的 `POST /key/regenerate`。較舊版本可能以新的主金鑰重新加密憑證，而 proxy 仍以 salt key 讀取它們。
 
 :::
 
-在任一流程之前都先備份資料庫。模型重新加密會刪除並重新建立資料列，而不是就地更新；憑證重新加密則會略過任何失敗的資料列，因此部分失敗可能會使資料滯留。備份能讓您乾淨地還原。
+選用的 `/key/regenerate` 程序會刪除並重新建立模型資料列，並可能略過遷移失敗的憑證。請將原始金鑰保留在您的秘密管理系統中，以便還原備份。
 
 虛擬金鑰是以雜湊儲存，而不是加密，所以在任一輪替之後都仍可正常運作。只有儲存在資料庫中的模型（`store_model_in_db`）會在 regenerate 流程中重新加密；在設定檔中定義的模型不受影響。這在開源版本中即可使用；主金鑰輪替並不受企業版限制。基於設計，這裡沒有 Admin UI 流程；您可以透過 API 或在啟動時進行輪替。
 
@@ -16,17 +24,21 @@
 
 當 `LITELLM_SALT_KEY` 已設定時，salt key 會用來加密與解密您儲存的憑證，而主金鑰只是一個驗證憑證。輪替它不會碰到任何靜態儲存的加密內容，因此不需要重新加密。
 
-產生新的主金鑰值，更新秘密所在的位置（`LITELLM_MASTER_KEY` 環境變數，或您設定檔中的 `general_settings.master_key`），並重新啟動每個 proxy 執行個體，讓它們載入新值。您在此處不需要 `POST /key/regenerate` 搭配 `new_master_key`。在 v1.112.0 之前不要呼叫它；它會以新的主金鑰重新加密您的憑證，而那是 proxy 從不用來解密它們的金鑰。
+產生新的主金鑰值，更新秘密所在的位置（`LITELLM_MASTER_KEY` 環境變數，或您設定檔中的 `general_settings.master_key`），並重新啟動每個 proxy 執行個體，讓它們載入新值。
 
 不要在主金鑰輪替中變更或移除 `LITELLM_SALT_KEY`。單獨變更它會讓每個儲存的憑證都無法讀取。若要輪替 salt key，請遵循[輪替 salt key](#rotating-the-salt-key)。
 
 ## 輪替 salt key {#rotating-the-salt-key}
 
-您在啟動時以 `LITELLM_MIGRATE_FROM_SALT_KEY` 輪替 `LITELLM_SALT_KEY`。proxy 會在開始服務流量之前，把每個儲存值從先前的 salt key 重新加密為新的 salt key，因此不需要重新註冊任何東西，資料庫也不會重建。
+**變更 salt key 之前，請先檢查執行中的版本。** 啟動時 salt key 輪替可在 [v1.108.32](https://github.com/BerriAI/litellm/releases/tag/v1.108.32) 與 1.108 LTS 線上更新的修補版本中使用，也可在 [v1.116.0](https://github.com/BerriAI/litellm/releases/tag/v1.116.0) 與更新的每週版本中使用。
+
+在 1.108.0 至 1.108.31 上，請先升級到 1.108.32 或更新的 1.108 修補版本。在每週版本 1.109 至 1.115 上，請先升級到 1.116.0 或更新版本。升級期間讓兩把金鑰保持不變，並確認對現有資料庫儲存模型的請求成功。較早的建置不會對 `LITELLM_MIGRATE_FROM_SALT_KEY` 採取行動。給這類建置一把新的 salt key，可能讓其已儲存憑證無法讀取。
+
+在 salt key 輪替全程讓 `LITELLM_MASTER_KEY` 保持不變。proxy 會在開始服務流量之前，把每個儲存值從先前的 salt key 重新加密為新的 salt key，因此不需要重新註冊任何東西，資料庫也不會重建。
 
 這需要維護時段。一個 proxy 執行個體只用一把金鑰讀取儲存值，因此仍以先前 salt key 運行的執行個體，無法讀取已被另一個執行個體重新加密的值。在以新金鑰啟動第一個執行個體之前，請停止每個執行個體；此輪替不支援滾動重新啟動。
 
-1. 備份您的資料庫。
+1. 確認現有虛擬金鑰可以呼叫儲存在資料庫中的模型。備份您的資料庫，並將目前的 salt key 保留在您的秘密管理系統中以便復原。
 
 2. 停止每個 proxy 執行個體。
 
@@ -44,7 +56,7 @@
    Done re-encrypting 6 stored value(s) with the new salt key. You may now delete the LITELLM_MIGRATE_FROM_SALT_KEY environment variable.
    ```
 
-5. 看到「Done」那一行後，刪除 `LITELLM_MIGRATE_FROM_SALT_KEY`，並依[輪替之後](#after-rotating)所述驗證。讓該變數保持設定也無害；之後每次啟動只會記錄已沒有東西需要從該金鑰遷移。
+5. 完成記錄出現後，從部署中移除 `LITELLM_MIGRATE_FROM_SALT_KEY`。以新的 salt key 重新啟動所有執行個體，並使用您在輪替前使用的同一把虛擬金鑰，[呼叫現有儲存在資料庫中的模型](#after-rotating)。讓目前的主金鑰保持原位。
 
 若記錄說有些值「are still encrypted with the previous key because they changed during the migration」，請讓兩個變數都保持設定，再重新啟動一次。若遷移因資料庫錯誤失敗，啟動會以「Could not migrate stored values from the LITELLM_MIGRATE_FROM_SALT_KEY key」停止。修好資料庫問題後，以同樣的兩個變數再次啟動；下次啟動會從失敗處繼續。遷移是冪等的，在多個 worker 或複本同時啟動時也安全，且涵蓋與[主金鑰啟動時遷移](#boot-time-migration)相同的儲存值。
 
@@ -81,11 +93,22 @@ DELETE FROM "LiteLLM_VerificationToken" WHERE team_id = 'litellm-dashboard';
 
 當未設定 salt key 時，主金鑰同時也是靜態儲存加密的金鑰，因此輪替它需要重新加密儲存的資料。
 
-:::tip[建議使用專用的 salt key]
-在輪替之前，請考慮先設定一個永久的 `LITELLM_SALT_KEY`，讓未來的主金鑰輪替都能變成上面的無需遷移流程。先把 salt key 設為您目前的主金鑰值（如此現有資料仍可解密），之後就能自由輪替主金鑰。
-:::
+### 在啟動時輪替主金鑰 {#rotate-master-at-startup}
 
-您可以依下方說明，對正在執行的 proxy 使用 `POST /key/regenerate`；或者在啟動時使用 `LITELLM_MIGRATE_FROM_MASTER_KEY`，此方式不需要正在執行的 proxy，且[涵蓋更多儲存值](#boot-time-migration)。
+啟動時主金鑰輪替[自 v1.104.0 起](https://github.com/BerriAI/litellm/releases/tag/v1.104.0)可用，包括所有 1.108.x LTS 修補版本。它會在 proxy 啟動時重新加密[儲存在資料庫中的值](#boot-time-migration)。
+
+1. 確認現有虛擬金鑰可以呼叫儲存在資料庫中的模型。備份資料庫，將目前的主金鑰保留以便復原，並停止所有 proxy 執行個體。讓 `LITELLM_SALT_KEY` 保持未設定。
+2. 在您的部署讀取的秘密來源中，將 `LITELLM_MIGRATE_FROM_MASTER_KEY` 設為目前的主金鑰，並將 `LITELLM_MASTER_KEY` 設為一把新的隨機金鑰。若您的設定包含字面主金鑰，請[讓它讀取環境變數](#where-to-set-the-new-key)。對於從此 shell 啟動、且目前金鑰已載入的 proxy：
+
+   ```bash
+   export LITELLM_MIGRATE_FROM_MASTER_KEY="$LITELLM_MASTER_KEY"
+   export LITELLM_MASTER_KEY="sk-$(openssl rand -hex 32)"
+   ```
+
+3. 以兩個變數啟動 proxy。等待記錄 `Done re-encrypting N stored value(s) with the new master key`。若另一個執行個體已遷移這些值，其同儕可能記錄已沒有東西需要遷移。若仍有值以先前的金鑰加密，請讓兩個變數保持設定並重新啟動，然後再繼續。
+4. 從部署中移除 `LITELLM_MIGRATE_FROM_MASTER_KEY`，並以新的主金鑰重新啟動所有執行個體。更新使用主金鑰的用戶端與工作。[檢查管理存取權，並以同一把虛擬金鑰重複模型請求](#after-rotating)。
+
+### 執行中 proxy 的替代方式 {#alternative-for-a-running-proxy}
 
 以目前的主金鑰作為 `key`，新的主金鑰作為 `new_master_key`，呼叫 `POST /key/regenerate`。只有當 `key` 是目前的主金鑰時，proxy 才會輪替主金鑰；若為其他值，則會將此呼叫視為一般的虛擬金鑰重新產生。
 
@@ -110,30 +133,24 @@ curl -L -X POST 'http://localhost:4000/key/regenerate' \
 }
 ```
 
-執行中的程序不會自行採用新金鑰，因此請先完成下方步驟，之後它才能解密剛才重新加密的內容。
+收到成功回應後，將新的主金鑰儲存在 [proxy 讀取的秘密來源](#where-to-set-the-new-key)中。更新任何使用主金鑰的用戶端，並重新啟動所有 proxy 執行個體，讓它們載入它。然後在下方驗證存取權。
 
 ## 輪換後 {#after-rotating}
 
-在舊值曾存在的每個地方更新主金鑰：`LITELLM_MASTER_KEY` 環境變數與您的秘密管理系統，以及您若有設定的話，設定檔中的 `general_settings.master_key`。如果兩者都存在，`general_settings.master_key` 會優先於環境變數，因此請確保其中是新值。
-
-重新啟動每個 proxy 執行個體，讓它們載入新金鑰。接著驗證：使用新的主金鑰登入 Admin UI，並以 LiteLLM 金鑰（新的主金鑰或虛擬金鑰）對資料庫儲存的模型送出請求，確認成功。
+將 `PROXY_URL` 設為您的 proxy 基礎 URL，並使用目前的主金鑰發出管理請求。主金鑰輪替後，新金鑰必須成功，舊金鑰必須回傳 HTTP 401。salt key 輪替後，繼續使用同一把主金鑰。
 
 ```bash
-curl -L -X POST 'http://0.0.0.0:4000/v1/chat/completions' \
--H 'Content-Type: application/json' \
--H "Authorization: Bearer $LITELLM_MASTER_KEY" \
--d '{
-    "model": "{{openai_small}}",
-    "messages": [
-        {
-            "content": "Hey, how'\''s it going",
-            "role": "user"
-        }
-    ]
-}'
+curl --fail-with-body "$PROXY_URL/key/list" -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
-如果 UI 能載入，而且您儲存的模型與憑證都能正常解析，輪替就完成了。
+重複一個在輪替前成功的請求。將 `DB_MODEL` 設為現有儲存在資料庫中的聊天模型別名，將 `VIRTUAL_KEY` 設為同一把虛擬金鑰。成功的 completion 可檢查 proxy 是否仍能使用已儲存的供應商憑證。
+
+```bash
+curl --fail-with-body "$PROXY_URL/v1/chat/completions" \
+  -H "Authorization: Bearer $VIRTUAL_KEY" \
+  -H "Content-Type: application/json" \
+  -d "$(jq -n --arg model "$DB_MODEL" '{model: $model, messages: [{role: "user", content: "Reply OK"}]}')"
+```
 
 ## Proxy 會拒絕以已知不安全的 master key 啟動 {#proxy-refuses-to-start}
 
@@ -157,7 +174,7 @@ echo "LITELLM_MASTER_KEY=sk-$(openssl rand -hex 32)" | tee -a .env
 echo "sk-$(openssl rand -hex 32)"
 ```
 
-接著再次啟動 proxy。這與 [使用 salt key 進行輪替](#if-you-use-a-salt-key-recommended-setup) 的交換與重新啟動相同。當 `LITELLM_SALT_KEY` 已設定時，您不需要呼叫 `POST /key/regenerate` 搭配 `new_master_key`。如本頁頂端的警告所說，在 v1.112.0 之前，該呼叫會讓您儲存的憑證無法讀取。
+接著再次啟動 proxy。這與 [使用 salt key 進行輪替](#if-you-use-a-salt-key-recommended-setup) 的交換與重新啟動相同。
 
 ### 資料庫中保存著以舊金鑰加密的值 {#the-database-holds-values-encrypted-with-the-old-key}
 
@@ -171,35 +188,7 @@ unreadable, so also tell the proxy which key to migrate from:
 
 如果在拒絕期間無法連上資料庫，第一行則會改為「Your database could not be checked for values encrypted with this master key,」，並接續相同的步驟。無論哪種情況，照著做都是安全的，因為當沒有東西需要遷移時，遷移不會做任何事。
 
-您可以用 `LITELLM_MIGRATE_FROM_MASTER_KEY` 告訴 proxy 要從哪個金鑰遷移，下一次啟動時就會以新的主金鑰重新加密儲存的值。您不需要正在執行的 proxy、本機開發覆寫，或呼叫 `POST /key/regenerate`。請和本頁所有輪替一樣，先備份資料庫。如果舊金鑰來自 `general_settings.master_key`，錯誤的第一步會要求您讓設定檔從環境變數讀取金鑰，如 [應將新金鑰放在哪裡](#where-to-set-the-new-key) 所示。
-
-1. 將 `LITELLM_MIGRATE_FROM_MASTER_KEY` 設為舊金鑰，位置要與 `LITELLM_MASTER_KEY` 相同：shell export、您的容器或部署環境，或 `.env`。當舊金鑰為空時，請使用空值 `LITELLM_MIGRATE_FROM_MASTER_KEY=`。
-
-   ```bash
-   export LITELLM_MIGRATE_FROM_MASTER_KEY="$LITELLM_MASTER_KEY"
-   ```
-
-2. 產生新金鑰並將其設為 `LITELLM_MASTER_KEY`。當該變數已設定時，請以新金鑰取代目前的值。
-
-   ```bash
-   echo "sk-$(openssl rand -hex 32)"
-   ```
-
-  當尚未設定 `LITELLM_MASTER_KEY` 時，也就是舊金鑰是 `config.yaml` 中的純文字常值時，先將前一個值從其目前的密鑰來源載入到 shell 中。之後錯誤訊息會列出將這兩個值儲存到 `.env` 的指令。
-
-   ```bash
-   printf 'LITELLM_MIGRATE_FROM_MASTER_KEY=%s\n' "$LITELLM_MASTER_KEY" | tee -a .env
-   printf 'LITELLM_MASTER_KEY=sk-%s\n' "$(openssl rand -hex 32)" | tee -a .env
-   ```
-
-3. 再次啟動 proxy。資料庫連線完成後、任何流量提供服務之前，proxy 會將所有可使用前一把金鑰解密的已儲存值重新加密。這會以 WARNING 記錄，因此這些行會出現在預設記錄層級下，且位於記錄的前幾行。
-
-   ```text
-   Re-encrypting 6 stored value(s) from the LITELLM_MIGRATE_FROM_MASTER_KEY key to the new master key.
-   Done re-encrypting 6 stored value(s) with the new master key. You may now delete the LITELLM_MIGRATE_FROM_MASTER_KEY environment variable.
-   ```
-
-4. 刪除 `LITELLM_MIGRATE_FROM_MASTER_KEY`，然後依照 [輪替之後](#after-rotating) 的說明進行驗證。保留該變數也不會有害。每次啟動時都會記錄一則通知：「LITELLM_MIGRATE_FROM_MASTER_KEY 仍然有設定，但資料庫中已沒有任何項目需要從該金鑰遷移。您現在可以刪除 LITELLM_MIGRATE_FROM_MASTER_KEY。」
+請遵循[在啟動時輪替主金鑰](#rotate-master-at-startup)。若舊金鑰為空，請為遷移將 `LITELLM_MIGRATE_FROM_MASTER_KEY` 設為空值。
 
 `LITELLM_MIGRATE_FROM_MASTER_KEY` 只會在搭配安全的主金鑰時生效。如果您在 `LITELLM_MASTER_KEY` 仍未設定、為空，或具有已知不安全值時設定它，proxy 會拒絕再次啟動。
 
@@ -213,7 +202,7 @@ Could not migrate stored values from the LITELLM_MIGRATE_FROM_MASTER_KEY key (<E
 
 修正資料庫問題，並使用相同的兩個變數再次啟動 proxy。下一次啟動會從上次失敗處繼續：如果它已遷移 6 個值中的 2 個，下一次啟動會記錄「正在重新加密 4 個已儲存值」接著記錄「完成」那一行。唯一的例外遵循 proxy 在啟動時對資料庫連線已採用的規則。當 `general_settings.allow_requests_on_db_unavailable` 為 true 且錯誤為連線中斷時，啟動會繼續，而仍以先前金鑰加密的值會維持無法讀取，直到之後某次啟動完成遷移為止。
 
-在這些步驟期間不要加入 `LITELLM_SALT_KEY`。若已設定 salt key，proxy 會預期已儲存值是以 salt key 加密，因此會跳過遷移並記錄沒有任何內容需要遷移，而仍以舊金鑰加密的值會維持無法讀取。一旦遷移完成，請考慮改用專用的 salt key，如 [如果主金鑰就是您的加密金鑰](#if-the-master-key-is-your-encryption-key) 中的提示所描述，這樣之後的輪替就只是更換並重新啟動。
+在這些步驟期間不要加入 `LITELLM_SALT_KEY`。若已設定 salt key，proxy 會預期已儲存值是以 salt key 加密，因此會跳過遷移並記錄沒有任何內容需要遷移，而仍以舊金鑰加密的值會維持無法讀取。若要稍後改用專用的 salt key，請參閱[輪替 salt key](#rotating-the-salt-key)。
 
 ### 開機時遷移涵蓋的內容 {#boot-time-migration}
 
@@ -234,4 +223,4 @@ general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
 ```
 
-變更主金鑰會讓所有人從 Admin UI 登出，因為 UI session token 是用它簽署的。請使用新金鑰重新登入。
+下次登入 Admin UI 時使用新的主金鑰。若要撤銷現有工作階段，請參閱[撤銷 Admin UI 工作階段與虛擬金鑰](#revoking-ui-sessions-and-virtual-keys)。

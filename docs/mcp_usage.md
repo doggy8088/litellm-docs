@@ -230,3 +230,14 @@ print(response)
 #### require_approval: "never" 的自動執行 {#auto-execution-for-require_approval-never}
 
 設定 require_approval: "never" 會觸發自動工具執行，並在單一 API 請求中傳回最終回應，不需額外使用者互動。
+
+在 `/v1/messages` 上，LiteLLM 只執行對其自身 MCP 工具的呼叫 <SinceVersion v="1.118.0" />。當模型在同一輪也呼叫屬於用戶端的工具（例如 Claude Code 的 `Read` 或 `Bash`）時，LiteLLM 會將該輪交回用戶端並附上該 `tool_use` 區塊，並將已執行的 MCP 呼叫以 `mcp_tool_use` 與 `mcp_tool_result` 區塊加入，其 id 以 `litellm_mcp_` 開頭：
+
+```json
+[
+  {"type": "mcp_tool_use", "id": "litellm_mcp_0_toolu_add", "name": "add", "server_name": "math", "input": {"a": 2, "b": 3}},
+  {"type": "mcp_tool_result", "tool_use_id": "litellm_mcp_0_toolu_add", "is_error": false, "content": [{"type": "text", "text": "5"}]}
+]
+```
+
+請將這些區塊原封不動地放回對話歷史中傳送。LiteLLM 會在模型看到之前將它們還原為一般的工具呼叫與結果，讓模型知道哪些已經執行。較舊的 LiteLLM 版本，或直接呼叫 Anthropic，會拒絕含有這些區塊的歷史，因此在回滾後請開始新對話。

@@ -212,7 +212,9 @@ model_list:
 
 ## 限制 {#limitations}
 
-僅由 `function_call` 與 `function_call_output` 項目組成、沒有 instructions 或使用者文字的 `/v1/responses` 輸入不會受到檢查，因為共用的 Responses 防護欄處理器會略過沒有文字的請求。一個防護欄最多可包含 128 個問題。
+僅由 `function_call` 與 `function_call_output` 項目組成、沒有 instructions 或使用者文字的 `/v1/responses` 輸入不會受到檢查，因為共用的 Responses 防護欄處理器會略過沒有文字的請求。
+
+自 v1.118.0 起，LiteLLM 不限制檢查數量。較早版本會在啟動時略過檢查超過 128 個的防護欄，並讓其請求未經檢查就提供服務。每次 decisions 呼叫都會把防護欄的所有檢查作為單一請求傳送，因此若防護欄的檢查數量超過其決策模型供應商接受的上限，每次呼叫都會失敗。採用預設的 `fail_closed` 時，每個受檢查的請求都會回傳 502；採用 `fail_open` 時，每個請求都會未經檢查通過。請將檢查數量保持在供應商的單次請求上限之內。
 
 ## 設定參考 {#configuration-reference}
 
@@ -221,7 +223,7 @@ model_list:
 | `guardrail` | str | | 必須為 `decision_model`。 |
 | `mode` | str or list | | `pre_call`、`during_call`、`post_call`，或由它們組成的清單。 |
 | `decision_model` | str | | 必填。`model_list` 中的模型名稱，或帶有提供者前綴的決策模型。 |
-| `checks` | list | | 必填。1 到 128 個問題，每個問題包含 `name`（必須唯一）、`instructions`、`action`（`block` 或 `log`，預設 `block`）與 `threshold`（0 到 1，預設 `0.7`）。 |
+| `checks` | list | | 必填。一個或多個問題，每個問題包含 `name`（必須唯一）、`instructions`、`action`（`block` 或 `log`，預設 `block`）與 `threshold`（0 到 1，預設 `0.7`）。 |
 | `unreachable_fallback` | str | `fail_closed` | 決策呼叫失敗時，`fail_closed` 回傳 502；`fail_open` 讓請求通過。 |
 | `timeout` | float | deployment timeout | 每次決策呼叫允許的秒數。 |
 | `max_input_chars` | int | `24000` | 較長的訊息會被切成彼此重疊的區塊，逐一檢查。 |

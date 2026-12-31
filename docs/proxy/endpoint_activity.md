@@ -96,6 +96,8 @@ Endpoint Activity 儀表板提供：
 
 在邊緣進行計數會改變數字的意義。無論請求最終是否到達 LiteLLM 的 logging callbacks，系統都會記錄它，因此驗證遭拒、速率限制回應與提供者錯誤都會落在失敗欄位，而不會消失不見；每一種狀態都會被計數，而不只是 2xx。單一傳入請求也只會計數一次，不論 LiteLLM 為了服務它而向上游發出多少次呼叫，因此路由重試、備援與內部 fan-out 不會膨脹總數
 
+供應商 pass-through 之下的批次、檔案、微調與其他管理呼叫（例如 `/azure/openai/batches` 或 `/anthropic/v1/messages/batches`）不會納入這些計數，與原生的批次與檔案路由相同。經由相同 pass-through 前綴的推論仍會計入
+
 計數會先累積在記憶體中，並以與 spend batch writer 相同的間隔提交，`proxy_batch_write_at` 預設為 10 秒，因此請求可能要幾秒後才會顯示。提交失敗時會併回並在下一次 flush 時重試，而不是被捨棄，且 accumulator 也會在關閉期間再排空一次。這一切都不受企業授權限制；任何已設定資料庫的部署都會記錄這些計數
 
 ### 為什麼閘道計數與依 key 與依模型的細分不同 {#why-gateway-counts-do-not-match-the-per-key-and-per-model-breakdowns}

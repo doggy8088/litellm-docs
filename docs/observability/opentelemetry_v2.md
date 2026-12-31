@@ -637,13 +637,38 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT="span_and_event"
 |---|---|
 | `gen_ai.operation.name` | 一律（`chat`、`text_completion`、`embeddings`）；`pass_through_endpoints` 下的路由會讀作 `litellm.passthrough`，且任何 pass-through 目標都可以透過 [`x-litellm-operation-name`](../proxy/pass_through_cost_tracking#naming-the-operation) 指定自己的名稱 |
 | `gen_ai.provider.name` | 一律 |
-| `gen_ai.request.model` | 一律（使用者可見的模型群組名稱） |
+| `gen_ai.request.model` | 一律（使用者可見的模型群組名稱，或在啟用 [`provider_model_as_request_model`](#provider-model-as-request-model) 時為供應商模型） |
+| `litellm.model_group` | 使用者可見的模型群組名稱，僅在啟用 [`provider_model_as_request_model`](#provider-model-as-request-model) 時 |
 | `gen_ai.request.temperature`, `top_p`, `top_k`, `max_tokens` | 在請求上設定時 |
 | `gen_ai.request.frequency_penalty`, `presence_penalty`, `seed` | 在設定時 |
 | `gen_ai.request.stop_sequences` | 在設定時（字串陣列） |
 | `gen_ai.tool.{idx}.name`, `description`, `parameters` | 每個工具定義各一組，僅供前面的工具使用（[原因](#tool-definitions-are-capped)） |
 | `litellm.request.tools.declared` | 當請求宣告 tools 時；完整數量，不論是否有上限 |
 | `server.address`, `server.port` | 當已知提供者端點時 |
+
+#### 以供應商模型作為請求模型回報 {#provider-model-as-request-model}
+
+<SinceVersion v="1.118.0" /> 預設情況下，LLM 呼叫 span 上的 `gen_ai.request.model` 是呼叫者所要求的模型群組名稱。開啟 `provider_model_as_request_model` 可改為回報 LiteLLM 傳送給供應商的模型（不含供應商前綴），並將群組名稱放在 `litellm.model_group`：
+
+```yaml title="config.yaml"
+callback_settings:
+  otel:
+    provider_model_as_request_model: true
+```
+
+對於指向 `openai/gpt-4o-mini` 的群組 `support-bot`：
+
+| 屬性 | 預設 | 設定開啟時 |
+|---|---|---|
+| `gen_ai.request.model` | `support-bot` | `gpt-4o-mini` |
+| `litellm.model_group` | 未設定 | `support-bot` |
+| `litellm.provider.model` | `openai/gpt-4o-mini` | `openai/gpt-4o-mini` |
+
+這與 [OpenTelemetry v1](./opentelemetry_integration) span 及 v2 指標所回報的一致。一旦開啟，以 `gen_ai.request.model` 分組 LLM 呼叫 span 的儀表板需要改以 `litellm.model_group` 分組。span 名稱、供應商 mapper 加入的屬性，以及[請求中其他 span](#request-identity-on-every-span)所攜帶的 `gen_ai.request.model`，都保留群組名稱。
+
+在 [pass-through](../pass_through/intro) 呼叫上，span 會回報請求中指明的模型。若供應商以更具體的名稱回應（例如以 `claude-haiku-4-5-20251001` 回應 `claude-haiku-4-5`），v1 span 與 v2 指標可能改為回報該名稱。
+
+您也可以用 `LITELLM_OTEL_PROVIDER_MODEL_AS_REQUEST_MODEL=true` 設定它，該設定適用於每個目的地。YAML 鍵適用於 `otel` callback，且兩者都設定時以它為準，因此當您在 `callbacks` 中列出 `arize` 或 `langfuse_otel` 等預設時，請使用環境變數。
 
 #### 工具定義有上限 {#tool-definitions-are-capped}
 
@@ -673,7 +698,7 @@ OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT="span_and_event"
 | `litellm.provider.model` | 一律（實際傳送給提供者的模型字串） |
 | `litellm.request.streaming` | 為 true 時 |
 | `litellm.request.route` | 在 proxy 上（root span 回報為 `http.route` 的同一路由：FastAPI 路由樣板，例如 `/v1/responses/{response_id}`，或像 `/openai/...` 這類 passthrough prefix 上的字面路徑；當沒有 server span 時，例如路由在 `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` 中，或尚未安裝 FastAPI instrumentation 時，會退回到 proxy 在 auth 時記錄的路由） |
-| `litellm.cost.total` | 成功時 |
+| `litellm.cost.total` | 成功時，以及在大多數失敗呼叫上為 `0` |
 | `litellm.cost.input`, `output`, `cache_read`, `cache_creation`, `tool_usage` | 來源回報 breakdown 時 |
 | `litellm.cost.original`, `discount_amount`, `discount_percent`, `margin_fixed_amount`, `margin_percent`, `margin_total_amount` | 有回報時 |
 | `litellm.used_client_oauth_token` | 在 proxy 上（當呼叫是以呼叫者自己的 OAuth token 傳送至 Anthropic，例如 Claude Code 訂閱時為 `true`；當它使用部署的憑證時為 `false`） |
@@ -1294,6 +1319,18 @@ proxy 會針對每組不同的憑證快取一個 tracer provider，最多同時 
 
 如果傳入的請求帶有 W3C `traceparent` 標頭，LiteLLM 會延續該追蹤，而不是建立新的追蹤。接著，您的 LiteLLM span 就會以內嵌方式顯示在應用程式既有的分散式追蹤中，因此您可以在同一個檢視中追蹤請求從應用程式、經過 proxy，到 LLM 提供者的完整流程。
 
+### 為每個請求開始新的追蹤 {#start-a-new-trace-for-every-request}
+
+當 proxy 自身的 span 必須是每個追蹤的根時（例如您無法控制的呼叫者傳送 `traceparent`），請在 proxy 環境中設定 `OTEL_IGNORE_CONTEXT_PROPAGATION=true`。傳送 `traceparent` 的請求屆時會得到一個沒有父項、且有新 trace ID 的 server span，該請求的所有 span 都位於該追蹤中。呼叫者的取樣決定也會被忽略，因此由 proxy 自身的 sampler 決定是否記錄該請求。預設會記錄每個請求，包括呼叫者標記為未取樣的請求（`-00`），因此若呼叫者會取樣掉部分流量，請設定 `OTEL_TRACES_SAMPLER=parentbased_traceidratio` 與 `OTEL_TRACES_SAMPLER_ARG`。請求 metadata 中的 `trace_id` 仍會命名該追蹤。
+
+proxy 向上游發出的呼叫（例如 pass-through 路由、MCP 伺服器，以及 A2A `message/send` 與 `message/stream` 呼叫）會攜帶 proxy 的追蹤，因此上游的 span 會加入其中。即使路由轉送呼叫者的 `traceparent` 或在其標頭中設定一個，也是如此。不會有 `tracestate` 隨 proxy 的追蹤一起傳送，即使路由或 MCP 伺服器設定或轉送了它。以原樣複製標頭的呼叫仍會攜帶呼叫者的值：`forward_traceparent_to_llm_provider`、經由模型供應商（`custom_llm_provider`）提供的 A2A agents、A2A `tasks/get` 與 A2A `tasks/resubscribe`。在 pass-through 路由上設定 `preserve_trace_context: true`，即可原樣傳送呼叫者的追蹤內容。
+
+其他一切都會像沒有該旗標時一樣讀取呼叫者的 `traceparent` 與 `baggage`。LiteLLM 的請求 trace ID、spend log 的 session，以及 `langfuse` callback 的追蹤，都保留呼叫者的 trace ID，而 `baggage` 中的 `session.id` 仍會設定 session。MCP `_meta` 追蹤內容的處理方式與沒有該旗標時相同。
+
+這是 OpenTelemetry v1 讀取的同一個變數，在 v1 中它只會分離 `litellm_request` span。只有不分大小寫的 `true` 會開啟它，因此 `1` 或 `yes` 會讓它保持關閉。
+
+若您的 proxy 已在設定 `OTEL_IGNORE_CONTEXT_PROPAGATION=true` 的情況下執行 OpenTelemetry v2（例如來自上方的 Langfuse 設定），升級會開啟此行為：v2 的較早版本不讀取該變數，並會延續呼叫者的追蹤。請在升級前取消設定它，以讓您的 span 留在呼叫者的追蹤中。
+
 <span id="keep-redis-and-postgres-spans-out-of-tenant-traces"></span>
 <span id="override-exclusions-for-one-team-or-key"></span>
 
@@ -1338,6 +1375,7 @@ Operator 篩選涵蓋 LiteLLM 管理的 OTel v2 exporter，包括通用 OTLP、L
 | `OTEL_SERVICE_NAME` | `litellm` | 顯示在後端中的 `service.name` 資源屬性。 |
 | `OTEL_ENVIRONMENT_NAME` | none | `deployment.environment` 資源屬性（例如 `production`）。 |
 | `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` | `no_content` | 提示詞/回應擷取：`no_content`、`span_only`、`event_only`、`span_and_event`。 |
+| `OTEL_IGNORE_CONTEXT_PROPAGATION` | `false` | 不分大小寫的 `true` 會讓每個請求的 server span 作為新追蹤的根開始。請參閱[為每個請求開始新的追蹤](#start-a-new-trace-for-every-request)。 |
 | `OTEL_PYTHON_FASTAPI_EXCLUDED_URLS` | health/metrics/UI routes | 要從追蹤中排除的以逗號分隔路徑（子字串比對）。設為 `""` 可追蹤所有內容。 |
 | `OTEL_SEMCONV_STABILITY_OPT_IN` | none | 設為 `http`，即可在 server span 上使用目前的 HTTP 名稱，例如 `http.response.status_code`。請參閱 [HTTP 屬性名稱](#http-attribute-names)。 |
 | `LITELLM_OTEL_INTEGRATION_ENABLE_METRICS` | `false` | 也發出 GenAI client 指標（持續時間、token 用量、成本、串流計時）。請參閱[指標](#metrics)。 |

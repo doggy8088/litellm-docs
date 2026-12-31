@@ -495,6 +495,8 @@ print(response)
 
 </Tabs>
 
+`language` 是請求唯一能變更的 Presidio 設定。請求為 Presidio 防護欄設定的 `extra_body`（例如 `"guardrails": [{"presidio-pii": {"extra_body": {"entities": ["PERSON"]}}}]`）會被忽略 <SinceVersion v="1.118.0" />。實體、ad-hoc recognizers 與分數閾值只來自防護欄自身的設定，proxy 會在請求首次傳送這類設定時記錄警告。
+
 ###  在 config.yaml 中設定預設 `language` {#set-default-language-in-configyaml}
 
 您可以在 YAML 設定中使用 `presidio_language` 參數，為 PII 分析設定預設語言。除非透過每個請求的語言設定覆寫，否則此語言將用於所有請求。

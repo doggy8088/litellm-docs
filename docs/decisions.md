@@ -280,7 +280,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/decisions' \
 |-------|------|-------------|
 | `model` | string | 代理模型名稱，或在 SDK 中為 `<provider>/<model>` |
 | `input` | string or array | 一個字串，或形狀如 `{"type": "message", "role": "user", "content": ...}` 的訊息。`content` 是一個字串，或一份 `input_text`、`input_image` 與 [`input_json`](#json-input) 部分的清單 |
-| `questions` | array | 1 至 128 個問題。答案以相同順序回來 |
+| `questions` | array | 一個或多個問題。答案以相同順序回來。自 v1.118.0 起 LiteLLM 本身不設上限（較早版本會拒絕超過 128 個問題），因此各供應商會套用自己的單次請求上限 |
 | `safety_identifier` | string, optional | 您終端使用者的穩定 ID。傳送給 OpenAI。其他提供者回傳 400，或在 `drop_params` 下丟棄它 |
 | `audio` | array, optional | 最多 4 段音訊 clip，規則見[音訊與視訊輸入](#audio-and-video-input) |
 | `videos` | array, optional | 最多 2 段視訊 clip，規則見[音訊與視訊輸入](#audio-and-video-input) |
@@ -494,7 +494,7 @@ curl -X POST 'http://0.0.0.0:4000/v1/systemone' \
 |-------|------|-------------|
 | `model` | string | 代理模型名稱，或在 SDK 中為 `<provider>/<model>` |
 | `state` | string, object or array | 被評判的對象，例如支援工單、文件或聊天記錄 |
-| `questions` | object | 1 至 128 個具名問題。每個鍵會成為 `answers` 中的一個鍵 |
+| `questions` | object | 一個或多個具名問題。每個鍵會成為 `answers` 中的一個鍵。自 v1.109.0 起 LiteLLM 本身不設上限（較早版本會拒絕超過 128 個問題），因此各供應商會套用自己的單次請求上限 |
 | `images` | array, optional | 圖片 URL 或 data URL，提供者支援與規則見[圖片輸入](#image-input) |
 | `assets` | object, optional | 以您在 `state` 中使用的名稱為鍵的圖片，每個為 `{"type": "image", "format": "png", "jpg" or "jpeg", "data_base64": ...}`。TypeSafe（搭配[圖片標頭](#typesafe-images-box-questions-and-long-context)）與 [Eevo](#eevo) |
 | `audio` | array, optional | 最多 4 段音訊 clip，規則見[音訊與視訊輸入](#audio-and-video-input) |

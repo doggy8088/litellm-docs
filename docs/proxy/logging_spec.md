@@ -8,6 +8,7 @@
 |-------|------|-------------|
 | `id` | `str` | 唯一識別碼 |
 | `trace_id` | `str` | 追蹤屬於同一整體請求的多個 LLM 請求 |
+| `litellm_version` | `str` | <SinceVersion v="1.118.0" /> 處理該請求的 LiteLLM 版本，例如 `1.118.0` |
 | `session_id` | `str` | 來自 `litellm_session_id` 的終端使用者／對話工作階段 ID。獨立於 `trace_id`；僅在啟用 `litellm_settings.request_correlation_in_logs` 時填入。[進一步文件](./debugging#request-correlation-ids) |
 | `call_type` | `str` | 呼叫類型 |
 | `response_cost` | `float` | 回應的 USD（$）成本 |
@@ -212,6 +213,7 @@ class CostBreakdown(TypedDict, total=False):
 | `start_time`          | `Optional[float]` | 防護欄的開始時間                                                                                                                                               |
 | `end_time`            | `Optional[float]` | 防護欄的結束時間                                                                                                                                                 |
 | `duration`            | `Optional[float]` | 防護欄的持續時間（秒）                                                                                                                                      |
+| `latency_added`       | `Optional[float]` | <SinceVersion v="1.118.0" /> `during_call` 或 `during_mcp_call` 防護欄使請求等待的秒數，永遠不超過 `duration`。其他模式、Custom Code 與您自己的防護欄類別為 `null`。Guardrails Monitor 會平均此值，或在其為 `null` 時平均 `duration` |
 | `masked_entity_count` | `Optional[Dict[str, int]]` | 被遮罩實體的數量                                                                                                                                                  |
 
 ## 標準記錄負載狀態欄位 {#standardloggingpayloadstatusfields}

@@ -2806,6 +2806,8 @@ response = completion(
 | `aws_session_name` | `RoleSessionName` | 已假設角色工作階段的識別碼 | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 | `aws_session_tags` | `Tags` | 選用。作為工作階段標籤傳送於 AssumeRole 呼叫中的 `{"Key": <str>, "Value": <str>}` 對清單，例如 `[{"Key": "team", "Value": "genai"}]` | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 
+當 `aws_role_name` 是 LiteLLM 已經以其身分執行的角色（例如 pod 的 IRSA 角色或 ECS task role），且您既未設定 `aws_session_name` 也未設定 `aws_session_tags` 時，LiteLLM 會略過 AssumeRole 呼叫，並以自身憑證簽章。若您設定 `aws_session_name` 或 `AWS_SESSION_NAME` 環境變數，LiteLLM 會承擔該角色，讓工作階段名稱出現在 CloudTrail 中。這需要該角色的信任政策允許角色承擔自身。若 STS 拒絕該呼叫，請求仍會以 LiteLLM 自身憑證送出，proxy 會記錄警告。
+
 #### 工作階段標籤 {#session-tags}
 
 `aws_session_tags` 會將 [STS 工作階段標籤](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_session-tags.html) 附加到 AssumeRole 呼叫。每個標籤都會以 `aws:PrincipalTag/<Key>` 的形式落在已假設的工作階段上，因此角色的信任政策與下游資源政策可以據此鍵入。CloudTrail 中的 AssumeRole 事件會在 `requestParameters.tags` 下列出這些標籤，因此可依標籤歸屬角色工作階段

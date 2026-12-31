@@ -99,6 +99,12 @@ curl -X POST http://localhost:4000/v1/chat/completions \
 
 將會自動在回應中收到 usage 資訊，而無需明確包含 `stream_options`。
 
+### Proxy：Mistral SDK 用戶端的串流使用量 {#proxy-streaming-usage-for-mistral-sdk-clients}
+
+Mistral 的 API 會在每個串流上回報 usage，因此以 Mistral SDK 建置的應用程式（例如 Mistral Vibe）從不傳送 `stream_options`，且在串流沒有 usage 時會失敗。proxy 會以開頭為 `mistral-client-` 的 `User-Agent` 辨識這些用戶端。當這類用戶端從 `/v1/chat/completions` 串流、未傳送 `stream_options`，且未設定 `always_include_stream_usage` 時，proxy 會以 Mistral 的形式傳送串流：`usage` 位於攜帶 `finish_reason` 的 chunk 上，且每個 chunk 都有一個 choice。 <SinceVersion v="1.118.0" />
+
+傳送 `stream_options` 的請求，或將 `always_include_stream_usage` 設為 `true` 或 `false` 的 proxy，會收到與其他用戶端相同的串流。傳送給供應商的請求不會改變。
+
 ### Proxy：在串流使用量中包含成本 {#proxy-include-cost-in-streaming-usage}
 
 `/v1/chat/completions` 與 `/v1/responses` 的串流會在最終的 `usage` 物件中攜帶 `cost`。`/v1/messages` 以及 Anthropic 與 OpenAI 的傳遞（pass-through）路由則不會，除非開啟下方兩個開關之一。兩者都會將 `cost` 加入攜帶 usage 的串流事件（在 `/v1/messages` 上為 `message_delta`），且該數字與 LiteLLM 寫入 `LiteLLM_SpendLogs` 的支出相同。

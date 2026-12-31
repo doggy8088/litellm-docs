@@ -203,6 +203,7 @@ sequenceDiagram
 |-----------|------|----------|-------------|---------|
 | `enabled_providers` | List[String] | 否 | 要攔截網頁搜尋的提供者。省略時僅攔截 Bedrock。自 v1.114.0 起，`[]` 也表示僅攔截 Bedrock，`["*"]` 則攔截所有提供者。在 v1.114.0 之前，在 `config.yaml` 中設定任一者都不會攔截任何提供者。 | `[openai, minimax, anthropic]` |
 | `search_tool_name` | String | 否 | 來自 `search_tools` 設定的特定搜尋工具。若未設定，則使用第一個可用項目。 | `perplexity-search` |
+| `live_streaming` | Boolean | 否 | <SinceVersion v="1.118.0" /> 串流的 `/v1/messages` 請求是否在原生提供 Messages API 的供應商上即時串流。預設為 `true`。設為 `false` 可讓 LiteLLM 在傳送任何內容前先取得完整回答，因此模型在任何時間點失敗仍會到達您的 router 備援。 | `false` |
 
 ### 提供者值 {#provider-values}
 
@@ -244,7 +245,11 @@ search_tools:
       api_key: os.environ/TAVILY_API_KEY
 ```
 
-若某個提供者被攔截（不論是您具名指定，或由 `"*"` 命中），帶有 Anthropic `web_search_*`、OpenAI `web_search`、OpenAI `web_search_preview` 或 `litellm_web_search` 工具的請求，都會改用您設定的搜尋工具，而非提供者自家的搜尋。對於 LiteLLM 透過 Responses API 傳送的 OpenAI 或 Azure 模型（例如 `openai/responses/` 部署），`/v1/chat/completions` 請求上的 `web_search_options` 亦然。在其他被攔截的提供者上，帶有 `web_search_options` 的非串流 `/v1/chat/completions` 請求，當模型不接受 `web_search_options` 時，會使用您設定的搜尋工具；對於 Bedrock 上的 Claude 則一律如此。當請求為串流、開啟 `drop_params` 或 `additional_drop_params` 列出 `web_search_options`、`tool_choice` 不是 `auto` 或網頁搜尋工具，或 `tool_permission` 防護欄拒絕 `web_search` 時，LiteLLM 會讓 `web_search_options` 保持原樣。強制使用託管搜尋工具的 `tool_choice`（例如 `{"type": "web_search"}`）會改為強制使用您設定的搜尋工具。其他所有開啟搜尋的方式（例如 Gemini `googleSearch` 工具，或一律會搜尋的模型）仍會使用提供者自家的搜尋。
+若某個提供者被攔截（不論是您具名指定，或由 `"*"` 命中），帶有 Anthropic `web_search_*`、OpenAI `web_search`、OpenAI `web_search_preview` 或 `litellm_web_search` 工具的請求，都會改用您設定的搜尋工具，而非提供者自家的搜尋。對於 LiteLLM 透過 Responses API 傳送的 OpenAI、Azure 或 ChatGPT 模型（例如 `openai/responses/` 部署），`/v1/chat/completions` 請求上的 `web_search_options` 亦然。在其他被攔截的提供者上，帶有 `web_search_options` 的 `/v1/chat/completions` 請求，當模型不接受 `web_search_options` 時會使用您設定的搜尋工具；對於 Bedrock 上的 Claude 則一律如此 <SinceVersion v="1.117.0" />（首次於 `v1.117.0-rc.1`）。若 `additional_drop_params` 列出 `web_search_options`、`tool_choice` 不是 `auto` 或網頁搜尋工具，或 `tool_permission` 防護欄拒絕 `web_search`，LiteLLM 會讓 `web_search_options` 保持原樣。強制使用託管搜尋工具的 `tool_choice`（例如 `{"type": "web_search"}`）會改為強制使用您設定的搜尋工具 <SinceVersion v="1.117.0" />（首次於 `v1.117.0-rc.1`）。其他所有開啟搜尋的方式（例如 Gemini `googleSearch` 工具，或一律會搜尋的模型）仍會使用提供者自家的搜尋。
+
+<SinceVersion v="1.118.0" />
+
+在那些其他提供者上，帶有 `web_search_options` 的串流請求（或在請求、部署或 `litellm_settings` 上開啟 `drop_params` 的請求）只有在模型能呼叫工具且呼叫者可使用搜尋工具時才會進行搜尋（請參閱[限制搜尋工具存取](../search/index.md#restrict-search-tool-access)）。否則 LiteLLM 會以攔截關閉時的方式處理 `web_search_options`。當 LiteLLM 為其提供者維護的參數清單包含 `tools`，且其成本對照表條目有 `supports_function_calling` 時，模型就能呼叫工具。對於成本對照表未列的部署（例如 `bedrock/converse/` 路由上的 Bedrock application inference profile），需要 `model_info.base_model` 或 `model_info.supports_function_calling: true`。位於 LiteLLM 完全不維護參數清單之提供者上的部署（例如 Crusoe）還需要 `allowed_openai_params: ["tools"]`。以此方式被 LiteLLM 接管的串流請求，即使模型最終沒有搜尋，也會在最後以單一 chunk 收到完整回答。開啟 `drop_params` 時，帶有 `web_search_options` 的請求現在可能產生一次搜尋與第二次模型呼叫的費用；而在部署上設定 `additional_drop_params: ["web_search_options"]` 時，LiteLLM 會改為繼續捨棄它。在 v1.118.0 之前，只要請求為串流或開啟 `drop_params`，LiteLLM 就會在那些提供者上讓 `web_search_options` 保持原樣。
 
 若網頁搜尋是 `/v1/messages` 請求中唯一的工具，LiteLLM 會執行搜尋並回覆結果（不呼叫模型）。這正是 Claude Code 搜尋請求所預期的行為。此行為發生在 LiteLLM 透過 chat completion 轉譯連接的提供者（例如 OpenAI、Azure、Gemini、Bedrock 的 Nova、Llama 與 `bedrock/converse/` 路由），以及 DashScope、Databricks 與 GitHub Copilot。其他以 Anthropic 原生格式接收請求的提供者（例如 Anthropic、DeepSeek、MiniMax、Tencent，以及 Vertex AI、Azure AI 上的 Claude 與除 `bedrock/converse/` 外的所有 Bedrock 路由）仍會先執行搜尋，再由模型作答。這適用於我們攔截的每個提供者，不只是 `"*"` 新增的那些。
 
@@ -485,8 +490,10 @@ search_tools:
 
 - ✅ **Chat Completions API**（OpenAI 格式）
 - ✅ **Anthropic Messages API**（Anthropic 格式）
-- ✅ **串流**（自動轉換）
+- ✅ **串流**
 - ✅ **非串流**
+
+在 `/v1/messages` 上使用 `stream: true` 時，經由提供者自身 Messages API 提供服務的部署（例如 Anthropic、Bedrock Invoke 或 Vertex AI 上的 Claude、GitHub Copilot 上的 Claude）會即時串流 <SinceVersion v="1.118.0" />，文字會在模型產生時即送出。當模型進行搜尋時，LiteLLM 會扣住內部的 `litellm_web_search` 工具呼叫、執行搜尋，然後串流搜尋結果區塊與後續回答。LiteLLM 為 `/v1/messages` 進行轉譯的部署（例如 OpenAI、Gemini 與 Bedrock Converse）以及所有串流的 `/v1/chat/completions` 請求，都會在不串流的情況下直接傳送給提供者，LiteLLM 會將完整回答以串流形式回傳。
 
 ### 回應格式偵測 {#response-format-detection}
 

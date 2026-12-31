@@ -63,7 +63,7 @@ JWT 與 SigV4 的雙模式是 AgentCore 專屬。其他 A2A 提供者（Vertex�
 
 ### 零信任附加元件（僅限 MCP） {#zero-trust-add-on-mcp-only}
 
-如果 MCP 伺服器需要**以密碼學方式驗證**請求確實經由 LiteLLM，請在上層套用 [MCP JWT Signer](./mcp_zero_trust) 防護欄。它會使用短效 RS256 JWT 為每個傳出的工具呼叫簽章，並公開 MCP 伺服器可驗證的 JWKS 端點。這是防護欄（`guardrail: mcp_jwt_signer`, `mode: pre_mcp_call`），而不是 `auth_type`，且可與任何 `auth_type` 組合使用。
+如果 MCP 伺服器需要**以密碼學方式驗證**請求確實經由 LiteLLM，請在上層套用 [MCP JWT Signer](./mcp_zero_trust) 防護欄。它會使用短效 JWT（RSA 金鑰用 RS256、Ed25519 金鑰用 EdDSA）為每個傳出的工具呼叫簽章，並公開 MCP 伺服器可驗證的 JWKS 端點。這是防護欄（`guardrail: mcp_jwt_signer`, `mode: pre_mcp_call`），而不是 `auth_type`，且可與任何 `auth_type` 組合使用。
 
 ---
 

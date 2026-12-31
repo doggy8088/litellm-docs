@@ -353,6 +353,22 @@ environment_variables:
   AICORE_RESOURCE_GROUP: "default"
 ```
 
+### 每個模型使用不同的 service key {#using-a-different-service-key-per-model}
+
+若要讓模型使用自己的 SAP 帳號，請將其 `api_key` 設定為完整的 service key JSON。聊天模型會使用該金鑰，而非 proxy 的 `AICORE_SERVICE_KEY`，嵌入模型亦然 <SinceVersion v="1.118.0" />：
+
+```yaml showLineNumbers title="config.yaml"
+model_list:
+  - model_name: team-a-embedding
+    litellm_params:
+      model: sap/text-embedding-3-small
+      api_key: os.environ/TEAM_A_SAP_SERVICE_KEY
+```
+
+在金鑰 JSON 中加入最上層的 `resource_group` 即可選擇其 resource group。若未加入，則會使用 proxy 的 `AICORE_RESOURCE_GROUP`。
+
+金鑰可透過 `cert_file_path` 與 `key_file_path` 指向 proxy 磁碟上的憑證檔案。只有 proxy 管理員能將這類金鑰儲存到模型、憑證或向量儲存，傳送這類金鑰的請求會被拒絕 <SinceVersion v="1.118.0" />。請改將 PEM 文字放在金鑰的 `certificate` 與 `key` 欄位中。
+
 ### 啟動 Proxy {#starting-the-proxy}
 
 ```bash showLineNumbers title="Start Proxy"
