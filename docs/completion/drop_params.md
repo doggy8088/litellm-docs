@@ -79,6 +79,10 @@ litellm_settings:
 
 若只要在單一部署上捨棄，請在其 `litellm_params` 的 `additional_drop_params` 中列出：`["tools", "tool_choice", "parallel_tool_calls", "functions", "function_call"]`。
 
+### 與延伸思考衝突的 Claude 參數 {#claude-params-that-conflict-with-extended-thinking}
+
+當請求開啟 `thinking`，同時又將 `temperature` 設定為 1 以外的值、`top_p` 低於 0.95、設定 `top_k`，或強制 `tool_choice` 時，Anthropic 會回傳 400。開啟 `drop_params` 後，傳送給 `anthropic/` 模型的 chat completion 請求會在送出前移除這些參數 <SinceVersion v="1.118.0" />。強制 `tool_choice`（`any` 或指定工具）會改為 `auto`，讓工具仍可使用，且僅在 `thinking.type` 為 `enabled` 時才如此；adaptive thinking 會保留它。Anthropic 可接受的值，例如 `temperature: 1` 或 `top_p: 0.95`，會原樣送出。LiteLLM 會記錄一則警告，列出被移除的內容。未開啟 `drop_params` 時，請求會照原樣送出，並回傳 Anthropic 的錯誤。
+
 ## 在 `completion(..)` 中傳入 drop_params {#pass-drop_params-in-completion}
 
 在呼叫特定模型時直接傳入 drop_params 

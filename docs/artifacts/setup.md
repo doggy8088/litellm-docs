@@ -22,6 +22,8 @@ general_settings:
 
 明確的 `true` 或 `false` 會優先於儀表板。停用 Artifacts 會停止發佈以及對已儲存頁面的存取。重新啟用會恢復存取。
 
+當 `config.yaml` 關閉 Artifacts 時，非管理員金鑰將不再在 `GET /v1/mcp/server` 中看到內建的 `artifacts` 伺服器，也看不到其詳細資料與健康狀態路由，或其已儲存的 MCP 憑證。`GET /mcp-rest/tools/list` 與公開的 `GET /v1/mcp/registry.json` 對所有呼叫者也都會省略它。Proxy 管理員仍會在管理清單中看到該伺服器，以便在啟用 Artifacts 之前設定權限。僅在儀表板中關閉 Artifacts，或未設定該值，都不會隱藏該伺服器。
+
 如果您的閘道位於反向 proxy 之後，請將 `PROXY_BASE_URL` 設定為讀者使用的外部閘道 URL，包含任何路徑前置詞。否則 LiteLLM 會從請求 URL 建立連結。
 
 ## 哪些金鑰可以使用 artifacts {#which-keys-can-use-artifacts}

@@ -1173,7 +1173,7 @@ router_settings:
 | LITELLM_MCP_HEALTH_CHECK_TIMEOUT | MCP 伺服器的健康檢查逾時（秒）。預設為 10
 | LITELLM_ENABLE_ADMIN_MCP | 在統一閘道或後端元件上，選擇啟用嵌入式 LiteAdmin MCP，位於 `/admin/mcp`。預設 `false`。需要有效的 `LITELLM_LICENSE`；未授權的選擇啟用會使啟動失敗。請參閱[企業部署與映像可用性](./liteadmin_mcp_enterprise.md) |
 | LITELLM_ADMIN_READ_ONLY | 設為 `true` 以便透過 LiteAdmin MCP 只公開已審核的讀取作業。預設 `false`；呼叫端仍需要 `proxy_admin` 角色。[文件](./liteadmin_mcp.md#restrict-the-available-tools) |
-| LITELLM_ADMIN_TOOLS | 以逗號分隔的標準工具名稱，允許透過 LiteAdmin MCP 使用。未設定時，會允許該部署上可用的所有已審核作業。與唯讀限制結合使用。[文件](./liteadmin_mcp.md#restrict-the-available-tools) |
+| LITELLM_ADMIN_TOOLS | 以逗號分隔的工具名稱，允許透過 LiteAdmin MCP 使用。未設定時，會允許所有已審核作業。proxy 所代管的 MCP 伺服器在未設定時也會列出 router 設定與 fallback 工具，而 `*` 會在該處列出每個管理路由。與唯讀限制結合使用。[文件](./liteadmin_mcp.md#restrict-the-available-tools) |
 | LITELLM_ADMIN_RESPONSE_VIEW | LiteAdmin MCP 回應模式：`full` 或 `compact`。嵌入式主機預設為 `full`，獨立連接器預設為 `compact`。精簡的已儲存結果讀取需要相同的工作程序處理序。[文件](./liteadmin_mcp_enterprise.md#tool-and-response-settings) |
 | LITELLM_ADMIN_SCHEMA_MODE | LiteAdmin MCP 輸入結構描述模式：`full`（預設）或 `discovery`。探索會將參數詳細資訊延後到 `describe_admin_tool`；執行時仍會驗證完整結構描述。[文件](./liteadmin_mcp_enterprise.md#tool-and-response-settings) |
 | LITELLM_MCP_PUBLIC_URL | LiteAdmin MCP 用於驗證 Host 與 Origin 標頭的公開 HTTPS 原點。未設定時，嵌入式主機會回退至 `PROXY_BASE_URL`。[文件](./liteadmin_mcp_enterprise.md#enable-the-endpoint) |

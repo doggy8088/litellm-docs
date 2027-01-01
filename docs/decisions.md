@@ -740,9 +740,9 @@ response = litellm.systemone(
 print(response.answers["is_refund_request"].noul)
 ```
 
-在呼叫上設定 `use_litellm_proxy=True`，或設定 `litellm.use_litellm_proxy = True`，即可把沒有前綴的模型也傳送到同一個代理。您在呼叫上傳入的 `drop_params` 也會一併送到該代理，而全域的 `litellm.drop_params` 則留在本機。
+在呼叫上設定 `use_litellm_proxy=True`，或設定 `litellm.use_litellm_proxy = True`，即可把沒有前綴的模型也傳送到同一個代理。您在呼叫上傳入的 `drop_params` 也會一併送到該代理。全域的 `litellm.drop_params` 遵循下方 `litellm_settings` 的規則。
 
-在代理上，`litellm_proxy/` 部署會把決策呼叫轉送到其 `api_base` 所指名的 LiteLLM 代理。該部署自己的 `drop_params` 也會一併送到該代理，而 `litellm_settings` 中的 `drop_params` 則留在本機。
+在代理上，`litellm_proxy/` 部署會把決策呼叫轉送到其 `api_base` 所指名的 LiteLLM 代理。該部署自己的 `drop_params` 也會一併送到該代理。當 `api_base` 的伺服器以 LiteLLM proxy 的方式回應 `GET /health/liveliness` 時，`litellm_settings` 中的 `drop_params: true` 也會送到該代理 <SinceVersion v="1.118.0" />。LiteLLM 會在不帶憑證的情況下傳送該檢查，最多等待 2 秒或呼叫 timeout 的四分之一（取較短者），並重複使用該答案 5 分鐘。對於其他伺服器（例如 OpenAI），全域設定會留在本機。如果該 proxy 隱藏了 `/health/liveliness`，請在部署上設定 `drop_params: true` 以仍將其送出，並在部署或呼叫上設定 `drop_params: false` 以讓全域設定留在本機。當伺服器回傳提及 `drop_params` 的錯誤時，LiteLLM 會在不帶它的情況下再傳送一次呼叫。在 v1.118.0 之前，全域設定一律留在本機。
 
 ```yaml showLineNumbers
 model_list:

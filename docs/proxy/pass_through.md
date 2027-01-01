@@ -109,7 +109,7 @@ curl -i -X POST \
 
 ## Config.yaml 設定 {#configyaml-setup}
 
-您也可以使用 `config.yaml` 檔案建立直通端點。以下說明如何新增一個將請求轉送至 Cohere API 的 `/v1/rerank` 路由：
+您也可以使用 `config.yaml` 檔案建立直通端點。以下說明如何新增一個將請求轉送至 Cohere API 的 `/special/rerank` 路由：
 
 ### 設定範例 {#example-configuration}
 
@@ -117,7 +117,7 @@ curl -i -X POST \
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   pass_through_endpoints:
-    - path: "/v1/rerank"                                  # Route on LiteLLM Proxy
+    - path: "/special/rerank"                             # Route on LiteLLM Proxy
       target: "https://api.cohere.com/v1/rerank"          # Target endpoint
       headers:                                            # Headers to forward
         Authorization: "bearer os.environ/COHERE_API_KEY"
@@ -129,6 +129,10 @@ general_settings:
         format: "json"                                    # Default format (can be overridden)
 ```
 
+### 選擇路徑 {#choose-a-path}
+
+請選擇 LiteLLM 尚未提供的路徑。當內建路由以相同路徑與方法回應時，例如 `POST /v1/rerank`，該路由會保留流量，直通項目永遠不會轉送。從 v1.118.0 起，位於該確切路徑的項目的 `auth` 與 `litellm_user_api_key` 設定對內建路由也沒有作用，proxy 會記錄 `Pass through endpoint /v1/rerank with methods [...] never serves, since a built-in route already answers it` <SinceVersion v="1.118.0" />。透過 API 建立這類項目仍會回傳 200，因此請檢查記錄。
+
 ### 啟動與測試 {#start-and-test}
 
 1. **啟動 proxy：**
@@ -139,7 +143,7 @@ general_settings:
 2. **發送測試請求：**
    ```shell
    curl --request POST \
-     --url http://localhost:4000/v1/rerank \
+     --url http://localhost:4000/special/rerank \
      --header 'accept: application/json' \
      --header 'content-type: application/json' \
      --data '{

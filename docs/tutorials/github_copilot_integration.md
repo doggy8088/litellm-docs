@@ -27,12 +27,12 @@ proxy override 章節是根據 [Sergio Pino 的指南](https://dev.to/spino327/c
 
 開始之前，請確認您已具備：
 - 一個正在執行的 LiteLLM Proxy 實例
-- 一個 LiteLLM Proxy API 金鑰，或是在使用者透過 SSO 登入的 gateway 上，使用 [`lite` CLI](#sign-in-with-sso-instead-of-a-virtual-key)
+- 一個 LiteLLM Proxy API 金鑰，或是一個使用者[透過 SSO 登入](#sign-in-with-sso-instead-of-a-virtual-key)的 gateway
 - VS Code 1.115 或更新版本，並安裝 GitHub Copilot Chat 擴充功能（聊天檢視與模型選擇器即來自此擴充功能）
 
 ## 選項 1：適用 VS Code 的 LiteLLM 擴充功能 {#option-1-litellm-extension-for-vs-code}
 
-此擴充功能位於 LiteLLM 儲存庫中的 [`vscode-extension/`](https://github.com/BerriAI/litellm/tree/main/litellm/vscode-extension)。它會讀取您所設定金鑰的 gateway `GET /model_group/info`，因此選擇器會顯示該金鑰可使用的確切聊天模型，每個模型都會顯示其每 100 萬 token 的輸入與輸出價格。gateway 項目列出 `supported_reasoning_efforts` 的模型，會在模型選擇器中提供 Reasoning Effort 選項，而您選擇的 effort 會在對該模型的每次請求中以 `reasoning_effort` 傳送。請求會以串流聊天完成傳送至 `POST /v1/chat/completions`，並透過工具與圖片，因此路由、備援、防護欄與支出追蹤都會如常套用。
+此擴充功能位於 LiteLLM 儲存庫中的 [`vscode-extension/`](https://github.com/BerriAI/litellm/tree/main/litellm/vscode-extension)。它會讀取您所使用 SSO 登入或金鑰的 gateway `GET /model_group/info`，因此選擇器會顯示該金鑰可使用的確切聊天模型，每個模型都會顯示其每 100 萬 token 的輸入與輸出價格。gateway 項目列出 `supported_reasoning_efforts` 的模型，會在模型選擇器中提供 Reasoning Effort 選項，而您選擇的 effort 會在對該模型的每次請求中以 `reasoning_effort` 傳送。請求會以串流聊天完成傳送至 `POST /v1/chat/completions`，並透過工具與圖片，因此路由、備援、防護欄與支出追蹤都會如常套用。
 
 ### 步驟 1：建置並安裝擴充功能 {#step-1-build-and-install-the-extension}
 
@@ -41,31 +41,60 @@ git clone https://github.com/BerriAI/litellm.git
 cd litellm/litellm/vscode-extension
 npm ci
 npm run package
-code --install-extension litellm-vscode-0.1.0.vsix
+code --install-extension litellm-vscode-*.vsix
 ```
 
 每次推送到 `main` 且有觸及此擴充功能時，也會在 [VS Code 擴充功能工作流程](https://github.com/BerriAI/litellm/actions/workflows/test-vscode-extension.yml) 上建置一個 `litellm-vscode` 成品，您可以用相同方式下載並安裝。
 
 ### 步驟 2：連線到您的 gateway {#step-2-connect-to-your-gateway}
 
-1. 從命令面板執行 `Chat: Manage Language Models`。在 Language Models 編輯器中，按一下 **Add Models** 並選取 **LiteLLM**。步驟 1 的擴充功能會加入此提供者。如果找不到 **LiteLLM**，請開啟 Extensions 檢視，確認 LiteLLM 擴充功能已安裝並在目前的設定檔中啟用。接著執行 `Developer: Reload Window`，再開啟 **Add Models**。
-2. 輸入此連線的名稱、gateway URL（例如 `https://litellm.example.com`），以及一個 LiteLLM API 金鑰：虛擬金鑰，或是在 SSO gateway 上由 `lite auth print-token` 的輸出（請參閱[下一節](#sign-in-with-sso-instead-of-a-virtual-key)）。該金鑰會儲存在 VS Code 的秘密儲存中
+擴充功能 2.0.0 版會從 VS Code 登入 gateway。從命令面板執行 `LiteLLM: Sign In`，或按一下安裝後開啟的 Get started 頁面上的 **Sign in**。當 VS Code 要求時輸入 gateway URL（例如 `https://litellm.example.com`），然後完成登入。
 
-Language Models 編輯器現在會在您選擇的名稱下列出該金鑰可存取的聊天模型。再次新增 `LiteLLM` 並使用另一個名稱，即可連線到第二個 gateway 或第二把金鑰。
+這些使用者設定控制登入行為。它們是全機範圍，因此工作區無法變更它們。
+
+| 設定 | 預設值 | 說明 |
+| --- | --- | --- |
+| `litellm.gatewayUrl` | 空白 | gateway 的位址。當它為空白時，`LiteLLM: Sign In` 會要求輸入 |
+| `litellm.signIn` | `sso` | `sso` 會透過瀏覽器登入。`key` 會要求輸入 LiteLLM 虛擬金鑰 |
+| `litellm.connectCopilotSeat` | `true` | 登入後，當 gateway 有在 GitHub Copilot 席位上執行的模型時，會提議連線您的 GitHub Copilot 席位 |
+
+狀態列接著會顯示最先用完的預算。按一下它可查看預算詳細資料、重新整理模型，或登出。`LiteLLM: Sign Out` 也會撤銷 gateway 上的 SSO 登入。
+
+若要新增第二個 gateway 或第二把金鑰，請執行 `Chat: Manage Language Models`，按一下 **Add Models**，選取 **LiteLLM**，並輸入名稱、gateway URL 與虛擬金鑰。該金鑰會儲存在 VS Code 的秘密儲存中。如果找不到 **LiteLLM**，請在 Extensions 檢視中檢查擴充功能是否已安裝並在目前的設定檔中啟用，然後執行 `Developer: Reload Window`。
 
 ### 改用 SSO 登入，而非虛擬金鑰 {#sign-in-with-sso-instead-of-a-virtual-key}
 
-如果您的使用者透過身分識別提供者登入 LiteLLM，且沒有人發放虛擬金鑰給他們，那麼每位開發者改為從 LiteLLM CLI 取得擴充功能的金鑰。這需要已設定 SSO 且 `EXPERIMENTAL_UI_LOGIN=True` 的 proxy，如 [CLI 登入](../proxy/cli_sso.md) 所述。下面的選項 2 不會在用戶端上設定任何 LiteLLM 憑證，因此請在僅限 SSO 的 gateway 上使用此選項
+當 `litellm.signIn` 設定為 `sso` 時，`LiteLLM: Sign In` 會在您的瀏覽器中開啟 gateway 的登入頁面，您在身分識別提供者處登入，並選擇要將請求歸屬到的團隊。擴充功能會將登入資訊儲存在 VS Code 的秘密儲存中，並在背景更新它，因此開發者不必貼上任何金鑰。選擇器會列出該使用者與團隊可存取的聊天模型，而支出則會記錄到已登入的使用者。
 
-```shell
-export LITELLM_PROXY_URL=https://litellm.example.com
-lite login --pkce
-lite auth print-token
+SSO 登入需要 gateway 在 `https` URL 上提供 `/.well-known/litellm-cli-auth`（LiteLLM v1.99.0 或更新版本）。純 `http` 僅適用於 `localhost` 上的 gateway。在較舊的 gateway 上，擴充功能會改為要求輸入虛擬金鑰。在瀏覽器中的 VS Code（例如 Codespaces）裡，SSO 登入無法完成，因此請在該處將 `litellm.signIn` 設定為 `key`。若要以管理員身分切斷開發者的存取，請參閱[以管理員身分結束使用者的工作階段](../proxy/cli_sso#end-a-users-session-as-an-admin)。
+
+### 連線 GitHub Copilot 席位 {#connect-a-github-copilot-seat}
+
+在每位開發者自己的 [GitHub Copilot](../providers/github_copilot.md) 席位上執行的模型，需要將該席位連線到 gateway。執行 `LiteLLM: Connect GitHub Copilot Seat`。擴充功能會複製一組代碼並開啟 GitHub 的裝置頁面，您在該處貼上代碼並授權。gateway 必須執行 LiteLLM <SinceVersion v="1.107.0" /> 或更新版本。
+
+當席位尚未連線，且 gateway 以備援模型回應時，擴充功能會顯示警告。請在 proxy 的 `general_settings` 中設定 `expose_fallback_errors_to_caller: true`，讓警告能給出確切原因。
+
+### 為每位開發者設定 gateway {#set-the-gateway-for-every-developer}
+
+平台管理員可以使用 MDM 工具推送一份 JSON 政策，讓開發者永遠不必輸入 URL。政策值會優先於使用者自己的設定。
+
+| 作業系統 | 位置 |
+| --- | --- |
+| macOS | 檔案 `/Library/Application Support/LiteLLM/vscode-policy.json` |
+| Windows | `HKLM\SOFTWARE\Policies\LiteLLM\VSCode` 之下的登錄值 `Policy`（REG_SZ），保存相同的 JSON |
+| Linux | 檔案 `/etc/litellm/vscode-policy.json` |
+
+```json title="vscode-policy.json"
+{
+  "litellm.gatewayUrl": "https://litellm.example.com",
+  "litellm.signIn": "sso",
+  "litellm.lockConnection": true,
+  "litellm.connectCopilotSeat": true,
+  "litellm.organization": "Platform Engineering"
+}
 ```
 
-`lite login --pkce` 會在您的瀏覽器中開啟身分識別提供者的登入頁面，接著開啟 LiteLLM 同意頁面，您可在其中選擇要將請求歸屬到的團隊，然後按一下 Approve。`lite auth print-token` 會印出結果金鑰，其開頭為 `litellm_login_`；請將其貼上為步驟 2 中的 API 金鑰。之後選擇器會列出該使用者與團隊可存取的聊天模型，而支出則會記錄到已登入的使用者
-
-該金鑰會在 `LITELLM_CLI_JWT_EXPIRATION_HOURS`（預設 24 小時）後過期，而擴充功能會保留您貼上的金鑰且不會更新它。當您的請求開始因驗證錯誤而失敗時，只要再次執行 `lite auth print-token`（這會在不需要瀏覽器登入的情況下更新金鑰），然後透過連線列上的齒輪與 `Update API Key` 貼上新值即可。如果它印出 `Key expired. Run 'lite login --pkce' again.`，您需要先再次登入。若要降低發生頻率，您可以在 proxy 上提高 `LITELLM_CLI_JWT_EXPIRATION_HOURS`。若要以管理員身分切斷開發者的金鑰，請參閱[以管理員身分結束使用者的工作階段](../proxy/cli_sso#end-a-users-session-as-an-admin)。
+`litellm.lockConnection` 會將擴充功能限制為該 gateway，並關閉開發者手動新增的提供者群組。它需要 `litellm.gatewayUrl`。`litellm.organization` 是擴充功能顯示為 gateway 設定來源的名稱。不是有效 JSON 的政策，或其中某個鍵有不良值的政策，會阻止擴充功能傳送任何請求，直到管理員修正它為止。在 Remote-SSH、WSL 與 dev container 視窗中，擴充功能會在遠端機器上執行，因此也請將政策放在該處。VS Code 內建的模型仍會留在選擇器中，因此請透過您的 GitHub Copilot 組織政策將它們隱藏。
 
 ### 步驟 3：選擇模型及其推理努力 {#step-3-pick-a-model-and-its-reasoning-effort}
 
@@ -73,7 +102,7 @@ lite auth print-token
 
 ### 保持清單為最新 {#keeping-the-list-current}
 
-當 gateway 的模型清單或定價變更後，請執行 `LiteLLM: Refresh Models`。若要輪替某個連線的金鑰，請在 Language Models 編輯器中使用其列上的齒輪，然後選取 `Update API Key`；`Delete` 會移除該連線，而 `Open in Language Models (JSON)` 會開啟項目以變更其 URL。如果儲存的金鑰遺失，編輯器會在該連線上顯示一列 `missing its API key`，直到您更新金鑰為止。
+當 gateway 的模型清單或定價變更後，請執行 `LiteLLM: Refresh Models`。若要輪替您手動新增的連線的金鑰，請在 Language Models 編輯器中使用其列上的齒輪，然後選取 `Update API Key`；`Delete` 會移除該連線，而 `Open in Language Models (JSON)` 會開啟項目以變更其 URL。如果儲存的金鑰遺失，編輯器會在該連線上顯示一列 `missing its API key`，直到您更新金鑰為止。
 
 ## 選項 2：透過 LiteLLM 路由 GitHub Copilot {#option-2-route-github-copilot-through-litellm}
 

@@ -2814,6 +2814,8 @@ response = completion(
 
 標籤會依每個部署設定，因此路由到該模型項目的每個請求都會帶有相同的標籤。標籤順序無關緊要，而在相同角色上具有相同標籤的部署會共用一個快取的 STS 工作階段。這適用於 Bedrock chat 和 invoke、embeddings、batches 以及 SageMaker 部署，也適用於 LiteLLM 自行執行 AssumeRole 的任何地方。目標角色的信任政策必須允許 `sts:TagSession` 與 `sts:AssumeRole` 並列；請參閱 [工作階段標籤的信任政策](#trust-policy-for-session-tags)
 
+工作階段標籤需要部署設定 `aws_role_name` 且未設定 `aws_web_identity_token`。STS AssumeRoleWithWebIdentity 不接受 `Tags` 參數，因此在 web identity 部署上，標籤不會被送出，proxy 會記錄一則警告。當設定了 `aws_session_tags` 但未設定 `aws_role_name` 時，也會記錄相同的警告，因為不會進行任何 AssumeRole 呼叫。
+
 如同 `aws_role_name`、`aws_session_name` 和 `aws_external_id`，這是操作端設定。除非管理員透過 `general_settings.allow_client_side_credentials: true` 明確啟用，或在部署中於 `configurable_clientside_auth_params` 下列出它，否則 Proxy 會以 HTTP 401 拒絕客戶端請求主體中的 `aws_session_tags`。請參閱 [客戶端 LLM 認證](../proxy/clientside_auth.md)。在 Proxy 的模型管理端點（`/model/new`、`/model/update` 和 `PATCH /model/{model_id}/update`）上，只有 Proxy 管理員可以設定或變更 `aws_session_tags`。團隊管理員編輯團隊模型時，除非標籤保持不變，否則會收到 HTTP 403
 
 <Tabs>

@@ -180,6 +180,18 @@ print(response.json())
 {"object": "response.input_tokens", "input_tokens": 13}
 ```
 
+OpenAI 的 `access_programs` 欄位會隨計數請求一併轉送 <SinceVersion v="1.118.0" />，因此需要 access program 的模型，其計數結果會與您傳送到 `/v1/responses` 的請求一致。較早的版本會移除它。
+
+```bash
+curl -X POST "http://localhost:4000/v1/responses/input_tokens" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $LITELLM_API_KEY" \
+  -d '{
+    "model": "{{openai_large}}",
+    "input": "Hello, how are you?"
+  }'
+```
+
 ### Anthropic 格式：`/v1/messages/count_tokens` {#anthropic-format-v1messagescount_tokens}
 
 請參閱 [Anthropic Token Counting](./anthropic_count_tokens.md) 取得完整文件。

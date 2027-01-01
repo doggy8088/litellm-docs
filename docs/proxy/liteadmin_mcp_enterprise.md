@@ -176,9 +176,13 @@ curl --fail-with-body https://gateway.example.com/admin/mcp \
 | 變數 | 預設值 | 選項 |
 | --- | --- | --- |
 | `LITELLM_ADMIN_READ_ONLY` | `false` | `true` 會將探索與執行限制為經審核的讀取操作 |
-| `LITELLM_ADMIN_TOOLS` | 所有可用的經審核操作 | 以逗號分隔的 [tool names](https://github.com/BerriAI/liteadmin-mcp/blob/main/src/litellm_admin_mcp/operations.json)，例如 `list_keys,list_teams`；與唯讀限制結合 |
+| `LITELLM_ADMIN_TOOLS` | 連接器的經審核操作，加上 router 設定與 fallback 工具 | 以逗號分隔的工具名稱，例如 `list_keys,list_teams`，或以 `*` 表示每個管理路由；與唯讀限制結合 |
 | `LITELLM_ADMIN_RESPONSE_VIEW` | `full` | `full` 會以內嵌方式回傳結果；`compact` 可以回傳已儲存結果的參照 |
 | `LITELLM_ADMIN_SCHEMA_MODE` | `full` | `discovery` 會將參數詳細資訊延後至 `describe_admin_tool`；執行時會驗證完整結構描述 |
+
+從 v1.118.0 起，伺服器會以其 gateway 路由為每個工具命名，因此 `/key/info` 的工具是 `info_key_fn` <SinceVersion v="1.118.0" />。`LITELLM_ADMIN_TOOLS` 接受伺服器所列出的名稱，也接受[操作目錄](https://github.com/BerriAI/liteadmin-mcp/blob/main/src/litellm_admin_mcp/operations.json)中連接器的名稱，例如 `get_key`。當兩者使用相同名稱時，以伺服器自己的工具為準。與兩者都不相符的名稱會被忽略
+
+`LITELLM_ADMIN_TOOLS=*` 會列出超過 500 個工具。OpenAI Chat Completions 在一個請求中最多接受 128 個工具，因此僅在用戶端不會將整個清單傳送給模型的情況下使用 `*`，並在選擇清單時將用戶端自己的工具計入該上限
 
 已儲存的結果僅供 proxy 管理員使用。在多個 worker 或副本的情況下，請保留 `full` 回應。使用 `compact` 時，請將 `read_admin_result` call 傳送到相同的 worker process；僅靠 pod affinity 並不足夠。結果會在 worker 重新啟動時到期並消失。請在重試寫入之前檢查 gateway 狀態
 

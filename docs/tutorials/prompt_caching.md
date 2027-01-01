@@ -166,6 +166,7 @@ model_list:
 - **可與用戶端標記並用。** 已經帶有自身 `cache_control` 或 `prompt_cache_breakpoint` 標記的請求會保留它們，而設定的點會加在旁邊；用戶端已標記的目標會維持原樣。Claude Code 會設定自己的 `cache_control`，OpenAI 永遠看不到，因此在已設定點的 GPT-5.6 部署上執行 Claude Code 工作階段時，會使用您設定的檢查點加上 OpenAI 的自動檢查點，一如其他每個端點，皆以 implicit 模式運作
 - **遵守 4 個斷點的限制**，會先計入用戶端提供的標記，因此原本會成為第 5 個的設定點會被略過
 - **僅適用於送往 OpenAI 本身的請求。** 當請求部署連到 `api.openai.com`（或地區性的 `*.api.openai.com` 主機）時，對 GPT-5.6 或更新的 OpenAI 模型（若該項目帶有值，則為費率對映中的 `supports_prompt_cache_breakpoint` 標記；否則依模型名稱中的 GPT 版本）會觸發對應，也就是沒有 `api_base`（或 `base_url`），或這些主機上沒有。具有自訂 `api_base` 的部署，例如前方有另一個 LiteLLM proxy 或 gateway 的 OpenAI，會維持目前的行為，除非其 `litellm_params` 也設定了 `prompt_cache_options`，這會將其納入。`litellm_proxy/` 部署與 Azure OpenAI 部署目前尚未涵蓋
+- **Azure OpenAI 上的用戶端 `cache_control`。** 與設定的點分開，攜帶自身 Anthropic `cache_control` 標記的 `/chat/completions` 請求若傳送到 Azure OpenAI GPT-5.6 或更新的部署，這些標記會以 `prompt_cache_breakpoint` 送出 <SinceVersion v="1.118.0" />。LiteLLM 會從部署名稱讀取 GPT 版本（`gpt-5.6`、`gpt-5-6` 與 `gpt-56` 都相符）。對於使用自訂名稱的部署，請在其 `model_info` 中設定 `base_model: azure/gpt-5.6` 或 `supports_prompt_cache_breakpoint: true`；若兩者都沒有，標記會原樣轉送，或在開啟 `drop_params` 時被移除。較舊 GPT 模型的部署會保留 Azure 的隱式快取
 - **`/v1/responses`。** 標記會落在目標訊息的 `input_text` 區塊上，而字串訊息會先包裝成單一區塊清單。OpenAI 不接受頂層 `instructions` 欄位上的標記，因此送到那裡的 system prompt 會維持隱式快取；請將其作為 `developer` 或 `system` 訊息送出，以取得檢查點。用戶端送出的 `prompt_cache_options` 會照原樣轉送
 - **成本回報不變。** OpenAI 的 `cached_tokens` 與 `cache_write_tokens` 已經會在 `/v1/messages` 上回傳為 `cache_read_input_tokens` 與 `cache_creation_input_tokens`，而在 `/chat/completions` 上則會回傳為 `prompt_tokens_details`
 

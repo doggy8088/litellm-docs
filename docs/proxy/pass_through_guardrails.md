@@ -59,13 +59,15 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       headers:
         Authorization: "bearer os.environ/COHERE_API_KEY"
       guardrails:
         pii-guard:
 ```
+
+請使用 LiteLLM 尚未提供的路徑，例如 `/special/rerank`。內建路由（例如 `/v1/rerank`）會保留其自己的流量，因此[直通項目永遠不會轉送](./pass_through.md#choose-a-path)，其防護欄也永遠不會執行。
 
 #### 2. 啟動 proxy {#2-start-proxy}
 
@@ -76,7 +78,7 @@ litellm --config config.yaml
 #### 3. 測試請求 {#3-test-request}
 
 ```bash
-curl -X POST "http://localhost:4000/v1/rerank" \
+curl -X POST "http://localhost:4000/special/rerank" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $LITELLM_API_KEY" \
   -d '{
@@ -162,7 +164,7 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       headers:
         Authorization: "bearer os.environ/COHERE_API_KEY"
@@ -206,7 +208,7 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       guardrails:
         pii-detection:
@@ -238,7 +240,7 @@ guardrails:
 
 general_settings:
   pass_through_endpoints:
-    - path: "/v1/rerank"
+    - path: "/special/rerank"
       target: "https://api.cohere.com/v1/rerank"
       guardrails:
         pii-detection:

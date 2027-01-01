@@ -267,3 +267,5 @@ guardrails:
 ```
 
 在此範例中，LLM 仍然可以呼叫 `send_email`，但如果它嘗試寄信給 `@berri.ai` 之外的任何人，或產生不符合 regex 的主旨，防護欄就會封鎖該次呼叫（或依據 `on_disallowed_action` 重新寫入）。對於任何參數值很重要的工具，都可使用此模式：郵件寄送者、升級流程、工單建立等。
+
+當某個參數未通過其模式時，拒絕訊息會說明涉及的參數路徑、規則與工具，例如 `Value for path 'to[]' does not match the allowed pattern of rule 'mail-domain' for tool 'send_email'`。它不包含參數值或 regex。
