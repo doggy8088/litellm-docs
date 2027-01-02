@@ -194,6 +194,8 @@ Azure Blob Storage 支援所有與 Gemini 相容的檔案類型：
 
 > **注意：** 只有小型檔案可以作為內嵌資料傳送，因為總請求大小上限為 20 MB。
 
+以 `target_storage` 上傳的檔案只存在於您的儲存帳戶中，因此沒有任何模型供應商持有其副本。在 `/v1/chat/completions` 與 `/v1/responses` 上，LiteLLM 會下載該檔案，並以 base64 內嵌方式傳送其位元組給每個模型，不只 Gemini。
+
 ### 步驟 3：使用 Azure Blob Storage 上傳 Gemini 檔案 {#step-3-upload-files-with-azure-blob-storage-for-gemini}
 
 <Tabs>

@@ -518,6 +518,7 @@ database:
   - **預設值：** `False`
   - **類型：** `bool`（旗標）
   - 在 `127.0.0.1`（預設 port `4000`）以零設定、無資料庫的本機 coding agent 模式啟動 proxy。從環境變數探索提供者 API 金鑰，以及 `127.0.0.1:11434/api/tags` 處本機已 pull 的 Ollama 模型，產生一份參照 `os.environ/<KEY>` 的暫時 `0600` 設定，除非傳入 `--config`，否則忽略繼承的資料庫／設定環境變數，並拒絕非 loopback 的 `--host` 值，除非已設定 `LITELLM_MASTER_KEY`。與 `lite <agent> --local` 及 `lite up --local` 搭配。請參閱[本機快速開始](./local_quick_start.md)。
+  - 搭配 `--model`（以及模型需要時的 `--api_base`），proxy 會為每個請求提供該模型，無論用戶端傳送什麼模型名稱。即使探索未找到任何供應商金鑰或 Ollama 模型，它也會啟動 <SinceVersion v="1.118.0" />。
   - **用法：** 
      ```shell
      litellm --local

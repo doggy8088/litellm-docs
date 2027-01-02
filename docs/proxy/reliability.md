@@ -218,6 +218,12 @@ litellm --config /path/to/config.yaml
 </TabItem>
 </Tabs>
 
+### 供應商封鎖的串流回應 {#streamed-responses-blocked-by-the-provider}
+
+供應商也可能在不產生錯誤的情況下封鎖聊天完成（回應直接以 `finish_reason: "content_filter"` 結束）。在串流的 `/chat/completions` 請求上，若該結束發生在模型輸出任何內容之前，LiteLLM 會執行備援，用戶端會收到備援模型的串流，而不是空回應（與沒有 `stream` 的請求相同）。這需要所請求模型群組有 `content_policy_fallbacks` 項目，或在沒有 `content_policy_fallbacks` 時有 `default_fallbacks`。單獨的一般 `fallbacks` 項目不會觸發它，帶有 `disable_fallbacks` 的請求也不會。
+
+在已傳送部分文字後才被封鎖的串流會保留該文字，並仍以 `content_filter` 結束，因為用戶端已經取用了部分輸出。若備援本身在開啟串流之前就被封鎖或失敗，用戶端會得到被封鎖串流的 `content_filter` 結尾。`/v1/responses` 與 `/v1/messages` 上的串流不在涵蓋範圍內。新增於 [PR #63004](https://github.com/BerriAI/litellm/pull/63004)，將隨下一個 release candidate 提供。
+
 ## 上下文視窗超出備援 {#context-window-exceeded-fallback}
 
 關鍵變更： 

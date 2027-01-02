@@ -2806,7 +2806,7 @@ response = completion(
 | `aws_session_name` | `RoleSessionName` | 已假設角色工作階段的識別碼 | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 | `aws_session_tags` | `Tags` | 選用。作為工作階段標籤傳送於 AssumeRole 呼叫中的 `{"Key": <str>, "Value": <str>}` 對清單，例如 `[{"Key": "team", "Value": "genai"}]` | [AssumeRole API](https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/sts.html#STS.Client.assume_role) |
 
-當 `aws_role_name` 是 LiteLLM 已經以其身分執行的角色（例如 pod 的 IRSA 角色或 ECS task role），且您既未設定 `aws_session_name` 也未設定 `aws_session_tags` 時，LiteLLM 會略過 AssumeRole 呼叫，並以自身憑證簽章。若您設定 `aws_session_name` 或 `AWS_SESSION_NAME` 環境變數，LiteLLM 會承擔該角色，讓工作階段名稱出現在 CloudTrail 中。這需要該角色的信任政策允許角色承擔自身。若 STS 拒絕該呼叫，請求仍會以 LiteLLM 自身憑證送出，proxy 會記錄警告。
+當 `aws_role_name` 是 LiteLLM 已經以其身分執行的角色（例如 pod 的 IRSA 角色或 ECS task role），且您既未設定 `aws_session_name` 也未設定 `aws_session_tags` 時，LiteLLM 會略過 AssumeRole 呼叫，並以自身憑證簽章。若您設定 `aws_session_name` 或 `AWS_SESSION_NAME` 環境變數，LiteLLM 會承擔該角色，讓工作階段名稱出現在 CloudTrail 中。這需要該角色的信任政策允許角色承擔自身。若 STS 拒絕該呼叫，或因工作階段名稱不是有效的 `RoleSessionName`（例如包含空白）而拒絕該名稱，請求仍會以 LiteLLM 自身憑證送出，proxy 會記錄警告，因此該名稱不會被套用。空的 `aws_session_name` 視為未設定。
 
 #### 工作階段標籤 {#session-tags}
 
